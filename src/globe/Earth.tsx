@@ -28,6 +28,7 @@ export function Earth({ data }: { data: GeoData }) {
   const tool = useUiStore((s) => s.tool)
   const showToast = useUiStore((s) => s.showToast)
   const place = useGameStore((s) => s.place)
+  const launchSatellite = useGameStore((s) => s.launchSatellite)
   const errorText = useBuildErrorText()
   const phase = useGameStore((s) => s.game.regions.phase)
   const worldTexture = useMemo(() => makeTexture(drawWorldTexture(data, phase)), [data, phase])
@@ -45,6 +46,13 @@ export function Earth({ data }: { data: GeoData }) {
     }
     if (tool.kind === 'cable') {
       showToast('info', errorText('needEntity'))
+      return
+    }
+    // Satelliten dürfen überall stehen (auch über dem Meer); versorgt werden nur spielbare Städte
+    if (tool.kind === 'satellite') {
+      const r = launchSatellite({ lat, lon }, tool.model)
+      if (!r.ok) showToast('error', errorText(r.reason))
+      else if (r.id !== undefined) select({ kind: 'satellite', id: r.id })
       return
     }
     // Bauen nur in freigeschalteten Regionen (Bundesland in Deutschland, sonst Land per ISO-Code)

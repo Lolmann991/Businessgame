@@ -28,17 +28,24 @@ import {
 import { maintenanceCost, progressConstruction } from './network/economy'
 import { recomputeNetwork } from './network/topology'
 import { advanceRegions } from './regions'
+import { advanceEvents, eventDemandFactor } from './events'
+import { advanceMarketing, campaignBoosts, campaignFactor } from './marketing'
+import { partnerFees } from './partners'
 import { advanceResearch } from './research'
 import type { GameState, MonthlyReport, SegmentReport } from './state'
-import type { GameWorld } from './world'
+import { worldWithGrowth, type GameWorld } from './world'
+import type { City } from './geo'
 
 /**
  * Rückt das Spiel um einen Tag vor. Reine Funktion: gibt einen neuen Zustand zurück.
- * Reihenfolge: Bau → Kunden (für den abgelaufenen Tag) → Datum → ggf. Monatsabschluss.
+ * Reihenfolge: Bau → Forschung → Marketing → Kunden (für den abgelaufenen Tag) → Datum → Förderung →
+ * Regionen → Ereignisse → ggf. Monatsabschluss.
+ * `baseWorld` = Weltdaten ohne Bevölkerungsänderungen aus Ereignissen (die werden hier angewendet).
  */
-export function advanceDay(state: GameState, world: GameWorld): GameState {
+export function advanceDay(state: GameState, baseWorld: GameWorld): GameState {
   if (state.status !== 'running') return state
   let next = state
+  const world = worldWithGrowth(baseWorld, state.events.growth)
 
   const { network, completed } = progressConstruction(next.network)
   next = { ...next, network }
@@ -48,11 +55,13 @@ export function advanceDay(state: GameState, world: GameWorld): GameState {
   }
 
   next = advanceResearch(next, world)
+  next = advanceMarketing(next, world)
   next = { ...updateCustomers(next, world), day: next.day + 1 }
   // Förderanträge zum neuen Tag entscheiden (Bescheid am Tag `decisionDay`)
   next = advanceSubsidies(next, world)
   next = advanceRegions(next, world)
-  if (isFirstOfMonth(next.day)) next = closeMonth(next, world)
+  next = advanceEvents(next, baseWorld)
+  if (isFirstOfMonth(next.day)) next = closeMonth(next, worldWithGrowth(baseWorld, next.events.growth))
   return next
 }
 
@@ -62,13 +71,15 @@ export function advanceDay(state: GameState, world: GameWorld): GameState {
  */
 function updateCustomers(state: GameState, world: GameWorld): GameState {
   const net = state.network
-  const mobileCtx = { net: net.derived, world, market: state.market, image: state.image }
+  const boost = demandBoost(state)
+  const mobileCtx = { net: net.derived, world, market: state.market, image: state.image, boost }
   const homeCtx = {
     net,
     world,
     market: state.market,
     image: state.image,
     mobileCustomers: state.mobile.customers,
+    boost,
   }
   const dataCenter = dataCenterShare(
     totalMobileCustomers(state.mobile) + totalHomeCustomers(state.home),
@@ -80,6 +91,13 @@ function updateCustomers(state: GameState, world: GameWorld): GameState {
     mobile: updateMobileCustomers(state.mobile, { ...mobileCtx, dataCenter }),
     home: updateHomeCustomers(state.home, { ...homeCtx, dataCenter }),
   }
+}
+
+/** Nachfrage-Faktor je Stadt aus Marketing-Kampagnen und laufenden Ereignissen. */
+export function demandBoost(state: GameState): (city: City) => number {
+  const boosts = campaignBoosts(state)
+  const global = eventDemandFactor(state)
+  return (city) => global * campaignFactor(boosts, city)
 }
 
 function completionMessage(
@@ -107,6 +125,10 @@ function completionMessage(
     case 'mastUpgrade': {
       const mast = state.network.masts.find((m) => m.id === c.id)
       return addMessage(state, 'success', 'mastUpgradeDone', { generation: mast?.generation ?? '2G' })
+    }
+    case 'satellite': {
+      const sat = state.network.satellites.find((s) => s.id === c.id)
+      return addMessage(state, 'success', 'satelliteLaunched', { model: sat?.model ?? 'sat1' })
     }
     case 'dataCenterUpgrade': {
       const dc = state.network.dataCenters.find((d) => d.id === c.id)
@@ -144,6 +166,7 @@ export function monthlyItems(state: GameState): MonthlyItem[] {
     { category: 'lineRental', amount: -homeLineCost(state.home, daysInMonth) },
     { category: 'research', amount: -Math.round(state.research.spent) },
     { category: 'administration', amount: -BALANCING.monthlyAdministrationCost },
+    { category: 'partners', amount: -partnerFees(state) },
     { category: 'interest', amount: -loans.interest },
     { category: 'loans', amount: -loans.principal },
   ]

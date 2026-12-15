@@ -4,6 +4,8 @@
  */
 import type { HomeTech } from './home'
 import type { MastGeneration } from './network'
+import type { RegionPhase } from './regions'
+import type { SatelliteModel } from './satellites'
 
 export const RESEARCH_BRANCHES = ['mobile', 'fixed', 'efficiency', 'satellite', 'automation'] as const
 export type ResearchBranch = (typeof RESEARCH_BRANCHES)[number]
@@ -21,8 +23,10 @@ export type ResearchEffect =
   | { kind: 'buildTime'; factor: number }
   /** Faktor auf alle monatlichen Wartungs- und Stromkosten */
   | { kind: 'maintenance'; factor: number }
+  /** Satelliten-Modell baubar */
+  | { kind: 'satellite'; model: SatelliteModel }
   /** Spätere Meilensteine: noch ohne Wirkung */
-  | { kind: 'feature'; feature: 'satellites' | 'betterSatellites' | 'autoAbroad' | 'autoUpgrade' }
+  | { kind: 'feature'; feature: 'autoAbroad' | 'autoUpgrade' }
 
 export interface ResearchSpec {
   id: string
@@ -34,6 +38,8 @@ export interface ResearchSpec {
   effects: readonly ResearchEffect[]
   /** Noch nicht spielbar: kommt mit diesem Meilenstein */
   comingIn?: number
+  /** Erst ab dieser Spielphase erforschbar */
+  minPhase?: RegionPhase
 }
 
 export const RESEARCH: readonly ResearchSpec[] = [
@@ -144,15 +150,15 @@ export const RESEARCH: readonly ResearchSpec[] = [
     requires: ['buildCrews'],
     effects: [{ kind: 'maintenance', factor: 0.85 }],
   },
-  // Satellit (ab Europa, Meilenstein 12)
+  // Satellit (ab Europa)
   {
     id: 'rocket',
     branch: 'satellite',
     tier: 1,
     cost: 5_000_000,
     requires: [],
-    effects: [{ kind: 'feature', feature: 'satellites' }],
-    comingIn: 12,
+    effects: [{ kind: 'satellite', model: 'sat1' }],
+    minPhase: 'europa',
   },
   {
     id: 'satellite2',
@@ -160,8 +166,8 @@ export const RESEARCH: readonly ResearchSpec[] = [
     tier: 2,
     cost: 12_000_000,
     requires: ['rocket'],
-    effects: [{ kind: 'feature', feature: 'betterSatellites' }],
-    comingIn: 12,
+    effects: [{ kind: 'satellite', model: 'sat2' }],
+    minPhase: 'europa',
   },
   // Automatik (Meilenstein 13)
   {

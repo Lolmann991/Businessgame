@@ -13,6 +13,7 @@ import { Earth } from './Earth'
 import { GlobeLabels } from './GlobeLabels'
 import { globeView } from './globeView'
 import { NetworkLayer } from './NetworkLayer'
+import { SatelliteLayer } from './SatelliteLayer'
 
 const startPosition = latLonToVector3(START_VIEW.lat, START_VIEW.lon, 2.6).toArray()
 
@@ -52,6 +53,7 @@ export default function GlobeScene() {
             <Borders data={data} />
             <CityMarkers cities={data.cities} />
             <NetworkLayer />
+            <SatelliteLayer />
           </>
         )}
         <Atmosphere />

@@ -11,6 +11,8 @@ export const LEDGER_CATEGORIES = [
   'lineRental',
   'administration',
   'marketing',
+  'partners',
+  'licenses',
   'research',
   'interest',
   'loans',

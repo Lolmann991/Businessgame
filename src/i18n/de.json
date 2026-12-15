@@ -98,7 +98,9 @@
     "research": "Forschung",
     "interest": "Zinsen & Gebühren",
     "lineRental": "Leitungsmiete",
-    "loans": "Kredite (Auszahlung/Tilgung)"
+    "loans": "Kredite (Auszahlung/Tilgung)",
+    "partners": "Partnerverträge",
+    "licenses": "Lizenzen"
   },
   "apps": {
     "network": "Netzausbau",
@@ -156,7 +158,29 @@
     "grantRejected": "{{programName}} für {{city}} abgelehnt: {{rejectionText}}",
     "grantExpired": "Förderbescheid für {{city}} ({{programName}}) ist verfallen.",
     "subsidyPaid": "{{programName}}: {{amountText}} für {{city}} ausgezahlt.",
-    "regionUnlocked": "Neue Region freigeschaltet: {{phaseName}}! Du darfst jetzt dort bauen."
+    "regionUnlocked": "Neue Region freigeschaltet: {{phaseName}}! Du darfst jetzt dort bauen.",
+    "satelliteLaunched": "Raketenstart geglückt: {{modelName}} ist im Orbit.",
+    "partnerSigned": "Partnervertrag mit {{partnerName}} unterschrieben.",
+    "partnerCancelled": "Vertrag mit {{partnerName}} gekündigt.",
+    "campaignEnded": "Kampagne beendet: {{campaignName}} in {{areaName}}.",
+    "events": {
+      "cityGrowth": "Neubaugebiet in {{city}}: Die Stadt wächst um {{percent}} %.",
+      "ruralExodus": "Landflucht in {{areaName}}: {{count}} kleine Städte verlieren {{percent}} % ihrer Einwohner.",
+      "priceWar": "Die Konkurrenz senkt die Preise in {{countryName}}: Der Marktpreis fällt um {{percent}} %.",
+      "priceRise": "Die Konkurrenz erhöht die Preise in {{countryName}}: Der Marktpreis steigt um {{percent}} %.",
+      "energyPrices": "Strompreise steigen: Wartung und Strom kosten {{days}} Tage lang {{percent}} % mehr.",
+      "streamingBoom": "Streaming-Boom: Die Nachfrage nach Anschlüssen steigt {{days}} Tage lang um {{percent}} %.",
+      "recession": "Wirtschaftskrise: Die Nachfrage sinkt {{days}} Tage lang um {{percent}} %, die Marktpreise in Deutschland fallen.",
+      "subsidyProgram": "Neues Förderprogramm: in diesem Jahr zusätzlich {{broadbandText}} für Breitband und {{mobileText}} für Mobilfunk.",
+      "permitBacklog": "Neue Auflagen: Genehmigungen dauern länger, alle Bauzeiten {{days}} Tage lang +{{percent}} %.",
+      "modifierEnded": "Ereignis ausgelaufen: „{{modifierName}}“ wirkt nicht mehr.",
+      "auctionAnnounced": "Frequenzauktion für 5G angekündigt: Gebote in den nächsten {{days}} Tagen.",
+      "auctionResult": {
+        "won": "Zuschlag! Die 5G-Frequenzlizenz gehört dir ({{amountText}}). 5G-Masten können jetzt gebaut werden.",
+        "lost": "Frequenzauktion verloren: Ein anderer Anbieter hat mehr geboten. Die nächste Runde kommt in einem halben Jahr.",
+        "skipped": "Frequenzauktion ohne dein Gebot beendet. Die nächste Runde kommt in einem halben Jahr."
+      }
+    }
   },
   "gameOver": {
     "title": "Insolvenzbescheid",
@@ -170,19 +194,22 @@
     "node": "Umleitknoten",
     "dataCenter": "Rechenzentrum",
     "cable": "Kabel",
-    "home": "Ortsnetz"
+    "home": "Ortsnetz",
+    "satellite": "Satellit"
   },
   "tool": {
     "mast": "Funkmast",
     "node": "Umleitknoten",
     "dataCenter": "Rechenzentrum",
-    "cable": "Kabel ziehen"
+    "cable": "Kabel ziehen",
+    "satellite": "Satellit"
   },
   "toolHint": {
     "place": "{{entity}} platzieren ({{cost}}): Klick auf die Karte in Niedersachsen",
     "cableFrom": "Kabel: Klicke auf einen Mast, ein Ortsnetz oder einen Umleitknoten",
     "cableTo": "Kabel von {{from}}: Klicke auf das Ziel · ca. {{km}} km · {{cost}}",
-    "cancel": "Esc / Rechtsklick = abbrechen"
+    "cancel": "Esc / Rechtsklick = abbrechen",
+    "satellite": "{{model}} starten ({{cost}}): Mittelpunkt der Ausleuchtzone anklicken – auch über dem Meer"
   },
   "buildError": {
     "noMoney": "Nicht genug Geld.",
@@ -200,7 +227,9 @@
     "upgradeRunning": "Es läuft schon ein Ausbau.",
     "alreadyBuilt": "Diese Stadt hat schon ein Ortsnetz.",
     "notAnUpgrade": "Das wäre kein Fortschritt: bessere Technik oder höheren Ausbaugrad wählen.",
-    "needsResearch": "Diese Technik ist noch nicht erforscht. Starte sie in der Forschungs-App."
+    "needsResearch": "Diese Technik ist noch nicht erforscht. Starte sie in der Forschungs-App.",
+    "needsLicense": "Für diese Generation fehlt die Frequenzlizenz (Frequenzauktion).",
+    "needsDataCenter": "Satelliten brauchen ein fertiges Rechenzentrum als Bodenstation."
   },
   "linkStatus": {
     "building": "Im Bau – noch {{days}} Tage",
@@ -209,7 +238,9 @@
     "cableBuilding": "Offline – Kabel ist noch im Bau",
     "nodeBuilding": "Offline – Umleitknoten ist noch im Bau",
     "nodeNoUplink": "Offline – Umleitknoten hat kein Kabel zum Rechenzentrum",
-    "dataCenterBuilding": "Offline – Rechenzentrum ist noch im Bau"
+    "dataCenterBuilding": "Offline – Rechenzentrum ist noch im Bau",
+    "noGroundStation": "Keine Bodenstation: Es braucht mindestens ein fertiges Rechenzentrum.",
+    "launching": "Raketenstart in {{days}} Tagen"
   },
   "entityInfo": {
     "generation": "Technik",
@@ -228,7 +259,14 @@
     "upgradeRunning": "Ausbau auf Stufe {{level}} läuft – noch {{days}} Tage",
     "upgradeTo": "Stufe {{level}}: {{capacity}} Ports",
     "upgrade": "Ausbauen",
-    "levelNeedsResearch": "Stufe {{level}} ist noch nicht erforscht – siehe Forschungs-App."
+    "levelNeedsResearch": "Stufe {{level}} ist noch nicht erforscht – siehe Forschungs-App.",
+    "satelliteModel": "Modell",
+    "satelliteRadius": "Ausleuchtzone (Radius)",
+    "satelliteCapacity": "Kapazität",
+    "satelliteCapacityValue": "{{customers}} Kunden · Tempo wie {{generation}}",
+    "satelliteZone": "In der Zone",
+    "satelliteZoneValue": "{{cities}} Städte · {{people}} EW",
+    "decommission": "Abschalten"
   },
   "network": {
     "build": "Bauen",
@@ -264,7 +302,16 @@
     "activeHomeTariffs": "Aktive Internettarife",
     "mastGeneration": "Generation",
     "mastSpec": "{{radius}} km Reichweite, {{capacity}} Kunden",
-    "mastLocked": "Noch nicht erforscht – siehe Forschungs-App"
+    "mastLocked": "Noch nicht erforscht – siehe Forschungs-App",
+    "needsLicense": "{{generations}} ist erforscht, aber ohne Frequenzlizenz nicht baubar. Die Lizenz gibt es in der Frequenzauktion.",
+    "openAuction": "Zur Frequenzauktion →",
+    "mastNoLicense": "Frequenzlizenz fehlt",
+    "satellites": "Satelliten",
+    "satelliteSpec": "Ausleuchtzone {{radius}} km · {{capacity}} Kunden · Tempo wie {{generation}}",
+    "satellitesInOrbit": "Im Orbit",
+    "satelliteSurface": "Erdoberfläche ausgeleuchtet",
+    "satelliteSurfaceHint": "Anteil der ganzen Erdoberfläche (mit Meeren), den mindestens ein Satellit erreicht",
+    "satelliteHelp": "Satellit wählen, dann den Mittelpunkt der Ausleuchtzone auf dem Globus anklicken – auch über dem Meer. Satelliten versorgen nur Einwohner, die kein Mast erreicht, haben wenig Kapazität und brauchen ein fertiges Rechenzentrum als Bodenstation."
   },
   "tariffs": {
     "summary": "{{count}} von {{max}} Tarifen aktiv",
@@ -541,7 +588,8 @@
       "queued": "Eingereiht",
       "available": "Verfügbar",
       "locked": "Gesperrt",
-      "comingLater": "Später"
+      "comingLater": "Später",
+      "region": "Erst in späterer Region"
     },
     "branch": {
       "mobile": "Mobilfunk",
@@ -633,7 +681,8 @@
         "betterSatellites": "Bessere Satelliten",
         "autoAbroad": "Automatischer Ausbau im Ausland",
         "autoUpgrade": "Automatische Aufrüstung"
-      }
+      },
+      "satellite": "Schaltet {{model}} frei"
     },
     "error": {
       "unknown": "Unbekanntes Forschungsprojekt.",
@@ -642,8 +691,10 @@
       "comingLater": "Dieses Projekt kommt in einem späteren Meilenstein.",
       "requirements": "Erst die Voraussetzungen erforschen oder einreihen.",
       "queueFull": "Die Warteschlange ist voll (höchstens {{max}} Projekte).",
-      "budget": "Ungültiges Budget."
-    }
+      "budget": "Ungültiges Budget.",
+      "region": "Dieses Projekt gibt es erst in einer späteren Region."
+    },
+    "fromPhase": "ab {{phase}}"
   },
   "mast": {
     "upgradeRunning": "Aufrüstung auf {{generation}} läuft noch {{days}} Tage. Bis dahin funkt der Mast mit der alten Technik.",
@@ -803,5 +854,208 @@
       "welt": "Die ganze Welt ist freigeschaltet. Die Kaufkraft ist überall anders – rechne genau!"
     },
     "stamp": "Freigeschaltet"
+  },
+  "satellite": {
+    "model": {
+      "sat1": "Satellit S1",
+      "sat2": "Satellit S2"
+    }
+  },
+  "events": {
+    "modifier": {
+      "maintenance": "Höhere Strompreise",
+      "demand": "Veränderte Nachfrage",
+      "buildTime": "Längere Genehmigungen"
+    }
+  },
+  "marketing": {
+    "image": "Image",
+    "imageHelp": "steigt mit Werbung und zufriedenen Kunden",
+    "running": "Laufende Kampagnen ({{count}}/{{max}})",
+    "none": "Gerade läuft keine Kampagne.",
+    "finished": "Beendet",
+    "daysLeft_one": "noch {{count}} Tag",
+    "daysLeft_other": "noch {{count}} Tage",
+    "effect": "Neukunden-Nachfrage im Gebiet +{{boost}}",
+    "new": "Neue Kampagne",
+    "channel": "Werbeform",
+    "type": {
+      "online": "Online",
+      "poster": "Plakate",
+      "radio": "Radio",
+      "tv": "TV"
+    },
+    "typeHelp": {
+      "online": "Günstig und gezielt: etwas mehr Neukunden, kleiner Image-Effekt.",
+      "poster": "Sichtbar in jeder Stadt: mehr Neukunden, mittlerer Image-Effekt.",
+      "radio": "Erreicht viele Menschen: gute Wirkung aufs Image.",
+      "tv": "Teuer, aber das stärkste Image und die meisten Neukunden."
+    },
+    "area": "Gebiet",
+    "duration": "Laufzeit",
+    "weeks_one": "{{count}} Woche",
+    "weeks_other": "{{count}} Wochen",
+    "cost": "Kosten",
+    "demand": "Nachfrage",
+    "people": "Einwohner",
+    "discount": "Partner-Rabatt: −{{percent}}",
+    "stacking": "Hier läuft schon so eine Kampagne – die Wirkung addiert sich (höchstens +35 %).",
+    "imageNote": "Das Image steigt, solange die Kampagne läuft – besonders dort, wo deine Kunden sind.",
+    "start": "Kampagne starten",
+    "started": "Kampagne in {{area}} gestartet.",
+    "error": {
+      "area": "Dieses Gebiet ist noch nicht freigeschaltet.",
+      "duration": "Ungültige Laufzeit.",
+      "maxActive": "Höchstens {{max}} Kampagnen gleichzeitig.",
+      "noMoney": "Nicht genug Geld."
+    }
+  },
+  "partners": {
+    "slots": "Verträge",
+    "fees": "Gebühren: {{money}} / Monat",
+    "slotsHelp": "Mit jeder neuen Region gibt es einen Platz mehr. Mindestlaufzeit {{months}} Monate.",
+    "active": "Unter Vertrag",
+    "none": "Noch keine Partner unter Vertrag.",
+    "offers": "Angebote",
+    "perMonth": "{{money}} / Monat",
+    "since": "seit {{date}}",
+    "contract": "Vertrag",
+    "cancel": "Kündigen",
+    "confirmCancel": "Wirklich kündigen?",
+    "confirmPenalty": "Kündigen? Ablöse {{money}}",
+    "penaltyHint": "Noch {{months}} Monate Mindestlaufzeit: Ablöse {{money}}",
+    "viewContract": "Vertrag ansehen",
+    "signed": "Vertrag mit {{partner}} unterschrieben.",
+    "cancelled": "Vertrag mit {{partner}} gekündigt.",
+    "error": {
+      "unknown": "Unbekannte Partnerfirma.",
+      "active": "Schon unter Vertrag.",
+      "noSlot": "Alle Plätze belegt – erst einen Vertrag kündigen.",
+      "phase": "Erst ab {{phase}}.",
+      "needsSatellites": "Erst mit erforschten Satelliten.",
+      "notActive": "Kein laufender Vertrag."
+    },
+    "effect": {
+      "cost": "{{target}} {{percent}} günstiger",
+      "time": "{{target}} {{percent}} schneller gebaut",
+      "maintenance": "Wartung und Strom {{percent}} günstiger",
+      "marketing": "Werbekampagnen {{percent}} günstiger"
+    },
+    "target": {
+      "mast": "Masten",
+      "node": "Umleitknoten",
+      "dataCenter": "Rechenzentren",
+      "home": "Ortsnetze",
+      "cable": "Kabel",
+      "satellite": "Satelliten"
+    }
+  },
+  "partner": {
+    "tiefbauPro": {
+      "name": "TiefbauPro",
+      "desc": "Tiefbaufirma mit eigenen Kabelpflügen."
+    },
+    "funkTech": {
+      "name": "FunkTech",
+      "desc": "Montagetrupps für Funkmasten, bundesweit unterwegs."
+    },
+    "dataCenterAg": {
+      "name": "DataCenter AG",
+      "desc": "Baut Rechenzentren schlüsselfertig."
+    },
+    "werbeWerk": {
+      "name": "WerbeWerk Agentur",
+      "desc": "Werbeagentur mit Rabatt bei Plakat, Radio und TV."
+    },
+    "glasNetz": {
+      "name": "GlasNetz Bau",
+      "desc": "Spezialist für Ortsnetze vom Hausanschluss bis zum Verteiler."
+    },
+    "netzService": {
+      "name": "NetzService GmbH",
+      "desc": "Übernimmt Wartung und Energieeinkauf für das ganze Netz."
+    },
+    "orbitalLaunch": {
+      "name": "Orbital Launch Services",
+      "desc": "Raketenstarts im Paket – günstiger und schneller ins All."
+    }
+  },
+  "partnerPaper": {
+    "title": "Partnervertrag",
+    "between": "zwischen {{company}} und {{partner}}",
+    "fee": "Monatliche Gebühr",
+    "minTerm": "Mindestlaufzeit",
+    "services": "Leistungen",
+    "clauses": "Die Gebühr wird am Monatsende anteilig abgerechnet. Wer vor Ablauf von {{months}} Monaten kündigt, zahlt die restlichen Monatsgebühren der Mindestlaufzeit als Ablöse.",
+    "stamp": "Vertrag aktiv"
+  },
+  "auctionPaper": {
+    "office": "Bundesamt für Frequenzen",
+    "title": "Frequenzauktion {{generation}}",
+    "body": "Das Bundesamt versteigert die Frequenzen für {{generation}}. Ohne Zuschlag darf {{company}} keine {{generation}}-Masten bauen. Gebote bis {{date}} (noch {{days}} Tage). Bezahlt wird nur bei Zuschlag.",
+    "bid": "Gebot",
+    "chance": {
+      "0": "Mindestgebot – Zuschlag eher unsicher",
+      "1": "Solides Gebot – gute Chancen",
+      "2": "Hohes Gebot – Zuschlag fast sicher"
+    },
+    "note": "Mehr Geld bedeutet bessere Chancen. Ohne Zuschlag kommt die nächste Runde in einem halben Jahr.",
+    "placed": "Gebot abgegeben: {{money}}. Das Ergebnis kommt am Stichtag.",
+    "submit": "Gebot abgeben",
+    "skip": "Nicht teilnehmen",
+    "withdraw": "Gebot zurückziehen",
+    "error": "Gebot nicht möglich (zu wenig Geld oder Auktion vorbei).",
+    "placedToast": "Gebot abgegeben.",
+    "over": "Zurzeit läuft keine Frequenzauktion."
+  },
+  "eventPaper": {
+    "office": {
+      "subsidyProgram": "Ministerium für Digitales",
+      "permitBacklog": "Oberste Bauaufsicht",
+      "auctionResult": "Bundesamt für Frequenzen",
+      "cityGrowth": "Stadtplanungsamt",
+      "ruralExodus": "Statistisches Landesamt",
+      "priceWar": "Marktbericht",
+      "priceRise": "Marktbericht",
+      "energyPrices": "Stadtwerke",
+      "streamingBoom": "Marktbericht",
+      "recession": "Wirtschaftsministerium"
+    },
+    "title": {
+      "subsidyProgram": "Neues Förderprogramm",
+      "permitBacklog": "Neue Auflagen beim Netzausbau",
+      "cityGrowth": "Neubaugebiet",
+      "ruralExodus": "Landflucht",
+      "priceWar": "Preiskampf",
+      "priceRise": "Preise steigen",
+      "energyPrices": "Strompreise steigen",
+      "streamingBoom": "Streaming-Boom",
+      "recession": "Wirtschaftskrise",
+      "auctionResult": {
+        "won": "Zuschlag erteilt",
+        "lost": "Kein Zuschlag",
+        "skipped": "Auktion beendet"
+      }
+    },
+    "detail": {
+      "subsidyProgram": "Anträge stellst du wie gewohnt in der Kartenauskunft einer Stadt; den Topf siehst du in der Finanz-App unter Förderung.",
+      "permitBacklog": "Partner wie FunkTech und schnellere Bautrupps aus der Forschung gleichen das teilweise aus.",
+      "cityGrowth": "Mehr Einwohner heißt mehr mögliche Kunden.",
+      "ruralExodus": "Weniger Einwohner, weniger Kunden.",
+      "priceWar": "Kunden vergleichen deine Tarife mit dem neuen Marktpreis.",
+      "priceRise": "Deine Tarife wirken jetzt günstiger.",
+      "energyPrices": "Die Wartung wird teurer.",
+      "streamingBoom": "Mehr Menschen wollen einen Anschluss.",
+      "recession": "Weniger Menschen schließen neue Verträge ab.",
+      "auctionResult": {
+        "won": "Die Lizenz gilt für das ganze Spiel. In der Netzausbau-App kannst du jetzt 5G-Masten wählen und alte Masten aufrüsten.",
+        "lost": "Das Geld bleibt auf dem Konto. In einem halben Jahr kannst du erneut bieten.",
+        "skipped": "In einem halben Jahr gibt es eine neue Runde."
+      }
+    },
+    "stamp": {
+      "good": "Gute Nachricht",
+      "notice": "Zur Kenntnis"
+    }
   }
 }

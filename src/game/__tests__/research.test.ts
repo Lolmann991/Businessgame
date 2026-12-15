@@ -64,15 +64,16 @@ describe('Forschungsabteilung', () => {
   it('Warteschlange: Voraussetzungen, spätere Meilensteine, keine Doppelten', () => {
     let s = createInitialState(1)
     expect(queueResearch(s, 'mobile4g')).toEqual({ ok: false, error: 'requirements' })
-    expect(queueResearch(s, 'rocket')).toEqual({ ok: false, error: 'comingLater' })
+    expect(queueResearch(s, 'rocket')).toEqual({ ok: false, error: 'region' }) // Satelliten erst ab Europa
+    expect(queueResearch(s, 'autoUpgrade')).toEqual({ ok: false, error: 'comingLater' })
     s = ok(queueResearch(s, 'mobile3g')).state
     expect(queueResearch(s, 'mobile3g')).toEqual({ ok: false, error: 'queued' })
     s = ok(queueResearch(s, 'mobile4g')).state // Voraussetzung steht schon in der Warteschlange
     s = ok(queueResearch(s, 'vdsl')).state
-    expect(researchStatus(s.research, RESEARCH_BY_ID.mobile3g!)).toBe('active')
-    expect(researchStatus(s.research, RESEARCH_BY_ID.mobile4g!)).toBe('queued')
-    expect(researchStatus(s.research, RESEARCH_BY_ID.mobile5g!)).toBe('locked')
-    expect(researchStatus(s.research, RESEARCH_BY_ID.cable!)).toBe('locked')
+    expect(researchStatus(s.research, RESEARCH_BY_ID.mobile3g!, s.regions.phase)).toBe('active')
+    expect(researchStatus(s.research, RESEARCH_BY_ID.mobile4g!, s.regions.phase)).toBe('queued')
+    expect(researchStatus(s.research, RESEARCH_BY_ID.mobile5g!, s.regions.phase)).toBe('locked')
+    expect(researchStatus(s.research, RESEARCH_BY_ID.cable!, s.regions.phase)).toBe('locked')
     // 4G kann nicht vor 3G, VDSL schon
     expect(prioritizeResearch(s, 'mobile4g')).toEqual({ ok: false, error: 'requirements' })
     expect(ok(prioritizeResearch(s, 'vdsl')).state.research.queue).toEqual(['vdsl', 'mobile3g', 'mobile4g'])

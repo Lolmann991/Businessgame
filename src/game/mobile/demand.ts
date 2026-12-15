@@ -21,6 +21,8 @@ export interface DemandContext {
   image: number
   /** Gemeinsame Rechenzentrums-Lage aller Sparten; ohne Angabe nur aus dem Mobilfunk berechnet */
   dataCenter?: DataCenterShare
+  /** Nachfrage-Faktor je Stadt (Marketing, Ereignisse); ohne Angabe 1 */
+  boost?: (city: City) => number
 }
 
 const cityIndex = new WeakMap<readonly City[], Map<number, City>>()
@@ -64,7 +66,7 @@ export function mobileCityTargets(mobile: MobileState, ctx: DemandContext): Map<
     const city = cities.get(id)
     if (!city || coverage <= 0) continue
     const o = offer(net.cityGeneration[id] ?? '2G', priceIndexFor(market, countryOf(city)))
-    const demand = city.population * coverage * o.adoption * imageFactor
+    const demand = city.population * coverage * o.adoption * imageFactor * (ctx.boost?.(city) ?? 1)
     targets.set(id, Math.min(demand, (net.cityCapacity[id] ?? 0) * SATISFACTION.overbooking))
   }
   return targets

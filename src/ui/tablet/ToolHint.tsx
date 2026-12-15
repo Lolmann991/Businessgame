@@ -1,6 +1,8 @@
 import { X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { CABLE, DATA_CENTER, MASTS, NODE } from '../../game/data/network'
+import { SATELLITES } from '../../game/data/satellites'
+import { scaledCost } from '../../game/network/tech'
 import { findEntity } from '../../game/network/build'
 import { distanceKm } from '../../game/geo'
 import { useGameStore } from '../../store/gameStore'
@@ -25,12 +27,21 @@ export function ToolHint() {
       text = t('toolHint.cableTo', {
         from: t(`entity.${tool.from.kind}`),
         km: km.toFixed(1).replace('.', ','),
-        cost: formatMoney(km * CABLE.costPerKm * net.tech.cableCost),
+        cost: formatMoney(scaledCost(km * CABLE.costPerKm, net.tech, 'cable')),
       })
     } else text = t('toolHint.cableFrom')
+  } else if (tool.kind === 'satellite') {
+    text = t('toolHint.satellite', {
+      model: t(`satellite.model.${tool.model}`),
+      cost: formatMoney(scaledCost(SATELLITES[tool.model].cost, net.tech, 'satellite')),
+    })
   } else {
     const cost =
-      tool.kind === 'mast' ? MASTS[tool.generation].cost : tool.kind === 'node' ? NODE.cost : DATA_CENTER.cost
+      tool.kind === 'mast'
+        ? scaledCost(MASTS[tool.generation].cost, net.tech, 'mast')
+        : tool.kind === 'node'
+          ? scaledCost(NODE.cost, net.tech, 'node')
+          : scaledCost(DATA_CENTER.cost, net.tech, 'dataCenter')
     const entity = t(`entity.${tool.kind}`) + (tool.kind === 'mast' ? ` ${tool.generation}` : '')
     text = t('toolHint.place', { entity, cost: formatMoney(cost) })
   }

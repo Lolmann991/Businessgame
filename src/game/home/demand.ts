@@ -12,6 +12,7 @@ import { cityCustomers, totalCustomers, type CustomerTable } from '../customers/
 import { countryOf, priceIndexFor, type MarketState } from '../market'
 import { citiesById, imageDemandFactor, sumTargets } from '../mobile/demand'
 import type { HomeArea, NetworkState } from '../network/types'
+import type { City } from '../geo'
 import type { GameWorld } from '../world'
 import { comboShareOf, effectiveHomePrice, homeMarketValue, homeOfferFor } from './pricing'
 import type { HomeState, HomeTariff } from './types'
@@ -24,6 +25,8 @@ export interface HomeDemandContext {
   /** Mobilfunkkunden je Stadt (für den Kombi-Rabatt) */
   mobileCustomers: CustomerTable
   dataCenter?: DataCenterShare
+  /** Nachfrage-Faktor je Stadt (Marketing, Ereignisse); ohne Angabe 1 */
+  boost?: (city: City) => number
 }
 
 /** Ortsnetze, die online sind (fertig gebaut und bis zum Rechenzentrum verbunden), nach Stadt */
@@ -61,7 +64,10 @@ export function homeCityTargets(home: HomeState, ctx: HomeDemandContext): Map<nu
       priceIndexFor(ctx.market, countryOf(city)),
       combo,
     )
-    targets.set(cityId, area.households * area.degree * offer.adoption * imageFactor)
+    targets.set(
+      cityId,
+      area.households * area.degree * offer.adoption * imageFactor * (ctx.boost?.(city) ?? 1),
+    )
   }
   return targets
 }

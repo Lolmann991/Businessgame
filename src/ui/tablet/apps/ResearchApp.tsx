@@ -53,6 +53,7 @@ const STATUS_STYLE: Record<ResearchStatus, string> = {
   available: 'border-white/15 bg-white/5 hover:bg-white/10',
   locked: 'border-white/5 bg-white/[0.02] opacity-60',
   comingLater: 'border-white/5 bg-white/[0.02] opacity-40',
+  region: 'border-white/5 bg-white/[0.02] opacity-50',
 }
 
 /** Forschungs-App: Budget, laufendes Projekt, Warteschlange und Technologiebaum. */
@@ -242,7 +243,8 @@ function TechCard({
   onClick: () => void
 }) {
   const { t } = useTranslation()
-  const status = researchStatus(research, spec)
+  const phase = useGameStore((s) => s.game.regions.phase)
+  const status = researchStatus(research, spec, phase)
   const invested = spec.cost - remainingCost(research, spec)
   return (
     <button
@@ -263,7 +265,9 @@ function TechCard({
           ? t('research.status.done')
           : status === 'comingLater'
             ? t('research.comingIn', { milestone: spec.comingIn })
-            : formatMoneyCompact(spec.cost)}
+            : status === 'region'
+              ? t('research.fromPhase', { phase: t(`phase.${spec.minPhase ?? 'europa'}`) })
+              : formatMoneyCompact(spec.cost)}
       </div>
       {invested > 0 && status !== 'done' && <ProgressBar value={invested / spec.cost} />}
     </button>
@@ -283,7 +287,8 @@ function TechDetail({
   const queue = useGameStore((s) => s.queueResearch)
   const unqueue = useGameStore((s) => s.unqueueResearch)
   const showToast = useUiStore((s) => s.showToast)
-  const status = researchStatus(research, spec)
+  const phase = useGameStore((s) => s.game.regions.phase)
+  const status = researchStatus(research, spec, phase)
   const missing = missingRequirements(research, spec)
   return (
     <div className="mt-2 rounded-lg border border-white/10 bg-white/5 p-2.5 text-sm">
@@ -317,6 +322,10 @@ function TechDetail({
           <span className="text-emerald-300">{t('research.status.done')}</span>
         ) : status === 'comingLater' ? (
           <span className="text-slate-400">{t('research.comingIn', { milestone: spec.comingIn })}</span>
+        ) : status === 'region' ? (
+          <span className="text-slate-400">
+            {t('research.fromPhase', { phase: t(`phase.${spec.minPhase ?? 'europa'}`) })}
+          </span>
         ) : status === 'active' || status === 'queued' ? (
           <button type="button" onClick={() => unqueue(spec.id)} className="text-slate-300 underline">
             {t('research.unqueue')}
@@ -351,7 +360,7 @@ function StatusIcon({ status }: { status: ResearchStatus }) {
       <FlaskConical className="size-3.5 text-signal" />
     ) : status === 'queued' ? (
       <Clock className="size-3.5 text-sky-300" />
-    ) : status === 'locked' || status === 'comingLater' ? (
+    ) : status === 'locked' || status === 'comingLater' || status === 'region' ? (
       <Lock className="size-3.5 text-slate-500" />
     ) : null
   return icon ? (
@@ -373,6 +382,8 @@ function effectText(t: TFunction, e: ResearchEffect): string {
       return t('research.effect.dataCenterLevel', { level: e.level })
     case 'feature':
       return t(`research.effect.feature.${e.feature}`)
+    case 'satellite':
+      return t('research.effect.satellite', { model: t(`satellite.model.${e.model}`) })
     default:
       return t(`research.effect.${e.kind}`, { percent: pct(e.factor) })
   }

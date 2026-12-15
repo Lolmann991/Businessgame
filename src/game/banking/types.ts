@@ -45,8 +45,17 @@ export interface FinanceState {
   subsidyYear: number
   /** Im laufenden Jahr ausgezahlte Förderung je Programm */
   subsidyUsed: Record<SubsidyProgram, number>
+  /** Zusätzlicher Fördertopf im laufenden Jahr (Sonderprogramme aus Ereignissen) */
+  subsidyBonus: Record<SubsidyProgram, number>
 }
 
 export function createFinanceState(year: number): FinanceState {
-  return { nextId: 1, loans: [], grants: [], subsidyYear: year, subsidyUsed: { broadband: 0, mobile: 0 } }
+  return {
+    nextId: 1,
+    loans: [],
+    grants: [],
+    subsidyYear: year,
+    subsidyUsed: { broadband: 0, mobile: 0 },
+    subsidyBonus: { broadband: 0, mobile: 0 },
+  }
 }

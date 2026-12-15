@@ -46,7 +46,14 @@ import {
 import { createInitialState, type GameState } from '../game/state'
 import { worldCovers } from '../game/regions'
 import { advanceDays } from '../game/tick'
-import { EMPTY_WORLD, type GameWorld } from '../game/world'
+import { EMPTY_WORLD, worldWithGrowth, type GameWorld } from '../game/world'
+import { EVENTS } from '../game/data/events'
+import type { CampaignType } from '../game/data/marketing'
+import type { SatelliteModel } from '../game/data/satellites'
+import { placeBid } from '../game/events'
+import { startCampaign, type CampaignError } from '../game/marketing'
+import { buildSatellite } from '../game/network/satellites'
+import { cancelPartner, signPartner, type PartnerError } from '../game/partners'
 import { useSettingsStore } from './settingsStore'
 import { useUiStore } from './uiStore'
 
@@ -55,13 +62,17 @@ export type ActionResult = { ok: true; id?: number } | { ok: false; reason: Buil
 export type ResearchActionResult = { ok: true } | { ok: false; error: ResearchError }
 export type LoanActionResult = { ok: true; id?: number } | { ok: false; error: LoanError }
 export type GrantActionResult = { ok: true; id: number } | { ok: false; error: GrantError }
+export type PartnerActionResult = { ok: true } | { ok: false; error: PartnerError }
+export type CampaignActionResult = { ok: true } | { ok: false; error: CampaignError }
 export type TariffActionResult =
   { ok: true; id: number } | { ok: false; errors: (TariffError | HomeTariffError)[] }
 
 interface GameStore {
   game: GameState
-  /** Statische Weltdaten (Städte); erst nach dem Laden der Geodaten gefüllt */
+  /** Weltdaten für Anzeige und Aktionen: Städte mit den Bevölkerungsänderungen aus Ereignissen */
   world: GameWorld
+  /** Statische Weltdaten (Städte) wie geladen; erst nach dem Laden der Geodaten gefüllt */
+  baseWorld: GameWorld
   speed: Speed
   /** Tempo vor der letzten Pause, für die Leertaste. */
   lastSpeed: Exclude<Speed, 0>
@@ -85,6 +96,13 @@ interface GameStore {
   buildHome: (cityId: number, technology: HomeTech, degree: number) => ActionResult
   upgradeDataCenter: (id: number) => ActionResult
   upgradeMast: (id: number, generation: MastGeneration) => ActionResult
+  /** Satellit bauen und starten (Mittelpunkt der Ausleuchtzone) */
+  launchSatellite: (at: { lat: number; lon: number }, model: SatelliteModel) => ActionResult
+  signPartner: (id: string) => PartnerActionResult
+  cancelPartner: (id: string) => PartnerActionResult
+  startCampaign: (type: CampaignType, area: string, weeks: number) => CampaignActionResult
+  /** Gebot für die Frequenzauktion (Index der Gebotsstufe oder null = kein Gebot) */
+  placeBid: (bid: number | null) => boolean
   queueResearch: (id: string) => ResearchActionResult
   unqueueResearch: (id: string) => void
   prioritizeResearch: (id: string) => ResearchActionResult
@@ -102,10 +120,14 @@ interface GameStore {
 export const useGameStore = create<GameStore>()((set, get) => ({
   game: createInitialState(1),
   world: EMPTY_WORLD,
+  baseWorld: EMPTY_WORLD,
   speed: 0,
   lastSpeed: 1,
-  setWorld: (world) =>
-    set((s) => ({ world, game: { ...s.game, network: recomputeNetwork(s.game.network, world) } })),
+  setWorld: (baseWorld) =>
+    set((s) => {
+      const world = worldWithGrowth(baseWorld, s.game.events.growth)
+      return { baseWorld, world, game: { ...s.game, network: recomputeNetwork(s.game.network, world) } }
+    }),
   setSpeed: (speed) => {
     if (get().game.status !== 'running') return
     set((s) => ({ speed, lastSpeed: speed === 0 ? s.lastSpeed : speed }))
@@ -115,24 +137,34 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     setSpeed(speed === 0 ? lastSpeed : 0)
   },
   advance: (days) => {
-    const { game: before, world } = get()
+    const { game: before, baseWorld } = get()
     // Städte der aktuellen Phase laden noch (z. B. direkt nach dem Laden eines Spielstands): Zeit anhalten
-    if (!worldCovers(world, before.regions.phase)) return
-    const game = advanceDays(before, days, world)
-    set({ game })
+    if (!worldCovers(baseWorld, before.regions.phase)) return
+    const game = advanceDays(before, days, baseWorld)
+    if (game.events.growth !== before.events.growth) {
+      set({ game, world: worldWithGrowth(baseWorld, game.events.growth) })
+    } else set({ game })
     reactToChanges(before, game)
   },
   startGame: (seed, companyName) => {
     const game = createInitialState(seed, companyName)
-    set((s) => ({ game: { ...game, network: recomputeNetwork(game.network, s.world) }, speed: 0 }))
+    set((s) => ({
+      game: { ...game, network: recomputeNetwork(game.network, s.baseWorld) },
+      world: s.baseWorld,
+      speed: 0,
+    }))
     resetUi(0)
   },
   loadGame: (game) => {
-    set((s) => ({
-      // Ohne Weltdaten (Karte lädt noch) rechnet setWorld das Netz nach, sobald die Städte da sind
-      game: s.world.cities.length ? { ...game, network: recomputeNetwork(game.network, s.world) } : game,
-      speed: 0,
-    }))
+    set((s) => {
+      const world = worldWithGrowth(s.baseWorld, game.events.growth)
+      return {
+        // Ohne Weltdaten (Karte lädt noch) rechnet setWorld das Netz nach, sobald die Städte da sind
+        game: world.cities.length ? { ...game, network: recomputeNetwork(game.network, world) } : game,
+        world,
+        speed: 0,
+      }
+    })
     resetUi(game.nextMessageId - 1)
   },
   place: (kind, at, generation) => {
@@ -177,6 +209,35 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     if (!r.ok) return r
     set({ game: r.state })
     return { ok: true, id: r.id }
+  },
+  launchSatellite: (at, model) => {
+    const r = buildSatellite(get().game, at, model)
+    if (!r.ok) return r
+    set({ game: r.state })
+    return { ok: true, id: r.id }
+  },
+  signPartner: (id) => {
+    const r = signPartner(get().game, get().world, id)
+    if (!r.ok) return r
+    set({ game: r.state })
+    return { ok: true }
+  },
+  cancelPartner: (id) => {
+    const r = cancelPartner(get().game, get().world, id)
+    if (!r.ok) return r
+    set({ game: r.state })
+    return { ok: true }
+  },
+  startCampaign: (type, area, weeks) => {
+    const r = startCampaign(get().game, get().world, type, area, weeks)
+    if (!r.ok) return r
+    set({ game: r.state })
+    return { ok: true }
+  },
+  placeBid: (bid) => {
+    const game = placeBid(get().game, bid)
+    if (game) set({ game })
+    return game !== null
   },
   queueResearch: (id) => applyResearch(queueResearch(get().game, id)),
   unqueueResearch: (id) => set((s) => ({ game: unqueueResearch(s.game, id) })),
@@ -237,6 +298,22 @@ function reactToChanges(before: GameState, after: GameState) {
   if (after.regions.phase !== before.regions.phase) {
     useUiStore.getState().showDocument({ kind: 'region', phase: after.regions.phase })
     useGameStore.setState({ speed: 0 })
+    return
+  }
+  // Frequenzauktion angekündigt: Entscheidung auf Papier, Spiel hält an
+  if (after.events.auction && !before.events.auction) {
+    useUiStore.getState().showDocument({ kind: 'auction' })
+    useGameStore.setState({ speed: 0 })
+    return
+  }
+  // Schreiben zu Ereignissen (Politik, Auktionsergebnis) kommen als Papier
+  const letter = after.events.history
+    .filter(
+      (e) => e.id >= before.events.nextId && (e.type === 'auctionResult' || EVENTS[e.type].paper === true),
+    )
+    .at(-1)
+  if (letter) {
+    useUiStore.getState().showDocument({ kind: 'event', id: letter.id })
     return
   }
   // Neuer Förderbescheid (bewilligt oder abgelehnt) kommt als Papier auf den Tisch

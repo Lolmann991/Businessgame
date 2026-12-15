@@ -2,7 +2,9 @@ import { X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useUiStore } from '../../store/uiStore'
 import { FinanceApp } from './apps/FinanceApp'
+import { MarketingApp } from './apps/MarketingApp'
 import { MessagesApp } from './apps/MessagesApp'
+import { PartnersApp } from './apps/PartnersApp'
 import { NetworkApp } from './apps/NetworkApp'
 import { ResearchApp } from './apps/ResearchApp'
 import { SavesApp } from './apps/SavesApp'
@@ -40,6 +42,8 @@ export function AppWindow() {
           {openApp === 'customers' && <CustomersApp />}
           {openApp === 'saves' && <SavesApp />}
           {openApp === 'research' && <ResearchApp />}
+          {openApp === 'marketing' && <MarketingApp />}
+          {openApp === 'partners' && <PartnersApp />}
         </div>
       </div>
     </div>

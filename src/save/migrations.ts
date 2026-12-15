@@ -1,6 +1,9 @@
 import { createFinanceState } from '../game/banking/types'
 import { dayToDate } from '../game/calendar'
 import { createRegionState } from '../game/regions'
+import { createEventsState } from '../game/events'
+import { createMarketingState } from '../game/marketing'
+import { createPartnerState } from '../game/partners'
 import { DEFAULT_COMPANY_NAME } from '../game/data/company'
 import { REGION_PHASES } from '../game/data/regions'
 import { techOf } from '../game/network/tech'
@@ -43,6 +46,27 @@ export const MIGRATIONS: Record<number, (s: RawState) => RawState> = {
   }),
   // v4 (Meilenstein 10) → v5 (Meilenstein 11): Spielphasen/Regionen (bisher immer Niedersachsen)
   4: (s) => ({ ...s, saveVersion: 5, regions: createRegionState() }),
+  // v5 (Meilenstein 11) → v6 (Meilenstein 12): Partner, Marketing, Ereignisse, Satelliten, 5G-Lizenz,
+  // Sonderfördertöpfe. Wer 5G schon erforscht hat, bekommt die Frequenzlizenz geschenkt.
+  5: (s) => {
+    const done = (s.research as { done: string[] }).done
+    const licenses = done.includes('mobile5g') ? ['5G'] : []
+    const net = s.network as { derived: object }
+    return {
+      ...s,
+      saveVersion: 6,
+      partners: createPartnerState(),
+      marketing: createMarketingState(),
+      events: { ...createEventsState(), licenses, lastDay: s.day as number },
+      finance: { ...(s.finance as object), subsidyBonus: { broadband: 0, mobile: 0 } },
+      network: {
+        ...net,
+        satellites: [],
+        tech: techOf(done, { licenses }),
+        derived: { ...net.derived, onlineSatellites: [], satelliteSurface: 0 },
+      },
+    }
+  },
 }
 
 /** Bringt einen Spielstand Schritt für Schritt auf SAVE_VERSION. Wirft bei fehlender Migration. */
@@ -72,7 +96,8 @@ export function isGameState(x: unknown): x is GameState {
   if (!isObj(x.ledger) || !Array.isArray(x.reports) || !Array.isArray(x.messages)) return false
   const net = x.network
   if (!isObj(net) || !isObj(net.derived) || !isNum(net.nextId)) return false
-  if (!['masts', 'nodes', 'dataCenters', 'cables', 'homes'].every((k) => Array.isArray(net[k]))) return false
+  if (!['masts', 'nodes', 'dataCenters', 'cables', 'homes', 'satellites'].every((k) => Array.isArray(net[k])))
+    return false
   for (const seg of [x.mobile, x.home]) {
     if (!isObj(seg) || !Array.isArray(seg.tariffs) || !isObj(seg.customers) || !isObj(seg.cities))
       return false
@@ -93,6 +118,13 @@ export function isGameState(x: unknown): x is GameState {
   if (!(REGION_PHASES as readonly string[]).includes(reg.phase)) return false
   const f = x.finance
   if (!isObj(f) || !isNum(f.nextId) || !Array.isArray(f.loans) || !Array.isArray(f.grants)) return false
-  if (!isObj(f.subsidyUsed) || !isNum(f.subsidyYear)) return false
+  if (!isObj(f.subsidyUsed) || !isObj(f.subsidyBonus) || !isNum(f.subsidyYear)) return false
+  const p = x.partners
+  if (!isObj(p) || !Array.isArray(p.contracts)) return false
+  const m = x.marketing
+  if (!isObj(m) || !isNum(m.nextId) || !Array.isArray(m.campaigns)) return false
+  const e = x.events
+  if (!isObj(e) || !isNum(e.nextId) || !Array.isArray(e.history) || !Array.isArray(e.modifiers)) return false
+  if (!isObj(e.growth) || !Array.isArray(e.licenses) || !isNum(e.nextAuctionDay)) return false
   return isObj(x.market) && isObj(x.market.priceIndex)
 }

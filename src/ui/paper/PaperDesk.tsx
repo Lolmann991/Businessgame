@@ -7,6 +7,11 @@ import { BALANCING } from '../../game/data/balancing'
 import { COMPANY_NAME_MAX_LENGTH, COMPANY_NAME_SUGGESTIONS } from '../../game/data/company'
 import { LOANS, SUBSIDIES } from '../../game/data/finance'
 import { REGION_SETTINGS, type RegionPhase } from '../../game/data/regions'
+import { AUCTION } from '../../game/data/events'
+import { PARTNER_SETTINGS, PARTNERS_BY_ID } from '../../game/data/partners'
+import { signBlocker } from '../../game/partners'
+import { partnerEffectText } from '../common/partnerText'
+import { messageText } from '../common/messageText'
 import { globeView } from '../../globe/globeView'
 import { useGameStore } from '../../store/gameStore'
 import { useSaveStore } from '../../store/saveStore'
@@ -42,6 +47,12 @@ export function PaperDesk() {
       return <GrantSheet id={doc.id} />
     case 'region':
       return <RegionSheet phase={doc.phase} />
+    case 'partner':
+      return <PartnerSheet id={doc.id} />
+    case 'auction':
+      return <AuctionSheet />
+    case 'event':
+      return <EventSheet id={doc.id} />
   }
 }
 
@@ -484,6 +495,232 @@ function RegionSheet({ phase }: { phase: RegionPhase }) {
             {t('report.file')}
           </button>
         </div>
+      </div>
+    </Sheet>
+  )
+}
+
+/** Partnervertrag: Angebot zum Unterschreiben oder laufender Vertrag. */
+function PartnerSheet({ id }: { id: string }) {
+  const { t } = useTranslation()
+  const game = useGameStore((s) => s.game)
+  const sign = useGameStore((s) => s.signPartner)
+  const showDocument = useUiStore((s) => s.showDocument)
+  const showToast = useUiStore((s) => s.showToast)
+  const spec = PARTNERS_BY_ID[id]
+  if (!spec) return null
+  const contract = game.partners.contracts.find((c) => c.partnerId === id)
+  const blocker = contract ? null : signBlocker(game, spec)
+  const name = t(`partner.${id}.name`)
+
+  return (
+    <Sheet rotate={1.1} wide>
+      <div className="text-[10px] tracking-[0.25em] uppercase opacity-60">{name}</div>
+      <h2 className="text-lg leading-tight font-bold">{t('partnerPaper.title')}</h2>
+      <p className="mt-1 text-xs opacity-75">
+        {t('partnerPaper.between', { company: game.companyName, partner: name })}
+      </p>
+      <div className="mt-2">
+        <PaperRow label={t('partnerPaper.fee')} value={formatMoney(spec.monthlyFee)} />
+        <PaperRow
+          label={t('partnerPaper.minTerm')}
+          value={t('loanPaper.months', { count: PARTNER_SETTINGS.minMonths })}
+        />
+        {contract && (
+          <PaperRow label={t('loanPaper.signedOn')} value={formatDate(dayToDate(contract.sinceDay))} />
+        )}
+      </div>
+      <p className="mt-2 text-xs font-semibold">{t('partnerPaper.services')}</p>
+      <ul className="list-inside list-disc text-sm">
+        {spec.effects.map((e, i) => (
+          <li key={i}>{partnerEffectText(t, e)}</li>
+        ))}
+      </ul>
+      <p className="mt-2 text-xs leading-5 opacity-80">
+        {t('partnerPaper.clauses', { months: PARTNER_SETTINGS.minMonths })}
+      </p>
+      <div className="mt-3 flex items-end justify-between gap-2">
+        <div className="min-w-0">
+          <div className="h-7 border-b border-ink/50 font-hand text-xl leading-7">
+            {contract ? game.companyName : ''}
+          </div>
+          <div className="text-[10px] opacity-60">{t('loanPaper.signature')}</div>
+        </div>
+        {contract && (
+          <span className="stamp -rotate-12 text-xs text-emerald-800">{t('partnerPaper.stamp')}</span>
+        )}
+      </div>
+      {blocker && (
+        <p className="mt-2 text-xs text-stamp">
+          {t(`partners.error.${blocker}`, { phase: t(`phase.${spec.minPhase}`) })}
+        </p>
+      )}
+      <div className="mt-3 flex items-center justify-end gap-3">
+        {!contract && !blocker && (
+          <button
+            type="button"
+            onClick={() => {
+              const r = sign(id)
+              if (!r.ok)
+                return showToast(
+                  'error',
+                  t(`partners.error.${r.error}`, { phase: t(`phase.${spec.minPhase}`) }),
+                )
+              showToast('success', t('partners.signed', { partner: name }))
+            }}
+            className="rounded border border-ink/50 bg-ink/5 px-3 py-1 text-sm font-semibold hover:bg-ink/10"
+          >
+            {t('loanPaper.sign')}
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={() => showDocument(null)}
+          className="rounded border border-ink/30 px-3 py-1 text-sm hover:bg-ink/5"
+        >
+          {contract ? t('report.file') : t('loanPaper.decline')}
+        </button>
+      </div>
+    </Sheet>
+  )
+}
+
+/** Frequenzauktion für 5G: Gebotsstufe wählen. Das Geld wird erst beim Zuschlag fällig. */
+function AuctionSheet() {
+  const { t } = useTranslation()
+  const auction = useGameStore((s) => s.game.events.auction)
+  const money = useGameStore((s) => s.game.money)
+  const day = useGameStore((s) => s.game.day)
+  const company = useGameStore((s) => s.game.companyName)
+  const placeBid = useGameStore((s) => s.placeBid)
+  const showDocument = useUiStore((s) => s.showDocument)
+  const showToast = useUiStore((s) => s.showToast)
+  const [choice, setChoice] = useState<number | null>(auction?.bid ?? 1)
+  if (!auction) {
+    return (
+      <Sheet rotate={-0.6} wide>
+        <p className="text-sm">{t('auctionPaper.over')}</p>
+        <div className="mt-3 flex justify-end">
+          <button
+            type="button"
+            onClick={() => showDocument(null)}
+            className="rounded border border-ink/30 px-3 py-1 text-sm hover:bg-ink/5"
+          >
+            {t('report.file')}
+          </button>
+        </div>
+      </Sheet>
+    )
+  }
+  return (
+    <Sheet rotate={-0.6} wide>
+      <div className="text-[10px] tracking-[0.25em] uppercase opacity-60">{t('auctionPaper.office')}</div>
+      <h2 className="text-lg leading-tight font-bold">
+        {t('auctionPaper.title', { generation: AUCTION.generation })}
+      </h2>
+      <div className="text-sm opacity-75">{formatDate(dayToDate(auction.announcedDay))}</div>
+      <p className="mt-2 text-sm leading-6">
+        {t('auctionPaper.body', {
+          company,
+          generation: AUCTION.generation,
+          date: formatDate(dayToDate(auction.deadlineDay)),
+          days: Math.max(0, auction.deadlineDay - day),
+        })}
+      </p>
+      <fieldset className="mt-2 space-y-1">
+        <legend className="text-xs font-semibold">{t('auctionPaper.bid')}</legend>
+        {AUCTION.bids.map((b, i) => (
+          <label
+            key={i}
+            className={`flex cursor-pointer items-center justify-between gap-2 border-b border-ink/15 py-0.5 text-sm ${money < b.amount ? 'opacity-40' : ''}`}
+          >
+            <span className="flex items-center gap-2">
+              <input
+                type="radio"
+                name="auction-bid"
+                checked={choice === i}
+                disabled={money < b.amount}
+                onChange={() => setChoice(i)}
+              />
+              {formatMoney(b.amount)}
+            </span>
+            <span className="text-xs opacity-75">{t(`auctionPaper.chance.${i}`)}</span>
+          </label>
+        ))}
+      </fieldset>
+      <p className="mt-2 font-hand text-sm leading-6">
+        {auction.bid !== null
+          ? t('auctionPaper.placed', { money: formatMoney(AUCTION.bids[auction.bid]!.amount) })
+          : t('auctionPaper.note')}
+      </p>
+      <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
+        <button
+          type="button"
+          disabled={choice === null}
+          onClick={() => {
+            if (!placeBid(choice)) return showToast('error', t('auctionPaper.error'))
+            showToast('success', t('auctionPaper.placedToast'))
+            showDocument(null)
+          }}
+          className="rounded border border-ink/50 bg-ink/5 px-3 py-1 text-sm font-semibold hover:bg-ink/10 disabled:opacity-40"
+        >
+          {t('auctionPaper.submit')}
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            placeBid(null)
+            showDocument(null)
+          }}
+          className="rounded border border-ink/30 px-3 py-1 text-sm hover:bg-ink/5"
+        >
+          {auction.bid !== null ? t('auctionPaper.withdraw') : t('auctionPaper.skip')}
+        </button>
+      </div>
+    </Sheet>
+  )
+}
+
+/** Schreiben zu einem Ereignis (Politik, Auktionsergebnis). */
+function EventSheet({ id }: { id: number }) {
+  const { t } = useTranslation()
+  const event = useGameStore((s) => s.game.events.history.find((e) => e.id === id))
+  const showDocument = useUiStore((s) => s.showDocument)
+  if (!event) return null
+  const variant =
+    typeof event.params.result === 'string' ? `${event.type}.${event.params.result}` : event.type
+  const text = messageText(t, {
+    id: 0,
+    day: event.day,
+    kind: 'info',
+    key: `events.${event.type}`,
+    params: event.params,
+  })
+  const positive = event.type === 'subsidyProgram' || event.params.result === 'won'
+  return (
+    <Sheet rotate={0.6} wide>
+      <div className="flex items-start justify-between gap-2">
+        <div>
+          <div className="text-[10px] tracking-[0.25em] uppercase opacity-60">
+            {t(`eventPaper.office.${event.type}`)}
+          </div>
+          <h2 className="text-lg leading-tight font-bold">{t(`eventPaper.title.${variant}`)}</h2>
+          <div className="text-sm opacity-75">{formatDate(dayToDate(event.day))}</div>
+        </div>
+        <span className={`stamp mt-1 -rotate-12 text-xs ${positive ? 'text-emerald-800' : 'text-stamp'}`}>
+          {t(`eventPaper.stamp.${positive ? 'good' : 'notice'}`)}
+        </span>
+      </div>
+      <p className="mt-3 text-sm leading-6">{text}</p>
+      <p className="mt-2 font-hand text-sm leading-6">{t(`eventPaper.detail.${variant}`)}</p>
+      <div className="mt-3 flex justify-end">
+        <button
+          type="button"
+          onClick={() => showDocument(null)}
+          className="rounded border border-ink/30 px-3 py-1 text-sm hover:bg-ink/5"
+        >
+          {t('report.file')}
+        </button>
       </div>
     </Sheet>
   )

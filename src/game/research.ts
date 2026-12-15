@@ -1,8 +1,8 @@
 import { daysInMonthOf } from './calendar'
 import { RESEARCH, RESEARCH_BY_ID, RESEARCH_SETTINGS, type ResearchSpec } from './data/research'
+import { phaseIndex, type RegionPhase } from './data/regions'
 import { addMessage } from './messages'
-import { techOf } from './network/tech'
-import { recomputeNetwork } from './network/topology'
+import { refreshTech } from './techState'
 import type { GameState } from './state'
 import type { GameWorld } from './world'
 
@@ -25,17 +25,23 @@ export function createResearchState(): ResearchState {
 }
 
 export type ResearchError =
-  'unknown' | 'done' | 'queued' | 'comingLater' | 'requirements' | 'queueFull' | 'budget'
+  'unknown' | 'done' | 'queued' | 'comingLater' | 'region' | 'requirements' | 'queueFull' | 'budget'
 export type ResearchResult = { ok: true; state: GameState } | { ok: false; error: ResearchError }
 
-export type ResearchStatus = 'done' | 'active' | 'queued' | 'available' | 'locked' | 'comingLater'
+export type ResearchStatus = 'done' | 'active' | 'queued' | 'available' | 'locked' | 'comingLater' | 'region'
+
+/** Ist das Projekt in dieser Spielphase schon erforschbar? */
+export function researchPhaseOk(spec: ResearchSpec, phase: RegionPhase): boolean {
+  return !spec.minPhase || phaseIndex(spec.minPhase) <= phaseIndex(phase)
+}
 
 /** Status eines Projekts für die Anzeige im Baum. */
-export function researchStatus(r: ResearchState, spec: ResearchSpec): ResearchStatus {
+export function researchStatus(r: ResearchState, spec: ResearchSpec, phase: RegionPhase): ResearchStatus {
   if (r.done.includes(spec.id)) return 'done'
   if (r.queue[0] === spec.id) return 'active'
   if (r.queue.includes(spec.id)) return 'queued'
   if (spec.comingIn) return 'comingLater'
+  if (!researchPhaseOk(spec, phase)) return 'region'
   return spec.requires.every((id) => r.done.includes(id)) ? 'available' : 'locked'
 }
 
@@ -52,6 +58,7 @@ export function queueResearch(state: GameState, id: string): ResearchResult {
   if (r.done.includes(id)) return { ok: false, error: 'done' }
   if (r.queue.includes(id)) return { ok: false, error: 'queued' }
   if (spec.comingIn) return { ok: false, error: 'comingLater' }
+  if (!researchPhaseOk(spec, state.regions.phase)) return { ok: false, error: 'region' }
   if (missingRequirements(r, spec).length) return { ok: false, error: 'requirements' }
   if (r.queue.length >= RESEARCH_SETTINGS.maxQueue) return { ok: false, error: 'queueFull' }
   return { ok: true, state: { ...state, research: { ...r, queue: [...r.queue, id] } } }
@@ -139,8 +146,7 @@ export function advanceResearch(state: GameState, world: GameWorld): GameState {
     research: { ...r0, queue, progress, done: [...r0.done, ...finished], spent: r0.spent + spent },
   }
   if (finished.length) {
-    const network = { ...next.network, tech: techOf(next.research.done) }
-    next = { ...next, network: recomputeNetwork(network, world) }
+    next = refreshTech(next, world)
     for (const id of finished) next = addMessage(next, 'success', 'researchDone', { research: id })
   }
   return next

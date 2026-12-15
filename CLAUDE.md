@@ -24,3 +24,7 @@
 - Kredite und Förderung in `src/game/banking/`, Werte in `src/game/data/finance.ts`. Kreditauszahlung/Tilgung nur über die Kategorie `loans` buchen (zählt als Finanzierung, nicht als Einnahme). Förderung wird nach dem Bau über `claimMastSubsidy()`/`claimHomeSubsidy()` ausgezahlt.
 - Regionen in `src/game/regions.ts` (Versorgung, Freischaltung), Werte in `src/game/data/regions.ts`. Ob eine Stadt bebaubar/zählbar ist, nur über `isCityUnlocked(city, state.regions.phase)` prüfen, nie fest gegen `START_STATE_ID`.
 - `src/game/data/countries.generated.ts` und `public/geo/*.json` werden von `npm run geo` erzeugt: nicht von Hand bearbeiten.
+- Partner in `src/game/partners.ts`, Marketing in `src/game/marketing.ts`, Ereignisse und Frequenzauktion in `src/game/events.ts`, Satelliten in `src/game/network/satellites.ts`; Werte jeweils in `src/game/data/`.
+- Nach jeder Änderung an Forschung, Partnerverträgen, Lizenzen oder Ereignis-Faktoren `refreshTech()` aus `src/game/techState.ts` aufrufen. Kosten und Bauzeiten nur über `scaledCost()`/`scaledDays()` mit der Bauart rechnen.
+- `advanceDay()` bekommt immer die Basiswelt (`baseWorld` im Store), nie die gewachsene Welt; das Städtewachstum (`events.growth`) wendet es selbst über `worldWithGrowth()` an.
+- Zufall (Ereignisse, Auktion) nur über `state.rng` (`nextRandom()`), nie `Math.random()`.

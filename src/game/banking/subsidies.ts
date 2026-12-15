@@ -69,7 +69,10 @@ export function grantEligibility(
 
 /** Restlicher Fördertopf des laufenden Jahres */
 export function remainingBudget(fin: FinanceState, program: SubsidyProgram): number {
-  return Math.max(0, SUBSIDIES.programs[program].yearlyBudget - fin.subsidyUsed[program])
+  return Math.max(
+    0,
+    SUBSIDIES.programs[program].yearlyBudget + fin.subsidyBonus[program] - fin.subsidyUsed[program],
+  )
 }
 
 export type GrantResult = { ok: true; state: GameState; id: number } | { ok: false; error: GrantError }
@@ -157,7 +160,12 @@ export function refreshSubsidyYear(state: GameState): GameState {
   if (year === state.finance.subsidyYear) return state
   return {
     ...state,
-    finance: { ...state.finance, subsidyYear: year, subsidyUsed: { broadband: 0, mobile: 0 } },
+    finance: {
+      ...state.finance,
+      subsidyYear: year,
+      subsidyUsed: { broadband: 0, mobile: 0 },
+      subsidyBonus: { broadband: 0, mobile: 0 },
+    },
   }
 }
 

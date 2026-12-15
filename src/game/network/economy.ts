@@ -1,5 +1,6 @@
 import { HOME_TECH } from '../data/home'
 import { CABLE, dataCenterLevel, MASTS, NODE } from '../data/network'
+import { SATELLITES } from '../data/satellites'
 import type { NetworkState } from './types'
 
 /** Monatliche Wartungskosten aller fertigen Anlagen (positiver Betrag). */
@@ -14,7 +15,8 @@ export function maintenanceCost(net: NetworkState): number {
           (s, h) => s + HOME_TECH[h.technology].maintenancePerHousehold * h.households * h.degree,
           0,
         ) +
-        built(net.cables).reduce((s, c) => s + c.lengthKm * CABLE.maintenancePerKm, 0)),
+        built(net.cables).reduce((s, c) => s + c.lengthKm * CABLE.maintenancePerKm, 0) +
+        built(net.satellites).reduce((s, x) => s + SATELLITES[x.model].maintenance, 0)),
   )
 }
 
@@ -22,7 +24,15 @@ export interface ConstructionResult {
   network: NetworkState
   completed: {
     kind:
-      'mast' | 'node' | 'dataCenter' | 'home' | 'cable' | 'dataCenterUpgrade' | 'homeUpgrade' | 'mastUpgrade'
+      | 'mast'
+      | 'node'
+      | 'dataCenter'
+      | 'home'
+      | 'cable'
+      | 'satellite'
+      | 'dataCenterUpgrade'
+      | 'homeUpgrade'
+      | 'mastUpgrade'
     id: number
   }[]
 }
@@ -48,6 +58,7 @@ export function progressConstruction(net: NetworkState): ConstructionResult {
     dataCenters: step(net.dataCenters, 'dataCenter'),
     homes: step(net.homes, 'home'),
     cables: step(net.cables, 'cable'),
+    satellites: step(net.satellites, 'satellite'),
   }
   // Ausbaustufen der Rechenzentren
   if (network.dataCenters.some((d) => d.upgradeDaysLeft > 0)) {

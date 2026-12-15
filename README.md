@@ -49,4 +49,5 @@ npm run dev
 - [x] Meilenstein 9: Forschungsbaum (Forschungs-App mit Budget und Warteschlange, 3G/4G/5G-Masten und Mast-Aufrüstung, VDSL/Kabel/Glasfaser, Rechenzentrum-Stufen 4–5, Effizienz-Forschung)
 - [x] Meilenstein 10: Finanzen (Bankkredite mit Kreditrahmen, Laufzeiten, Annuität und Sondertilgung, Kreditvertrag zum Unterschreiben; Breitband- und Mobilfunkförderung für ländliche Städte mit Förderbescheid)
 - [x] Meilenstein 11: Regionen (Niedersachsen → Deutschland → Europa → Welt bei 90 % Versorgung, Fortschrittsanzeige, Lizenzurkunde, Städte Europas und der Welt nachgeladen, Kaufkraft je Land)
-- [ ] Meilenstein 12: Satelliten, Partner, Marketing, Ereignisse
+- [x] Meilenstein 12: Satelliten (ab Europa, mit Umlaufbahn auf dem Globus), Partnerverträge, Marketing-Kampagnen, Zufallsereignisse mit Frequenzauktion für 5G
+- [ ] Meilenstein 13: Automatischer Ausbau im Ausland + Upgrade-Automatik

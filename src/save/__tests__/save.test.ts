@@ -122,6 +122,30 @@ describe('Spielstand-Format', () => {
     expect(r.file.state.regions).toEqual({ phase: 'niedersachsen', unlockedDay: { niedersachsen: 0 } })
   })
 
+  it('migriert Spielstände der Version 5 (Meilenstein 11, ohne Partner, Marketing, Ereignisse, Satelliten)', () => {
+    const game = playedGame()
+    const { partners: _p, marketing: _m, events: _e, ...rest } = game
+    const { subsidyBonus: _b, ...finance } = game.finance
+    const { satellites: _s, ...net } = game.network
+    const { onlineSatellites: _o, satelliteSurface: _ss, ...derived } = net.derived
+    const v5 = {
+      ...rest,
+      saveVersion: 5,
+      finance,
+      research: { ...game.research, done: ['mobile3g', 'mobile4g', 'mobile5g'] },
+      network: { ...net, derived },
+    }
+    const r = ok(readSave({ format: SAVE_FORMAT, meta: {}, state: v5 }))
+    const st = r.file.state
+    expect(st.partners.contracts).toEqual([])
+    expect(st.marketing.campaigns).toEqual([])
+    expect(st.events.licenses).toEqual(['5G']) // wer 5G schon erforscht hat, behält es
+    expect(st.events.lastDay).toBe(game.day)
+    expect(st.network.tech.mastGenerations).toContain('5G')
+    expect(st.network.satellites).toEqual([])
+    expect(st.finance.subsidyBonus).toEqual({ broadband: 0, mobile: 0 })
+  })
+
   it('Firmenname wird bereinigt, Dateiname enthält Firma und Monat', () => {
     expect(cleanCompanyName('  Weser   Funk ')).toBe('Weser Funk')
     expect(cleanCompanyName('   ')).toBe(DEFAULT_COMPANY_NAME)

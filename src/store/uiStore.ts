@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import type { MastGeneration } from '../game/data/network'
 import type { RegionPhase } from '../game/data/regions'
+import type { SatelliteModel } from '../game/data/satellites'
 import type { EntityKind, EntityRef } from '../game/network/types'
 
 export type Selection =
@@ -40,6 +41,12 @@ export type PaperDocument =
   | { kind: 'grant'; id: number }
   /** Urkunde: neue Region freigeschaltet */
   | { kind: 'region'; phase: RegionPhase }
+  /** Partnervertrag (zum Unterschreiben oder laufend) */
+  | { kind: 'partner'; id: string }
+  /** Frequenzauktion: Gebot abgeben */
+  | { kind: 'auction' }
+  /** Schreiben zu einem Ereignis */
+  | { kind: 'event'; id: number }
   | null
 
 /** Aktives Bauwerkzeug. Beim Kabel merkt es sich den ersten angeklickten Anschluss. */
@@ -48,6 +55,7 @@ export type Tool =
   | { kind: 'node' }
   | { kind: 'dataCenter' }
   | { kind: 'cable'; from?: EntityRef }
+  | { kind: 'satellite'; model: SatelliteModel }
   | null
 
 /** Globus-Ansicht (konzept/02-spielfunktionen.md, Abschnitt 11) */

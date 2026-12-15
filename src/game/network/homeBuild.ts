@@ -4,7 +4,7 @@ import { householdsOf } from '../geo'
 import type { GameState } from '../state'
 import type { GameWorld } from '../world'
 import type { BuildError, BuildResult } from './build'
-import { scaledDays } from './tech'
+import { scaledCost, scaledDays } from './tech'
 import type { HomeArea, NetworkState, NetworkTech } from './types'
 
 export interface HomeQuote {
@@ -16,12 +16,12 @@ export interface HomeQuote {
 export function homeWorkQuote(
   technology: HomeTech,
   households: number,
-  tech: Pick<NetworkTech, 'buildTime'> = { buildTime: 1 },
+  tech: Pick<NetworkTech, 'buildTime'> & Partial<Pick<NetworkTech, 'costs' | 'times'>> = { buildTime: 1 },
 ): HomeQuote {
   const spec = HOME_TECH[technology]
   return {
-    cost: Math.round(spec.costPerHousehold * households),
-    buildDays: scaledDays(spec.baseDays + Math.ceil(households / spec.householdsPerDay), tech),
+    cost: scaledCost(spec.costPerHousehold * households, tech, 'home'),
+    buildDays: scaledDays(spec.baseDays + Math.ceil(households / spec.householdsPerDay), tech, 'home'),
   }
 }
 

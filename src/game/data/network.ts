@@ -107,3 +107,7 @@ export const CITY_AREA = {
   minKm: 1,
   maxKm: 15,
 } as const
+
+/** Bauarten, für die Partner und Ereignisse eigene Kosten- und Zeitfaktoren setzen können */
+export const BUILD_KINDS = ['mast', 'node', 'dataCenter', 'home', 'cable', 'satellite'] as const
+export type BuildKind = (typeof BUILD_KINDS)[number]

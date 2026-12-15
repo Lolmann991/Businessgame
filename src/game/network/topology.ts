@@ -1,10 +1,13 @@
 import { dataCenterLevel, type MastGeneration } from '../data/network'
 import type { GameWorld } from '../world'
+import { SATELLITE_SETTINGS, SATELLITES } from '../data/satellites'
 import { coverCity, mastGrid } from './coverage'
+import { hasGroundStation, satelliteShares, satelliteSurface, satellitesInOrbit } from './satellites'
 import { mastCapacity } from './tech'
 import { entitiesOf, type EntityRef, type NetworkDerived, type NetworkState } from './types'
 
 const done = (b: { buildDaysLeft: number }) => b.buildDaysLeft <= 0
+const SATELLITE_PEOPLE_PER_CUSTOMER = SATELLITE_SETTINGS.peoplePerCustomer
 
 export function refKey(ref: EntityRef): string {
   return `${ref.kind}:${ref.id}`
@@ -103,6 +106,31 @@ export function recomputeNetwork(net: NetworkState, world: GameWorld): NetworkSt
     }
   }
 
+  // Satelliten: versorgen, was die Masten nicht erreichen (Bodenstation = irgendein fertiges Rechenzentrum)
+  const orbit = satellitesInOrbit(net)
+  const ground = hasGroundStation(net)
+  const onlineSatellites = ground ? orbit : []
+  if (onlineSatellites.length > 0) {
+    const satById = new Map(onlineSatellites.map((s) => [s.id, s]))
+    const pop = new Map(world.cities.map((c) => [c.id, c.population]))
+    for (const share of satelliteShares(onlineSatellites, world.cities, cityCoverage)) {
+      const spec = SATELLITES[satById.get(share.satelliteId)!.model]
+      const population = pop.get(share.cityId) ?? 1
+      cityCoverage[share.cityId] = Math.min(1, (cityCoverage[share.cityId] ?? 0) + share.people / population)
+      cityCapacity[share.cityId] =
+        (cityCapacity[share.cityId] ?? 0) + share.people / SATELLITE_PEOPLE_PER_CUSTOMER
+      const g = cityGeneration[share.cityId]
+      if (!g || GEN_ORDER.indexOf(spec.generation) > GEN_ORDER.indexOf(g))
+        cityGeneration[share.cityId] = spec.generation
+      reachablePopulation += share.people
+    }
+    // Ohne Masten oder Ortsnetze am Rechenzentrum zählt das erste fertige als Bodenstation
+    if (topo.activeDataCenters.size === 0) {
+      const first = net.dataCenters.find((d) => d.buildDaysLeft <= 0)
+      if (first) topo.activeDataCenters.add(first.id)
+    }
+  }
+
   const derived: NetworkDerived = {
     onlineMasts: [...topo.onlineMasts].sort((a, b) => a - b),
     cityCoverage,
@@ -113,12 +141,21 @@ export function recomputeNetwork(net: NetworkState, world: GameWorld): NetworkSt
       .filter((d) => topo.activeDataCenters.has(d.id))
       .reduce((sum, d) => sum + dataCenterLevel(d.level).capacity, 0),
     onlineHomes: [...topo.onlineHomes].sort((a, b) => a - b),
+    onlineSatellites: onlineSatellites.map((s) => s.id),
+    satelliteSurface: satelliteSurface(orbit),
   }
   return { ...net, derived }
 }
 
 export type LinkStatus =
-  'building' | 'online' | 'noCable' | 'cableBuilding' | 'nodeBuilding' | 'nodeNoUplink' | 'dataCenterBuilding'
+  | 'building'
+  | 'online'
+  | 'noCable'
+  | 'cableBuilding'
+  | 'nodeBuilding'
+  | 'nodeNoUplink'
+  | 'dataCenterBuilding'
+  | 'noGroundStation'
 
 /**
  * Warum ist ein Mast/Knoten/Ortsnetz (nicht) online? Folgt der Kette nach oben bis zum Rechenzentrum
@@ -130,6 +167,7 @@ export function linkStatus(net: NetworkState, ref: EntityRef): LinkStatus {
     (entitiesOf(net, r.kind).find((e) => e.id === r.id)?.buildDaysLeft ?? 0) > 0
   if (building(ref)) return 'building'
   if (ref.kind === 'dataCenter') return 'online'
+  if (ref.kind === 'satellite') return hasGroundStation(net) ? 'online' : 'noGroundStation'
 
   const uplink = net.cables.find((c) => sameRef(c.from, ref))
   if (!uplink) return ref.kind === 'node' ? 'nodeNoUplink' : 'noCable'

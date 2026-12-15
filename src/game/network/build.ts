@@ -12,7 +12,7 @@ import { spend } from '../finance'
 import { distanceKm } from '../geo'
 import type { GameState } from '../state'
 import type { GameWorld } from '../world'
-import { scaledDays } from './tech'
+import { scaledCost, scaledDays } from './tech'
 import { recomputeNetwork } from './topology'
 import { entitiesOf, type Cable, type EntityKind, type EntityRef, type NetworkState } from './types'
 
@@ -31,6 +31,8 @@ export type BuildError =
   | 'alreadyBuilt'
   | 'notAnUpgrade'
   | 'needsResearch'
+  | 'needsLicense'
+  | 'needsDataCenter'
 
 export type BuildResult =
   /** cost: bezahlte Baukosten (für Förderung) */
@@ -51,8 +53,11 @@ function pay(state: GameState, cost: number): GameState | null {
 
 export function buildMast(state: GameState, at: Point, generation: MastGeneration = '2G'): BuildResult {
   const spec = MASTS[generation]
-  if (!state.network.tech.mastGenerations.includes(generation)) return { ok: false, reason: 'needsResearch' }
-  const paid = pay(state, spec.cost)
+  const tech = state.network.tech
+  if (!tech.mastGenerations.includes(generation)) {
+    return { ok: false, reason: tech.missingLicenses.includes(generation) ? 'needsLicense' : 'needsResearch' }
+  }
+  const paid = pay(state, scaledCost(spec.cost, tech, 'mast'))
   if (!paid) return { ok: false, reason: 'noMoney' }
   const id = paid.network.nextId
   const net = paid.network
@@ -69,7 +74,7 @@ export function buildMast(state: GameState, at: Point, generation: MastGeneratio
           lat: at.lat,
           lon: at.lon,
           generation,
-          buildDaysLeft: scaledDays(spec.buildDays, net.tech),
+          buildDaysLeft: scaledDays(spec.buildDays, net.tech, 'mast'),
           upgrade: null,
         },
       ],
@@ -78,7 +83,7 @@ export function buildMast(state: GameState, at: Point, generation: MastGeneratio
 }
 
 export function buildNode(state: GameState, at: Point): BuildResult {
-  const paid = pay(state, NODE.cost)
+  const paid = pay(state, scaledCost(NODE.cost, state.network.tech, 'node'))
   if (!paid) return { ok: false, reason: 'noMoney' }
   const net = paid.network
   const id = net.nextId
@@ -90,14 +95,14 @@ export function buildNode(state: GameState, at: Point): BuildResult {
       nextId: id + 1,
       nodes: [
         ...net.nodes,
-        { id, lat: at.lat, lon: at.lon, buildDaysLeft: scaledDays(NODE.buildDays, net.tech) },
+        { id, lat: at.lat, lon: at.lon, buildDaysLeft: scaledDays(NODE.buildDays, net.tech, 'node') },
       ],
     }),
   }
 }
 
 export function buildDataCenter(state: GameState, at: Point): BuildResult {
-  const paid = pay(state, DATA_CENTER.cost)
+  const paid = pay(state, scaledCost(DATA_CENTER.cost, state.network.tech, 'dataCenter'))
   if (!paid) return { ok: false, reason: 'noMoney' }
   const net = paid.network
   const id = net.nextId
@@ -113,7 +118,7 @@ export function buildDataCenter(state: GameState, at: Point): BuildResult {
           id,
           lat: at.lat,
           lon: at.lon,
-          buildDaysLeft: scaledDays(DATA_CENTER.buildDays, net.tech),
+          buildDaysLeft: scaledDays(DATA_CENTER.buildDays, net.tech, 'dataCenter'),
           level: 1,
           upgradeDaysLeft: 0,
         },
@@ -138,7 +143,12 @@ export function quoteDataCenterUpgrade(
   if (dc.level >= MAX_DATA_CENTER_LEVEL) return { ok: false, reason: 'maxLevel' }
   if (dc.level >= net.tech.maxDataCenterLevel) return { ok: false, reason: 'needsResearch' }
   const next = dataCenterLevel(dc.level + 1)
-  return { ok: true, level: dc.level + 1, cost: next.cost, buildDays: scaledDays(next.buildDays, net.tech) }
+  return {
+    ok: true,
+    level: dc.level + 1,
+    cost: scaledCost(next.cost, net.tech, 'dataCenter'),
+    buildDays: scaledDays(next.buildDays, net.tech, 'dataCenter'),
+  }
 }
 
 /** Anteil des Neupreises, den eine Mast-Aufrüstung kostet (Standort und Mast bleiben) */
@@ -157,12 +167,17 @@ export function quoteMastUpgrade(
   if (GENERATIONS.indexOf(generation) <= GENERATIONS.indexOf(mast.generation)) {
     return { ok: false, reason: 'notAnUpgrade' }
   }
-  if (!net.tech.mastGenerations.includes(generation)) return { ok: false, reason: 'needsResearch' }
+  if (!net.tech.mastGenerations.includes(generation)) {
+    return {
+      ok: false,
+      reason: net.tech.missingLicenses.includes(generation) ? 'needsLicense' : 'needsResearch',
+    }
+  }
   const spec = MASTS[generation]
   return {
     ok: true,
-    cost: Math.round(spec.cost * MAST_UPGRADE_COST_SHARE),
-    buildDays: scaledDays(spec.buildDays, net.tech),
+    cost: scaledCost(spec.cost * MAST_UPGRADE_COST_SHARE, net.tech, 'mast'),
+    buildDays: scaledDays(spec.buildDays, net.tech, 'mast'),
   }
 }
 
@@ -217,7 +232,7 @@ export function quoteCable(
   b: EntityRef,
 ): { ok: true; quote: CableQuote } | { ok: false; reason: BuildError } {
   // Richtung normalisieren: Mast/Ortsnetz → Knoten → Rechenzentrum (Ortsnetze auch direkt ans Rechenzentrum)
-  const order: Record<EntityKind, number> = { mast: 0, home: 0, node: 1, dataCenter: 2 }
+  const order: Record<EntityKind, number> = { satellite: -1, mast: 0, home: 0, node: 1, dataCenter: 2 }
   const [from, to] = order[a.kind] <= order[b.kind] ? [a, b] : [b, a]
   const validPair =
     (from.kind === 'mast' && to.kind === 'node') ||
@@ -249,8 +264,8 @@ export function quoteCable(
       from,
       to,
       lengthKm,
-      cost: Math.round(lengthKm * CABLE.costPerKm * net.tech.cableCost),
-      buildDays: scaledDays(CABLE.baseDays + Math.ceil(lengthKm / CABLE.kmPerDay), net.tech),
+      cost: scaledCost(lengthKm * CABLE.costPerKm, net.tech, 'cable'),
+      buildDays: scaledDays(CABLE.baseDays + Math.ceil(lengthKm / CABLE.kmPerDay), net.tech, 'cable'),
     },
   }
 }
@@ -288,6 +303,7 @@ export function demolish(state: GameState, ref: EntityRef, world: GameWorld): Ga
     nodes: keep(net.nodes, 'node'),
     dataCenters: keep(net.dataCenters, 'dataCenter'),
     homes: keep(net.homes, 'home'),
+    satellites: keep(net.satellites, 'satellite'),
     cables: net.cables.filter((c) => !touches(c.from) && !touches(c.to)),
   }
   return withNetwork(state, recomputeNetwork(next, world))

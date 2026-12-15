@@ -10,13 +10,16 @@ import { createMobileState, type MobileState } from './mobile/types'
 import { createNetworkState, type NetworkState } from './network/types'
 import { createResearchState, type ResearchState } from './research'
 import { createRegionState, type RegionState } from './regions'
+import { createEventsState, type EventsState } from './events'
+import { createMarketingState, type MarketingState } from './marketing'
+import { createPartnerState, type PartnerState } from './partners'
 import { createRng, type RngState } from './rng'
 
 /**
  * Version des Spielstand-Formats. Bei jeder Änderung an GameState erhöhen und in
  * `src/save/migrations.ts` eine Migration von der Vorversion ergänzen.
  */
-export const SAVE_VERSION = 5
+export const SAVE_VERSION = 6
 
 /**
  * Der komplette Spielzustand. Muss JSON-serialisierbar bleiben (für Speichern/Export).
@@ -57,6 +60,12 @@ export interface GameState {
   finance: FinanceState
   /** Spielphase (Niedersachsen → Deutschland → Europa → Welt) */
   regions: RegionState
+  /** Partnerfirmen unter Vertrag (Boni wirken über network.tech) */
+  partners: PartnerState
+  /** Marketing-Kampagnen */
+  marketing: MarketingState
+  /** Zufallsereignisse, laufende Wirkungen, Bevölkerungsänderungen, Frequenzlizenzen */
+  events: EventsState
 }
 
 export interface MonthlyReport {
@@ -109,5 +118,8 @@ export function createInitialState(seed: number, companyName = DEFAULT_COMPANY_N
     research: createResearchState(),
     finance: createFinanceState(BALANCING.startYear),
     regions: createRegionState(),
+    partners: createPartnerState(),
+    marketing: createMarketingState(),
+    events: createEventsState(),
   }
 }

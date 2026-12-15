@@ -252,13 +252,14 @@ bussinessgame/
   - Entfernen eines Projekts entfernt auch eingereihte Projekte, die darauf aufbauen. Investiertes Geld bleibt in
     `progress` erhalten.
 - **Wirkung über `network.tech`:** Was erforscht ist, steht als abgeleiteter Wert `NetworkTech` im Netz
-  (`techOf(done)` in `src/game/network/tech.ts`): erlaubte Mastgenerationen, Ortsnetz-Techniken, höchste
+  (`techOf(done, extras)` in `src/game/network/tech.ts`): erlaubte Mastgenerationen, Ortsnetz-Techniken, höchste
   Rechenzentrum-Stufe sowie Faktoren für Mastkapazität, Kabelkosten, Bauzeit und Wartung. Die Netzfunktionen lesen nur
   `net.tech`; ist eine Technik nicht dabei, melden sie `needsResearch`. Nach jedem Abschluss wird `tech` neu gesetzt und
   `recomputeNetwork()` aufgerufen.
 - **Mast-Aufrüstung:** `upgradeMast()` kostet 70 % des Preises der neuen Generation und dauert deren Bauzeit
   (× Bauzeit-Faktor). Bis zum Abschluss funkt der Mast mit der alten Generation (`mast.upgrade`).
-- Satellit und Automatik stehen schon im Baum, sind aber bis Meilenstein 12 bzw. 13 gesperrt (`comingIn`).
+- Satellit und Automatik stehen schon im Baum. Die Satelliten-Forschung ist seit Meilenstein 12 offen, aber erst ab
+  der Region Europa (`minPhase`, Status `region`); die Automatik ist bis Meilenstein 13 gesperrt (`comingIn`).
 - **Anzeige:** Forschungs-App (breiteres Fenster) mit Budget, aktuellem Projekt, Warteschlange und Baum je Zweig;
   Generationswahl im Netzausbau; Aufrüsten im Infofeld eines Masts.
 - Spielstand-Version 3; die Migration von v2 setzt `research.done` passend zu schon gebauten
@@ -315,6 +316,67 @@ bussinessgame/
 - **Kaufkraft:** `priceIndexFor()` nimmt den Marktwert aus `GameState.market`, sonst `COUNTRY_DATA[iso].priceIndex`.
 - Spielstand-Version 5; die Migration von v4 startet in Phase Niedersachsen.
 
+### 4.9 Satelliten, Partner, Marketing, Ereignisse (Stand Meilenstein 12)
+
+- **Technik-Stand:** Alles, was Kosten, Bauzeiten oder erlaubte Technik ändert, wirkt über `network.tech`.
+  - `techOf(done, {partners, licenses, modifiers})` rechnet Forschung, Partnerverträge, Lizenzen und Ereignis-Faktoren
+    zusammen. `techForState(state)` holt die Teile aus dem Spielstand.
+  - `refreshTech(state, world)` in `src/game/techState.ts` setzt `tech` neu und ruft `recomputeNetwork()` auf. Es
+    muss nach jeder Änderung an Forschung, Verträgen, Lizenzen oder Ereignis-Faktoren laufen.
+  - Bauarten (`BUILD_KINDS`: mast, node, dataCenter, home, cable, satellite) haben eigene Kosten- und Zeitfaktoren
+    (`tech.costs`, `tech.times`). Gerechnet wird nur mit `scaledCost()` und `scaledDays()`.
+- **Satelliten** (`src/game/network/satellites.ts`, Werte in `src/game/data/satellites.ts`):
+  - Forschung „Raketenstart“ (S1) und „Satellit 2“ (S2), beide erst ab Europa.
+  - Start überall auf der Erde, auch über dem Meer. Es gibt keine Regionsprüfung, weil der Satellit gerade für
+    entlegene Flächen gedacht ist. Bauzeit 60 bzw. 75 Tage, danach im Orbit.
+  - Ein Satellit ist online, wenn es eine **Bodenstation** gibt (irgendein fertiges Rechenzentrum); es braucht kein
+    Kabel.
+  - **Abdeckung:** In `recomputeNetwork()` nach den Masten. Satelliten versorgen nur die Einwohner, die Masten nicht
+    erreichen, mit Kapazität × 3 Personen; reicht sie nicht, wird anteilig verteilt (`satelliteShares()`). Sie zählen
+    zur Mobilfunk-Abdeckung (Generation des Modells), nicht zum Heiminternet.
+  - `derived.satelliteSurface` schätzt den ausgeleuchteten Anteil der Erdoberfläche über eine Fibonacci-Kugel.
+  - Auf dem Globus (`src/globe/SatelliteLayer.tsx`) zeigt jeder Satellit einen Abdeckungsring und eine geneigte
+    Umlaufbahn. Das Modell selbst ist nur aus der Ferne sichtbar.
+- **Partner** (`src/game/partners.ts`, Werte in `src/game/data/partners.ts`; alle Firmen sind erfunden):
+  - Feste Monatsgebühr in `monthlyItems()` (Kategorie `partners`; im ersten Monat anteilig ab Vertragstag).
+  - Plätze je Region: 2/3/4/5. Manche Partner gibt es erst ab Deutschland oder Europa, OrbitalLaunch nur mit
+    erforschten Satelliten.
+  - Kündigen ist jederzeit möglich. Vor Ende der Mindestlaufzeit (6 Monate) kostet es die restlichen Monatsgebühren
+    als Strafe. Der Vertrag liegt als Papier auf dem Tisch (`partner`).
+- **Marketing** (`src/game/marketing.ts`, Werte in `src/game/data/marketing.ts`):
+  - Kampagne = Werbeform × Gebiet (freigeschaltetes Bundesland oder Land) × Laufzeit 2–12 Wochen.
+  - Kosten je Woche: Einwohner in Millionen × Preis, mindestens ein Sockelbetrag; sofort gebucht unter `marketing`.
+    WerbeWerk senkt den Preis.
+  - Wirkung:
+    - Die Nachfrage im Gebiet steigt über `ctx.boost` in Mobilfunk- und Heiminternet-Nachfrage. Bundesland und Land
+      werden zusammengezählt, höchstens +35 %.
+    - Das Image steigt täglich, gewichtet mit dem Kundenanteil im Gebiet.
+  - Höchstens 3 Kampagnen gleichzeitig.
+- **Ereignisse** (`src/game/events.ts`, Werte in `src/game/data/events.ts`):
+  - Ab Tag 60 täglich mit 1/30 Wahrscheinlichkeit, mindestens 25 Tage Abstand. Gewürfelt wird nur mit `state.rng`.
+  - Arten:
+    - Wachstum: Neubaugebiet, Landflucht.
+    - Markt: Preiskampf, Preisanstieg, Strompreise, Streaming-Boom, Wirtschaftskrise.
+    - Politik: Förderprogramm, Genehmigungsstau.
+  - Zeitlich begrenzte Wirkungen stehen in `events.modifiers` (Wartung, Nachfrage, Bauzeit) und laufen über
+    `refreshTech` bzw. `eventDemandFactor()`.
+  - Wachstum ändert die Einwohnerzahl über `events.growth` (Faktor je Stadt, 0,8–1,5):
+    - `worldWithGrowth(baseWorld, growth)` erzeugt die wirksame Welt (zwischengespeichert).
+    - Der Store hält `baseWorld` (wie geladen) und `world` (gewachsen, für Oberfläche und Aktionen).
+    - `advanceDay()` bekommt immer die **Basiswelt** und wendet das Wachstum selbst an.
+  - Politische Schreiben und Auktionsergebnisse kommen als Papier (`event`), Marktereignisse als Nachricht.
+- **Frequenzauktion:** 5G-Masten brauchen eine Lizenz.
+  - Fehlt sie, entfernt `techOf()` 5G aus den Mastgenerationen und listet es in `tech.missingLicenses`; Bauen meldet
+    `needsLicense`.
+  - Nach 4G wird eine Auktion angekündigt; das Spiel hält an, und der Bieterbogen liegt als Papier (`auction`) auf
+    dem Tisch. Es gibt drei Gebotsstufen mit steigender Chance.
+  - Nach 30 Tagen wird gewürfelt. Gezahlt wird nur bei Zuschlag (Kategorie `licenses`). Ohne Zuschlag gibt es nach
+    180 Tagen eine neue Runde.
+- Spielstand-Version 6. Die Migration von v5:
+  - legt leere Partner-, Marketing- und Ereignis-Stände an;
+  - vergibt die 5G-Lizenz, wenn 5G schon erforscht war;
+  - ergänzt `network.satellites` und `finance.subsidyBonus` und rechnet `tech` neu.
+
 ## 5. Speichern & Laden
 
 - **Automatisches Speichern** im Browser. Spielstände kommen in **IndexedDB** (über `idb-keyval`),
@@ -331,7 +393,7 @@ bussinessgame/
   `src/store/useAutosave.ts` löst das automatische Speichern aus.
   - `format.ts`: Datei = `{ format: 'bussinessgame-save', meta, state }`. `readSave()` prüft die Datei, migriert sie
     und berechnet die Kurzinfo neu. Fehler: `invalidJson`, `notASave`, `tooNew` (neuere Spielversion), `corrupt`.
-  - `migrations.ts`: `SAVE_VERSION` steht in `src/game/state.ts` (aktuell 2). `MIGRATIONS[n]` macht aus Version n
+  - `migrations.ts`: `SAVE_VERSION` steht in `src/game/state.ts` (aktuell 6). `MIGRATIONS[n]` macht aus Version n
     die Version n+1, z. B. 1 → 2: Firmenname ergänzt. Danach prüft `isGameState()` die Struktur grob.
   - `storage.ts`: Schnittstelle `SaveBackend`. Im Browser IndexedDB mit zwei Ablagen (Kurzinfos und Spielstände
     getrennt, damit die Liste schnell lädt). In Tests oder ohne IndexedDB (privates Fenster): Arbeitsspeicher, mit
