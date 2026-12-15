@@ -8,18 +8,16 @@
     "date": "Datum",
     "pause": "Pause",
     "play": "Weiter",
-    "speed": "Tempo {{speed}}×"
+    "speed": "Tempo {{speed}}×",
+    "monthNet": "Saldo laufender Monat",
+    "inRed": "Konto im Minus – Insolvenz droht!"
   },
   "memo": {
     "title": "Aktennotiz",
     "body": "Willkommen in der Geschäftsführung! Unser Startgebiet ist Niedersachsen. Startkapital: {{money}}.",
-    "hint": "Leertaste = Pause · 1/2/3 = Tempo"
-  },
-  "report": {
-    "lastMonth": "Letzte Abrechnung",
-    "income": "Einnahmen",
-    "expenses": "Ausgaben",
-    "none": "Noch keine Abrechnung"
+    "body2": "Jeden Monat wird abgerechnet. Den Monatsbericht bekommst du hier auf den Tisch, alle Zahlen findest du in der Finanz-App.",
+    "hint": "Leertaste = Pause · 1/2/3 = Tempo",
+    "close": "Los geht's"
   },
   "info": {
     "title": "Kartenauskunft",
@@ -39,7 +37,9 @@
     "lockedEurope": "Gesperrt – wird mit Phase 3 (Europa) freigeschaltet",
     "lockedWorld": "Gesperrt – wird mit Phase 4 (Welt) freigeschaltet",
     "flyTo": "Hinfliegen",
-    "toStart": "Startregion"
+    "toStart": "Startregion",
+    "mobileCoverage": "Mobilfunk-Abdeckung",
+    "mobileCustomers": "Mobilfunkkunden"
   },
   "continent": {
     "europe": "Europa",
@@ -53,5 +53,150 @@
   "credits": {
     "map": "Kartendaten:",
     "cities": "Städte:"
+  },
+  "report": {
+    "title": "Monatsbericht",
+    "income": "Einnahmen",
+    "expenses": "Ausgaben",
+    "net": "Monatssaldo",
+    "balance": "Kontostand zum Monatsende",
+    "noEntries": "Keine Buchungen",
+    "stampOk": "Geprüft",
+    "stampRed": "Im Minus",
+    "warning": "Achtung: Das Konto ist im {{months}}. Monat in Folge im Minus. Nach {{max}} Monaten droht die Insolvenz!",
+    "file": "Abheften",
+    "pauseOnReport": "Spiel bei Monatsbericht anhalten",
+    "showReports": "Monatsbericht anzeigen"
+  },
+  "category": {
+    "mobileTariffs": "Mobilfunktarife",
+    "homeTariffs": "Internettarife",
+    "subsidies": "Fördermittel",
+    "construction": "Bau",
+    "maintenance": "Wartung & Betrieb",
+    "administration": "Verwaltung & Personal",
+    "marketing": "Marketing",
+    "research": "Forschung",
+    "interest": "Zinsen"
+  },
+  "apps": {
+    "network": "Netzausbau",
+    "tariffs": "Tarife",
+    "finance": "Finanzen",
+    "customers": "Kunden",
+    "marketing": "Marketing",
+    "research": "Forschung",
+    "partners": "Partner",
+    "abroad": "Ausland",
+    "messages": "Nachrichten",
+    "locked": "Folgt in Meilenstein {{milestone}}",
+    "close": "Schließen"
+  },
+  "finance": {
+    "balance": "Kontostand",
+    "currentMonth": "Laufender Monat",
+    "history": "Verlauf (letzte 12 Monate)",
+    "noHistory": "Noch kein Monat abgeschlossen.",
+    "reports": "Monatsberichte",
+    "open": "Ansehen",
+    "legendIncome": "Einnahmen",
+    "legendExpenses": "Ausgaben",
+    "legendBalance": "Kontostand",
+    "redWarning": "Konto im Minus seit {{months}} von {{max}} Monaten"
+  },
+  "messagesApp": {
+    "empty": "Noch keine Nachrichten.",
+    "markRead": "Alle gelesen"
+  },
+  "messages": {
+    "monthClosed": "Monatsabschluss {{monthName}}: Saldo {{netText}}.",
+    "inRed": "Konto im Minus ({{months}}/{{max}} Monate). Bei {{max}} Monaten in Folge droht die Insolvenz.",
+    "bankrupt": "Insolvenz! Das Unternehmen ist zahlungsunfähig.",
+    "test": "Test",
+    "buildDone": "{{entityName}} fertiggestellt."
+  },
+  "gameOver": {
+    "title": "Insolvenzbescheid",
+    "body": "Das Konto war {{months}} Monate in Folge im Minus. Das Unternehmen ist zahlungsunfähig und wird abgewickelt.",
+    "stats": "Durchgehalten bis {{date}} · {{months}} Monate",
+    "stamp": "Insolvent",
+    "newGame": "Neues Spiel"
+  },
+  "entity": {
+    "mast": "Funkmast",
+    "node": "Umleitknoten",
+    "dataCenter": "Rechenzentrum",
+    "cable": "Kabel"
+  },
+  "tool": {
+    "mast": "Funkmast 2G",
+    "node": "Umleitknoten",
+    "dataCenter": "Rechenzentrum",
+    "cable": "Kabel ziehen"
+  },
+  "toolHint": {
+    "place": "{{entity}} platzieren ({{cost}}): Klick auf die Karte in Niedersachsen",
+    "cableFrom": "Kabel: Klicke auf einen Mast oder Umleitknoten",
+    "cableTo": "Kabel von {{from}}: Klicke auf das Ziel · ca. {{km}} km · {{cost}}",
+    "cancel": "Esc / Rechtsklick = abbrechen"
+  },
+  "buildError": {
+    "noMoney": "Nicht genug Geld.",
+    "unavailable": "Diese Technik ist noch nicht erforscht.",
+    "notFound": "Anlage nicht gefunden.",
+    "invalidCable": "Kabel gehen nur von Mast zu Umleitknoten oder von Umleitknoten zu Rechenzentrum.",
+    "duplicateCable": "Diese Verbindung gibt es schon.",
+    "mastHasUplink": "Dieser Mast ist schon an einen Umleitknoten angeschlossen.",
+    "nodeHasUplink": "Dieser Umleitknoten ist schon an ein Rechenzentrum angeschlossen.",
+    "nodeFull": "Dieser Umleitknoten ist voll ({{max}} Masten).",
+    "outsideRegion": "Bauen ist nur in der Startregion Niedersachsen möglich.",
+    "needEntity": "Klicke für ein Kabel auf einen Mast, Umleitknoten oder ein Rechenzentrum."
+  },
+  "linkStatus": {
+    "building": "Im Bau – noch {{days}} Tage",
+    "online": "Online – verbunden mit dem Rechenzentrum",
+    "noCable": "Offline – kein Kabel zu einem Umleitknoten",
+    "cableBuilding": "Offline – Kabel ist noch im Bau",
+    "nodeBuilding": "Offline – Umleitknoten ist noch im Bau",
+    "nodeNoUplink": "Offline – Umleitknoten hat kein Kabel zum Rechenzentrum",
+    "dataCenterBuilding": "Offline – Rechenzentrum ist noch im Bau"
+  },
+  "entityInfo": {
+    "generation": "Technik",
+    "radius": "Funkradius",
+    "capacity": "Kapazität (Kunden)",
+    "people": "Einwohner im Funkbereich",
+    "maintenance": "Wartung pro Monat",
+    "connectedMasts": "Angeschlossene Masten",
+    "customers": "Kunden / Kapazität",
+    "level": "Ausbaustufe",
+    "demolish": "Abreißen",
+    "confirmDemolish": "Wirklich abreißen? (keine Erstattung)"
+  },
+  "network": {
+    "build": "Bauen",
+    "toolHelp": "Werkzeug wählen, dann auf die Karte klicken. Kabel: erst Mast bzw. Knoten anklicken, dann das Ziel.",
+    "guide": "Erste Schritte",
+    "step1": "Rechenzentrum in Niedersachsen bauen",
+    "step2": "Umleitknoten in der Nähe einer Stadt bauen",
+    "step3": "Funkmast in eine Stadt setzen",
+    "step4": "Kabel ziehen: Mast → Knoten und Knoten → Rechenzentrum",
+    "step5": "Bau abwarten: Der Mast geht online und gewinnt Kunden",
+    "overview": "Netz",
+    "masts": "Funkmasten",
+    "online": "online",
+    "offlineMasts": "Masten offline",
+    "nodes": "Umleitknoten",
+    "dataCenters": "Rechenzentren",
+    "cableKm": "Kabel",
+    "reachable": "Einwohner im Funkbereich",
+    "customers": "Mobilfunkkunden",
+    "capacity": "Kapazität Masten / Rechenzentren",
+    "capacityHint": "Kunden sind begrenzt durch die Kapazität der Masten in einer Stadt und der Rechenzentren insgesamt.",
+    "tariff": "Tarif & Kosten",
+    "baseTariff": "Basis-Tarif pro Kunde und Monat",
+    "estRevenue": "Einnahmen pro Monat (Schätzung)",
+    "maintenance": "Wartung pro Monat",
+    "tariffNote": "Eigene Tarife erstellen kommt in Meilenstein 5."
   }
 }

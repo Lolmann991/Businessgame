@@ -143,6 +143,19 @@ bussinessgame/
 - **Detailstufen** stehen in `src/globe/globeView.ts` (`LOD`).
 - Der Globus wird als eigener Chunk nachgeladen (`React.lazy`), weil Three.js groß ist.
 
+### 4.2 Netz-Simulation (Stand Meilenstein 4)
+
+- Logik in `src/game/network/` (rein, getestet), Werte in `src/game/data/network.ts`.
+- **Statische Weltdaten** (Städte) kommen als `GameWorld`-Parameter in die Logik und werden **nicht** gespeichert.
+- **Einwohner einer Stadt** sind gleichmäßig auf eine Kreisfläche verteilt (Radius ≈ 0,011 · √Einwohner km).
+  Die Abdeckung wird mit 61 festen Stichprobenpunkten je Stadt berechnet. Überlappende Funkkreise werden dabei nicht doppelt gezählt.
+- **Online** ist ein Mast nur mit vollständiger Kette Mast → Kabel → Umleitknoten → Kabel → Rechenzentrum.
+  `linkStatus()` nennt das erste fehlende Glied, damit das Info-Panel den Grund anzeigen kann.
+- **Kunden je Stadt** wachsen täglich in Richtung Ziel = erreichbare Einwohner × Nachfrage. Begrenzt wird das Ziel
+  durch die Mast-Kapazität, die anteilig auf die abgedeckten Städte verteilt wird, und die Kapazität der Rechenzentren.
+- **Abgeleitete Werte** (`network.derived`) werden nur nach Netzänderungen neu berechnet (`recomputeNetwork`).
+- Ländliche Bevölkerung zwischen den Städten ist noch nicht modelliert (folgt später, z. B. für Satelliten).
+
 ## 5. Speichern & Laden
 
 - **Automatisches Speichern** im Browser. Spielstände kommen in **IndexedDB** (z. B. über `idb-keyval`),
@@ -185,7 +198,8 @@ bussinessgame/
   Branch `main`, Ordner `/docs`**.
 - `npm run build` baut das Spiel nach **`docs/`**. Dieser Ordner **wird mit committet**.
 - In `vite.config.ts`:
-  - `base: '/bussinessgame/'`, weil das Spiel unter `https://lolmann991.github.io/bussinessgame/` läuft
+  - `base: './'` (relative Pfade), damit der Build unter `/bussinessgame/` **und** `/bussinessgame/docs/` läuft
+  - Falls Pages versehentlich auf `/ (root)` steht, leitet ein kleines Skript in der Quell-`index.html` zu `docs/` weiter
   - `build.outDir: 'docs'`
 - In `public/` liegt eine leere **`.nojekyll`**-Datei, damit GitHub Pages Dateien mit `_` nicht ignoriert.
 - **Arbeitsablauf:** Code ändern → `npm run build` → Quellcode **und** `docs/` committen → pushen.

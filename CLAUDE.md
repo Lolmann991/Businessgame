@@ -7,3 +7,10 @@
 - `docs/` ist der gebaute Stand für GitHub Pages: nie von Hand bearbeiten, nach `npm run build` mit committen.
 - Konzeptdokumente gehören nach `konzept/`, nicht nach `docs/`.
 - Vor jedem Commit: `npm run lint`, `npm run test`, `npm run build`.
+- Geld nur über `book()` / `spend()` aus `src/game/finance.ts` verändern, damit jede Buchung im Monatsbericht landet.
+- Neue regelmäßige Monatsposten (Wartung, Tarife, Zinsen …) in `monthlyItems()` in `src/game/tick.ts` ergänzen.
+- Spielnachrichten über `addMessage()` mit i18n-Schlüssel unter `messages.` anlegen.
+- Im Dev-Server (`npm run dev`) sind die Stores als `window.__stores` erreichbar (für Browser-Tests).
+- Netzlogik in `src/game/network/`; statische Städte kommen als `GameWorld`-Parameter (nicht im Spielstand).
+- Nach jeder Netzänderung `recomputeNetwork()` aufrufen (Abdeckung, Online-Status, Kapazitäten).
+- Vite `base` ist `./` (relativ) – keine absoluten Pfade wie `/bussinessgame/...` im Code verwenden, sondern `import.meta.env.BASE_URL`.

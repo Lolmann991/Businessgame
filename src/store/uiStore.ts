@@ -1,14 +1,78 @@
 import { create } from 'zustand'
+import type { EntityKind, EntityRef } from '../game/network/types'
 
 export type Selection =
-  { kind: 'city'; id: number } | { kind: 'state'; id: string } | { kind: 'country'; id: string } | null
+  | { kind: 'city'; id: number }
+  | { kind: 'state'; id: string }
+  | { kind: 'country'; id: string }
+  | { kind: EntityKind; id: number }
+  | { kind: 'cable'; id: number }
+  | null
+
+/** Tablet-Apps (siehe konzept/02-spielfunktionen.md, Abschnitt 11). */
+export const APP_IDS = [
+  'network',
+  'tariffs',
+  'finance',
+  'customers',
+  'marketing',
+  'research',
+  'partners',
+  'abroad',
+  'messages',
+] as const
+export type AppId = (typeof APP_IDS)[number]
+
+/** Papier-Dokument, das gerade auf dem „Schreibtisch“ liegt. */
+export type PaperDocument =
+  { kind: 'welcome' } | { kind: 'report'; index: number } | { kind: 'gameOver' } | null
+
+/** Aktives Bauwerkzeug. Beim Kabel merkt es sich den ersten angeklickten Anschluss. */
+export type Tool =
+  { kind: 'mast' } | { kind: 'node' } | { kind: 'dataCenter' } | { kind: 'cable'; from?: EntityRef } | null
+
+export interface Toast {
+  id: number
+  kind: 'info' | 'error' | 'success'
+  text: string
+}
 
 interface UiStore {
   selection: Selection
   select: (selection: Selection) => void
+  openApp: AppId | null
+  setOpenApp: (app: AppId | null) => void
+  toggleApp: (app: AppId) => void
+  document: PaperDocument
+  showDocument: (doc: PaperDocument) => void
+  /** Höchste gelesene Nachrichten-ID, für das Badge an der Nachrichten-App */
+  lastReadMessageId: number
+  markMessagesRead: (id: number) => void
+  tool: Tool
+  setTool: (tool: Tool) => void
+  toast: Toast | null
+  showToast: (kind: Toast['kind'], text: string) => void
 }
+
+let toastId = 0
+let toastTimer: ReturnType<typeof setTimeout> | undefined
 
 export const useUiStore = create<UiStore>()((set) => ({
   selection: null,
   select: (selection) => set({ selection }),
+  openApp: null,
+  setOpenApp: (openApp) => set({ openApp }),
+  toggleApp: (app) => set((s) => ({ openApp: s.openApp === app ? null : app })),
+  document: { kind: 'welcome' },
+  showDocument: (document) => set({ document }),
+  lastReadMessageId: 0,
+  markMessagesRead: (id) => set((s) => ({ lastReadMessageId: Math.max(s.lastReadMessageId, id) })),
+  tool: null,
+  setTool: (tool) => set({ tool }),
+  toast: null,
+  showToast: (kind, text) => {
+    clearTimeout(toastTimer)
+    set({ toast: { id: ++toastId, kind, text } })
+    toastTimer = setTimeout(() => set({ toast: null }), 3500)
+  },
 }))

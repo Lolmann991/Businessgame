@@ -3,6 +3,7 @@ import { useFrame, type ThreeEvent } from '@react-three/fiber'
 import { Color, InstancedMesh, Matrix4, Quaternion, Vector3 } from 'three'
 import { START_STATE_ID } from '../game/data/regions'
 import type { City } from '../game/geo'
+import { useGameStore } from '../store/gameStore'
 import { useUiStore } from '../store/uiStore'
 import { latLonToVector3 } from './coords'
 import { globeView, LOD } from './globeView'
@@ -10,6 +11,7 @@ import { globeView, LOD } from './globeView'
 const COLOR_UNLOCKED = new Color('#ffcf4a')
 const COLOR_LOCKED = new Color('#8995a3')
 const COLOR_SELECTED = new Color('#ff5a4f')
+const COLOR_COVERED = new Color('#4ade80')
 
 /** Markergröße relativ zum Abstand Kamera–Oberfläche, damit Punkte auf dem Bildschirm etwa gleich groß bleiben. */
 function markerScale(city: City, distance: number): number {
@@ -23,6 +25,7 @@ export function CityMarkers({ cities }: { cities: City[] }) {
   const ref = useRef<InstancedMesh>(null)
   const select = useUiStore((s) => s.select)
   const selection = useUiStore((s) => s.selection)
+  const coverage = useGameStore((s) => s.game.network.derived.cityCoverage)
   const lastDistance = useRef(0)
   const positions = useMemo(() => cities.map((c) => latLonToVector3(c.lat, c.lon, 1.0015)), [cities])
 
@@ -34,13 +37,15 @@ export function CityMarkers({ cities }: { cities: City[] }) {
       const color =
         selection?.kind === 'city' && selection.id === c.id
           ? COLOR_SELECTED
-          : c.state === START_STATE_ID
-            ? COLOR_UNLOCKED
-            : COLOR_LOCKED
+          : (coverage[c.id] ?? 0) >= 0.5
+            ? COLOR_COVERED
+            : c.state === START_STATE_ID
+              ? COLOR_UNLOCKED
+              : COLOR_LOCKED
       mesh.setColorAt(i, color)
     })
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true
-  }, [cities, selection])
+  }, [cities, selection, coverage])
 
   // Größe an Zoomstufe anpassen
   useFrame(() => {
@@ -64,6 +69,8 @@ export function CityMarkers({ cities }: { cities: City[] }) {
 
   const onClick = (e: ThreeEvent<MouseEvent>) => {
     if (e.delta > 5 || e.instanceId === undefined) return
+    // Mit Bauwerkzeug: Klick geht an den Planeten weiter (dort wird gebaut)
+    if (useUiStore.getState().tool) return
     e.stopPropagation()
     const city = cities[e.instanceId]
     if (city) select({ kind: 'city', id: city.id })

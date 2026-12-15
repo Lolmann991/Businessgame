@@ -1,4 +1,7 @@
 import { BALANCING } from './data/balancing'
+import type { Ledger } from './finance'
+import type { GameMessage } from './messages'
+import { createNetworkState, type NetworkState } from './network/types'
 import { createRng, type RngState } from './rng'
 
 /**
@@ -13,15 +16,31 @@ export interface GameState {
   day: number
   /** Kontostand in Euro. */
   money: number
-  /** Abrechnungen der vergangenen Monate (neueste zuletzt). */
-  monthlyReports: MonthlyReport[]
+  status: 'running' | 'bankrupt'
+  /** Monatsabschlüsse in Folge mit negativem Kontostand. */
+  monthsInRed: number
+  /** Buchungen des laufenden Monats. */
+  ledger: Ledger
+  /** Abgeschlossene Monate (ältester zuerst). */
+  reports: MonthlyReport[]
+  messages: GameMessage[]
+  nextMessageId: number
+  /** Mobilfunknetz: Masten, Knoten, Rechenzentren, Kabel, Kunden */
+  network: NetworkState
 }
 
 export interface MonthlyReport {
-  /** Spieltag, an dem abgerechnet wurde. */
-  day: number
+  year: number
+  /** 1–12 */
+  month: number
+  ledger: Ledger
   income: number
   expenses: number
+  net: number
+  /** Kontostand am Monatsende */
+  balance: number
+  /** Monate in Folge im Minus, nach diesem Abschluss */
+  monthsInRed: number
 }
 
 export function createInitialState(seed: number): GameState {
@@ -31,6 +50,12 @@ export function createInitialState(seed: number): GameState {
     rng: createRng(seed),
     day: 0,
     money: BALANCING.startMoney,
-    monthlyReports: [],
+    status: 'running',
+    monthsInRed: 0,
+    ledger: {},
+    reports: [],
+    messages: [],
+    nextMessageId: 1,
+    network: createNetworkState(),
   }
 }
