@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import type { MastGeneration } from '../game/data/network'
 import type { EntityKind, EntityRef } from '../game/network/types'
 
 export type Selection =
@@ -31,7 +32,11 @@ export type PaperDocument =
 
 /** Aktives Bauwerkzeug. Beim Kabel merkt es sich den ersten angeklickten Anschluss. */
 export type Tool =
-  { kind: 'mast' } | { kind: 'node' } | { kind: 'dataCenter' } | { kind: 'cable'; from?: EntityRef } | null
+  | { kind: 'mast'; generation: MastGeneration }
+  | { kind: 'node' }
+  | { kind: 'dataCenter' }
+  | { kind: 'cable'; from?: EntityRef }
+  | null
 
 /** Globus-Ansicht (konzept/02-spielfunktionen.md, Abschnitt 11) */
 export const MAP_VIEWS = ['coverage', 'internet', 'satisfaction', 'load'] as const

@@ -269,7 +269,7 @@ function BuildPreview({ net }: { net: NetworkState }) {
   if (!tool || !hover) return null
 
   if (tool.kind === 'mast') {
-    const ring = circleRing(hover.lat, hover.lon, MASTS['2G'].radiusKm, 64, 1.001)
+    const ring = circleRing(hover.lat, hover.lon, MASTS[tool.generation].radiusKm, 64, 1.001)
     return (
       <Line
         points={ring}

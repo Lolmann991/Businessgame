@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import type { Speed } from '../game/data/balancing'
+import type { MastGeneration } from '../game/data/network'
 import {
   buildCable,
   buildDataCenter,
@@ -8,6 +9,7 @@ import {
   demolish,
   demolishCable,
   upgradeDataCenter,
+  upgradeMast,
   type BuildError,
 } from '../game/network/build'
 import { buildHome } from '../game/network/homeBuild'
@@ -30,6 +32,14 @@ import {
 import type { MobileTariff, MobileTariffSpec } from '../game/mobile/types'
 import { recomputeNetwork } from '../game/network/topology'
 import type { EntityRef } from '../game/network/types'
+import {
+  prioritizeResearch,
+  queueResearch,
+  setResearchBudget,
+  unqueueResearch,
+  type ResearchError,
+  type ResearchResult,
+} from '../game/research'
 import { createInitialState, type GameState } from '../game/state'
 import { advanceDays } from '../game/tick'
 import { EMPTY_WORLD, type GameWorld } from '../game/world'
@@ -38,6 +48,7 @@ import { useUiStore } from './uiStore'
 
 export type PlaceKind = 'mast' | 'node' | 'dataCenter'
 export type ActionResult = { ok: true; id?: number } | { ok: false; reason: BuildError }
+export type ResearchActionResult = { ok: true } | { ok: false; error: ResearchError }
 export type TariffActionResult =
   { ok: true; id: number } | { ok: false; errors: (TariffError | HomeTariffError)[] }
 
@@ -56,7 +67,7 @@ interface GameStore {
   startGame: (seed: number, companyName: string) => void
   /** Geladenen und geprüften Spielstand übernehmen */
   loadGame: (game: GameState) => void
-  place: (kind: PlaceKind, at: { lat: number; lon: number }) => ActionResult
+  place: (kind: PlaceKind, at: { lat: number; lon: number }, generation?: MastGeneration) => ActionResult
   connect: (a: EntityRef, b: EntityRef) => ActionResult
   demolish: (ref: EntityRef) => void
   demolishCable: (id: number) => void
@@ -67,6 +78,11 @@ interface GameStore {
   /** Heiminternet: Ortsnetz einer Stadt bauen oder erweitern */
   buildHome: (cityId: number, technology: HomeTech, degree: number) => ActionResult
   upgradeDataCenter: (id: number) => ActionResult
+  upgradeMast: (id: number, generation: MastGeneration) => ActionResult
+  queueResearch: (id: string) => ResearchActionResult
+  unqueueResearch: (id: string) => void
+  prioritizeResearch: (id: string) => ResearchActionResult
+  setResearchBudget: (budget: number) => ResearchActionResult
   createHomeTariff: (spec: HomeTariffSpec) => TariffActionResult
   updateHomeTariff: (id: number, spec: HomeTariffSpec) => TariffActionResult
   setHomeTariffStatus: (id: number, status: HomeTariff['status']) => TariffActionResult
@@ -107,11 +123,11 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     }))
     resetUi(game.nextMessageId - 1)
   },
-  place: (kind, at) => {
+  place: (kind, at, generation) => {
     const game = get().game
     const r =
       kind === 'mast'
-        ? buildMast(game, at)
+        ? buildMast(game, at, generation)
         : kind === 'node'
           ? buildNode(game, at)
           : buildDataCenter(game, at)
@@ -143,6 +159,16 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     set({ game: r.state })
     return { ok: true, id: r.id }
   },
+  upgradeMast: (id, generation) => {
+    const r = upgradeMast(get().game, id, generation)
+    if (!r.ok) return r
+    set({ game: r.state })
+    return { ok: true, id: r.id }
+  },
+  queueResearch: (id) => applyResearch(queueResearch(get().game, id)),
+  unqueueResearch: (id) => set((s) => ({ game: unqueueResearch(s.game, id) })),
+  prioritizeResearch: (id) => applyResearch(prioritizeResearch(get().game, id)),
+  setResearchBudget: (budget) => applyResearch(setResearchBudget(get().game, budget)),
   createHomeTariff: (spec) => applyTariff(createHomeTariff(get().game, spec)),
   updateHomeTariff: (id, spec) => applyTariff(updateHomeTariff(get().game, id, spec)),
   setHomeTariffStatus: (id, status) => applyTariff(setHomeTariffStatus(get().game, id, status)),
@@ -155,6 +181,12 @@ function applyTariff(
   if (!r.ok) return r
   useGameStore.setState({ game: r.state })
   return { ok: true, id: r.id }
+}
+
+function applyResearch(r: ResearchResult): ResearchActionResult {
+  if (!r.ok) return r
+  useGameStore.setState({ game: r.state })
+  return { ok: true }
 }
 
 /** Nach Spielstart oder Laden: Fenster, Auswahl und Werkzeug zurücksetzen. */

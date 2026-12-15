@@ -46,4 +46,5 @@ npm run dev
 - [x] Meilenstein 6: Kunden & Zufriedenheit (Zufriedenheit je Stadt mit Gründen, Überlastung, Image, Kündigungsgründe, Marktpreise, Kunden-App, Globus-Ansichten)
 - [x] Meilenstein 7: Heiminternet (Ortsnetze je Stadt mit DSL bis Glasfaser und Ausbaugrad, Rechenzentrum-Stufen mit geteilter Kapazität, Internettarife mit Telefon, TV, Router, Einrichtung und Kombi-Rabatt, Leitungsmiete, Globus-Ansicht „Internet“)
 - [x] Meilenstein 8: Speichern & Laden (IndexedDB, bis zu 20 Plätze plus Autosave, Export/Import als JSON, Versionsnummer mit Migrationen, Weiterspielen, Firmenname)
-- [ ] Meilenstein 9: Forschungsbaum
+- [x] Meilenstein 9: Forschungsbaum (Forschungs-App mit Budget und Warteschlange, 3G/4G/5G-Masten und Mast-Aufrüstung, VDSL/Kabel/Glasfaser, Rechenzentrum-Stufen 4–5, Effizienz-Forschung)
+- [ ] Meilenstein 10: Finanzen (Kredite, Förderung)

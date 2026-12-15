@@ -25,12 +25,14 @@ export function ToolHint() {
       text = t('toolHint.cableTo', {
         from: t(`entity.${tool.from.kind}`),
         km: km.toFixed(1).replace('.', ','),
-        cost: formatMoney(km * CABLE.costPerKm),
+        cost: formatMoney(km * CABLE.costPerKm * net.tech.cableCost),
       })
     } else text = t('toolHint.cableFrom')
   } else {
-    const cost = tool.kind === 'mast' ? MASTS['2G'].cost : tool.kind === 'node' ? NODE.cost : DATA_CENTER.cost
-    text = t('toolHint.place', { entity: t(`entity.${tool.kind}`), cost: formatMoney(cost) })
+    const cost =
+      tool.kind === 'mast' ? MASTS[tool.generation].cost : tool.kind === 'node' ? NODE.cost : DATA_CENTER.cost
+    const entity = t(`entity.${tool.kind}`) + (tool.kind === 'mast' ? ` ${tool.generation}` : '')
+    text = t('toolHint.place', { entity, cost: formatMoney(cost) })
   }
 
   return (

@@ -83,6 +83,27 @@ describe('Spielstand-Format', () => {
     for (let v = 1; v < SAVE_VERSION; v++) expect(MIGRATIONS[v]).toBeTypeOf('function')
   })
 
+  it('migriert Spielstände der Version 2 (Meilenstein 8, ohne Forschung)', () => {
+    const v3 = playedGame()
+    const { research: _r, ...rest } = v3
+    const { tech: _t, ...net } = v3.network
+    const v2 = {
+      ...rest,
+      saveVersion: 2,
+      network: {
+        ...net,
+        masts: net.masts.map(({ upgrade: _u, ...m }) => m),
+        dataCenters: net.dataCenters.map((d) => ({ ...d, level: 4 })),
+      },
+    }
+    const r = ok(readSave({ format: SAVE_FORMAT, meta: {}, state: v2 }))
+    expect(r.file.state.research.done).toEqual(['dataCenter4']) // vorhandene Stufe 4 bleibt erlaubt
+    expect(r.file.state.research.queue).toEqual([])
+    expect(r.file.state.network.tech.maxDataCenterLevel).toBe(4)
+    expect(r.file.state.network.tech.mastGenerations).toEqual(['2G'])
+    expect(r.file.state.network.masts[0]!.upgrade).toBeNull()
+  })
+
   it('Firmenname wird bereinigt, Dateiname enthält Firma und Monat', () => {
     expect(cleanCompanyName('  Weser   Funk ')).toBe('Weser Funk')
     expect(cleanCompanyName('   ')).toBe(DEFAULT_COMPANY_NAME)

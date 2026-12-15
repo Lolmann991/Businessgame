@@ -51,7 +51,7 @@ export function Earth({ data }: { data: GeoData }) {
       showToast('error', errorText('outsideRegion'))
       return
     }
-    const r = place(tool.kind, { lat, lon })
+    const r = place(tool.kind, { lat, lon }, tool.kind === 'mast' ? tool.generation : undefined)
     if (!r.ok) showToast('error', errorText(r.reason))
     else if (r.id !== undefined) select({ kind: tool.kind, id: r.id })
   }

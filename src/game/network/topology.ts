@@ -1,6 +1,7 @@
-import { dataCenterLevel, MASTS, type MastGeneration } from '../data/network'
+import { dataCenterLevel, type MastGeneration } from '../data/network'
 import type { GameWorld } from '../world'
 import { coverCity } from './coverage'
+import { mastCapacity } from './tech'
 import { entitiesOf, type EntityRef, type NetworkDerived, type NetworkState } from './types'
 
 const done = (b: { buildDaysLeft: number }) => b.buildDaysLeft <= 0
@@ -95,7 +96,7 @@ export function recomputeNetwork(net: NetworkState, world: GameWorld): NetworkSt
     if (!shares) continue
     const total = shares.reduce((s, x) => s + x.people, 0)
     for (const { cityId, people } of shares) {
-      cityCapacity[cityId] = (cityCapacity[cityId] ?? 0) + (MASTS[m.generation].capacity * people) / total
+      cityCapacity[cityId] = (cityCapacity[cityId] ?? 0) + (mastCapacity(net, m.generation) * people) / total
     }
   }
 

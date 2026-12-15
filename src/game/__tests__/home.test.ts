@@ -72,7 +72,7 @@ describe('Stadtausbau', () => {
     expect(full.cost).toBe(Math.round(households * HOME_TECH.dsl.costPerHousehold))
     expect(half.cost).toBeLessThan(full.cost)
     expect(half.buildDays).toBeLessThanOrEqual(full.buildDays)
-    expect(quoteHome(net, world, town.id, 'fiber', 1)).toEqual({ ok: false, reason: 'unavailable' })
+    expect(quoteHome(net, world, town.id, 'fiber', 1)).toEqual({ ok: false, reason: 'needsResearch' })
     expect(quoteHome(net, world, 999, 'dsl', 1)).toEqual({ ok: false, reason: 'notFound' })
   })
 

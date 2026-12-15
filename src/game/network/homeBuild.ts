@@ -4,7 +4,8 @@ import { householdsOf } from '../geo'
 import type { GameState } from '../state'
 import type { GameWorld } from '../world'
 import type { BuildError, BuildResult } from './build'
-import type { HomeArea, NetworkState } from './types'
+import { scaledDays } from './tech'
+import type { HomeArea, NetworkState, NetworkTech } from './types'
 
 export interface HomeQuote {
   cost: number
@@ -12,11 +13,15 @@ export interface HomeQuote {
 }
 
 /** Kosten und Bauzeit für eine bestimmte Zahl neu anzuschließender Haushalte. */
-export function homeWorkQuote(technology: HomeTech, households: number): HomeQuote {
+export function homeWorkQuote(
+  technology: HomeTech,
+  households: number,
+  tech: Pick<NetworkTech, 'buildTime'> = { buildTime: 1 },
+): HomeQuote {
   const spec = HOME_TECH[technology]
   return {
     cost: Math.round(spec.costPerHousehold * households),
-    buildDays: spec.baseDays + Math.ceil(households / spec.householdsPerDay),
+    buildDays: scaledDays(spec.baseDays + Math.ceil(households / spec.householdsPerDay), tech),
   }
 }
 
@@ -37,11 +42,12 @@ export function quoteHome(
 ): { ok: true; quote: HomeQuote; upgrade: boolean } | { ok: false; reason: BuildError } {
   const city = world.cities.find((c) => c.id === cityId)
   if (!city) return { ok: false, reason: 'notFound' }
-  if (!HOME_TECH[technology].available) return { ok: false, reason: 'unavailable' }
+  if (!net.tech.homeTechs.includes(technology)) return { ok: false, reason: 'needsResearch' }
   if (!(HOME_DEGREES as readonly number[]).includes(degree)) return { ok: false, reason: 'notAnUpgrade' }
   const households = householdsOf(city)
   const existing = homeAreaOfCity(net, cityId)
-  if (!existing) return { ok: true, upgrade: false, quote: homeWorkQuote(technology, households * degree) }
+  if (!existing)
+    return { ok: true, upgrade: false, quote: homeWorkQuote(technology, households * degree, net.tech) }
 
   if (existing.buildDaysLeft > 0) return { ok: false, reason: 'stillBuilding' }
   if (existing.upgrade) return { ok: false, reason: 'upgradeRunning' }
@@ -50,7 +56,7 @@ export function quoteHome(
     return { ok: false, reason: 'notAnUpgrade' }
   }
   const work = techUp > 0 ? households * degree : households * (degree - existing.degree)
-  return { ok: true, upgrade: true, quote: homeWorkQuote(technology, work) }
+  return { ok: true, upgrade: true, quote: homeWorkQuote(technology, work, net.tech) }
 }
 
 /** Baut oder erweitert das Ortsnetz einer Stadt (Heiminternet). */

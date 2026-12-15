@@ -2,6 +2,7 @@ import {
   Cable,
   CheckCircle2,
   Circle,
+  Lock,
   RadioTower,
   Server,
   Tags,
@@ -9,7 +10,17 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { CABLE, DATA_CENTER, MASTS, NODE } from '../../../game/data/network'
+import { useState } from 'react'
+import {
+  CABLE,
+  DATA_CENTER,
+  MAST_GENERATIONS,
+  MASTS,
+  NODE,
+  type MastGeneration,
+} from '../../../game/data/network'
+import { mastCapacity } from '../../../game/network/tech'
+import type { NetworkTech } from '../../../game/network/types'
 import { estimatedHomeRevenue, totalHomeCustomers } from '../../../game/home/demand'
 import { activeHomeTariffs } from '../../../game/home/tariffs'
 import { estimatedMobileRevenue, totalMobileCustomers } from '../../../game/mobile/demand'
@@ -21,12 +32,20 @@ import { formatMoney, formatNumber } from '../../common/format'
 
 type ToolKind = NonNullable<Tool>['kind']
 
-const TOOLS: { kind: ToolKind; icon: LucideIcon; cost: () => string }[] = [
+const TOOLS: {
+  kind: ToolKind
+  icon: LucideIcon
+  cost: (gen: MastGeneration, tech: NetworkTech) => string
+}[] = [
   { kind: 'dataCenter', icon: Server, cost: () => formatMoney(DATA_CENTER.cost) },
   { kind: 'node', icon: Waypoints, cost: () => formatMoney(NODE.cost) },
-  { kind: 'mast', icon: RadioTower, cost: () => formatMoney(MASTS['2G'].cost) },
-  { kind: 'cable', icon: Cable, cost: () => `${formatMoney(CABLE.costPerKm)}/km` },
+  { kind: 'mast', icon: RadioTower, cost: (gen) => formatMoney(MASTS[gen].cost) },
+  { kind: 'cable', icon: Cable, cost: (_gen, tech) => `${formatMoney(CABLE.costPerKm * tech.cableCost)}/km` },
 ]
+
+function toolOf(kind: ToolKind, generation: MastGeneration): Tool {
+  return kind === 'mast' ? { kind, generation } : kind === 'cable' ? { kind } : { kind }
+}
 
 /** Netzausbau-App: Bauwerkzeuge, Schritt-für-Schritt-Anleitung, Netzübersicht. */
 export function NetworkApp() {
@@ -37,14 +56,16 @@ export function NetworkApp() {
   const openApp = useUiStore((s) => s.setOpenApp)
   const tool = useUiStore((s) => s.tool)
   const setTool = useUiStore((s) => s.setTool)
+  const unlocked = net.tech.mastGenerations
+  const [generation, setGeneration] = useState<MastGeneration>(() => unlocked[unlocked.length - 1] ?? '2G')
 
   const built = <T extends { buildDaysLeft: number }>(l: T[]) => l.filter((x) => x.buildDaysLeft <= 0).length
   const online = net.derived.onlineMasts.length
   const offline = built(net.masts) - online
   const customers = totalMobileCustomers(mobile)
-  const mastCapacity = net.masts
+  const mastCapacityTotal = net.masts
     .filter((m) => net.derived.onlineMasts.includes(m.id))
-    .reduce((s, m) => s + MASTS[m.generation].capacity, 0)
+    .reduce((s, m) => s + mastCapacity(net, m.generation), 0)
 
   const onlineHomes = net.homes.filter((h) => net.derived.onlineHomes.includes(h.id))
   const households = onlineHomes.reduce((sum, h) => sum + h.households * h.degree, 0)
@@ -73,7 +94,7 @@ export function NetworkApp() {
               <button
                 key={kind}
                 type="button"
-                onClick={() => setTool(active ? null : kind === 'cable' ? { kind } : { kind })}
+                onClick={() => setTool(active ? null : toolOf(kind, generation))}
                 aria-pressed={active}
                 className={`flex items-center gap-2.5 rounded-xl border px-3 py-2 text-left transition ${
                   active ? 'border-signal bg-signal/15' : 'border-white/10 bg-white/5 hover:bg-white/10'
@@ -81,9 +102,48 @@ export function NetworkApp() {
               >
                 <Icon className={`size-5 ${active ? 'text-signal' : 'text-slate-300'}`} />
                 <span>
-                  <span className="block text-sm">{t(`tool.${kind}`)}</span>
-                  <span className="block text-[11px] text-slate-400 tabular-nums">{cost()}</span>
+                  <span className="block text-sm">
+                    {t(`tool.${kind}`)}
+                    {kind === 'mast' && ` ${generation}`}
+                  </span>
+                  <span className="block text-[11px] text-slate-400 tabular-nums">
+                    {cost(generation, net.tech)}
+                  </span>
                 </span>
+              </button>
+            )
+          })}
+        </div>
+        <div className="mt-2 flex items-center gap-1" role="group" aria-label={t('network.mastGeneration')}>
+          <span className="mr-1 text-[11px] text-slate-400">{t('network.mastGeneration')}</span>
+          {MAST_GENERATIONS.map((g) => {
+            const available = unlocked.includes(g)
+            return (
+              <button
+                key={g}
+                type="button"
+                disabled={!available}
+                aria-pressed={generation === g}
+                title={
+                  available
+                    ? t('network.mastSpec', {
+                        radius: MASTS[g].radiusKm,
+                        capacity: formatNumber(MASTS[g].capacity * net.tech.mastCapacity),
+                      })
+                    : t('network.mastLocked')
+                }
+                onClick={() => {
+                  setGeneration(g)
+                  if (tool?.kind === 'mast') setTool({ kind: 'mast', generation: g })
+                }}
+                className={`flex items-center gap-1 rounded-md border px-2 py-0.5 text-xs disabled:opacity-40 ${
+                  generation === g
+                    ? 'border-signal bg-signal/20 text-signal'
+                    : 'border-white/10 bg-white/5 text-slate-300 hover:bg-white/10'
+                }`}
+              >
+                {!available && <Lock className="size-3" />}
+                {g}
               </button>
             )
           })}
@@ -123,7 +183,7 @@ export function NetworkApp() {
         <Stat label={t('network.customers')} value={formatNumber(customers)} />
         <Stat
           label={t('network.capacity')}
-          value={`${formatNumber(mastCapacity)} / ${formatNumber(net.derived.dataCenterCapacity)}`}
+          value={`${formatNumber(mastCapacityTotal)} / ${formatNumber(net.derived.dataCenterCapacity)}`}
           hint={t('network.capacityHint')}
         />
       </section>

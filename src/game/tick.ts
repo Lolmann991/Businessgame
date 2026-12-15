@@ -25,6 +25,7 @@ import {
 } from './mobile/demand'
 import { maintenanceCost, progressConstruction } from './network/economy'
 import { recomputeNetwork } from './network/topology'
+import { advanceResearch } from './research'
 import type { GameState, MonthlyReport, SegmentReport } from './state'
 import type { GameWorld } from './world'
 
@@ -43,6 +44,7 @@ export function advanceDay(state: GameState, world: GameWorld): GameState {
     for (const c of completed) next = completionMessage(next, world, c)
   }
 
+  next = advanceResearch(next, world)
   next = { ...updateCustomers(next, world), day: next.day + 1 }
   if (isFirstOfMonth(next.day)) next = closeMonth(next, world)
   return next
@@ -96,6 +98,10 @@ function completionMessage(
         percent: Math.round((area?.degree ?? 0) * 100),
       })
     }
+    case 'mastUpgrade': {
+      const mast = state.network.masts.find((m) => m.id === c.id)
+      return addMessage(state, 'success', 'mastUpgradeDone', { generation: mast?.generation ?? '2G' })
+    }
     case 'dataCenterUpgrade': {
       const dc = state.network.dataCenters.find((d) => d.id === c.id)
       return addMessage(state, 'success', 'dataCenterUpgradeDone', { level: dc?.level ?? 0 })
@@ -129,6 +135,7 @@ export function monthlyItems(state: GameState): MonthlyItem[] {
     { category: 'homeTariffs', amount: homeRevenue(state.home, daysInMonth) },
     { category: 'maintenance', amount: -maintenanceCost(state.network) },
     { category: 'lineRental', amount: -homeLineCost(state.home, daysInMonth) },
+    { category: 'research', amount: -Math.round(state.research.spent) },
     { category: 'administration', amount: -BALANCING.monthlyAdministrationCost },
   ]
 }
@@ -169,6 +176,7 @@ export function closeMonth(state: GameState, world: GameWorld): GameState {
     image,
     mobile: { ...next.mobile, customerDays: {}, month: emptyMonthStats() },
     home: { ...next.home, revenueDays: {}, setupFees: {}, lineCostDays: 0, month: emptyMonthStats() },
+    research: { ...next.research, spent: 0 },
   }
   next = addMessage(next, totals.net >= 0 ? 'success' : 'info', 'monthClosed', {
     year: prev.year,

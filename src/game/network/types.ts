@@ -1,5 +1,6 @@
 import type { HomeTech } from '../data/home'
 import type { MastGeneration } from '../data/network'
+import { BASE_TECH } from '../data/research'
 
 /** home = Ortsnetz einer Stadt (Heiminternet) */
 export type EntityKind = 'mast' | 'node' | 'dataCenter' | 'home'
@@ -19,6 +20,8 @@ interface Building {
 
 export interface Mast extends Building {
   generation: MastGeneration
+  /** Laufende Aufrüstung auf eine höhere Generation; bis dahin sendet der Mast mit der alten */
+  upgrade: { generation: MastGeneration; daysLeft: number } | null
 }
 export type NetNode = Building
 
@@ -68,6 +71,21 @@ export interface NetworkDerived {
   onlineHomes: number[]
 }
 
+/**
+ * Was die Forschung freigeschaltet hat und wie sie wirkt. Wird aus `research.done` abgeleitet
+ * (`techOf()` in tech.ts), liegt aber hier, damit alle Netzfunktionen ohne Zusatzparameter darauf zugreifen.
+ */
+export interface NetworkTech {
+  mastGenerations: MastGeneration[]
+  homeTechs: HomeTech[]
+  maxDataCenterLevel: number
+  /** Faktoren (1 = ohne Forschung) */
+  mastCapacity: number
+  cableCost: number
+  buildTime: number
+  maintenance: number
+}
+
 export interface NetworkState {
   nextId: number
   masts: Mast[]
@@ -75,7 +93,20 @@ export interface NetworkState {
   dataCenters: DataCenter[]
   homes: HomeArea[]
   cables: Cable[]
+  tech: NetworkTech
   derived: NetworkDerived
+}
+
+export function baseTech(): NetworkTech {
+  return {
+    mastGenerations: [...BASE_TECH.mastGenerations],
+    homeTechs: [...BASE_TECH.homeTechs],
+    maxDataCenterLevel: BASE_TECH.maxDataCenterLevel,
+    mastCapacity: 1,
+    cableCost: 1,
+    buildTime: 1,
+    maintenance: 1,
+  }
 }
 
 export function emptyDerived(): NetworkDerived {
@@ -98,6 +129,7 @@ export function createNetworkState(): NetworkState {
     dataCenters: [],
     homes: [],
     cables: [],
+    tech: baseTech(),
     derived: emptyDerived(),
   }
 }

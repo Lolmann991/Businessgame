@@ -209,7 +209,7 @@ bussinessgame/
   - Bauzeit = Grundzeit + Haushalte / Tagesleistung.
   - Ein Upgrade auf eine bessere Technik baut alle angeschlossenen Haushalte neu. Bei gleicher Technik zahlt man
     nur den zusätzlichen Grad. Bis zum Abschluss läuft der alte Stand weiter.
-  - Ohne Forschung ist nur DSL verfügbar (Forschung folgt in Meilenstein 9).
+  - Ohne Forschung ist nur DSL verfügbar. VDSL, Kabel und Glasfaser schaltet die Forschung frei (Abschnitt 4.6).
 - **Online** ist ein Ortsnetz mit Kabel zum Rechenzentrum, direkt oder über einen Umleitknoten mit Anbindung.
 - **Tarife** (`home.tariffs`) haben folgende Felder: Grundgebühr, Geschwindigkeit, Telefon-Flat, TV, Laufzeit,
   Einrichtungsgebühr, Routermiete und Kombi-Rabatt. Ein Tarif ist nur buchbar, wenn die Leitung der Stadt die
@@ -235,6 +235,30 @@ bussinessgame/
   - Globus-Ansicht „Internet“ (Farbe nach Technik). Zufriedenheit und Auslastung zeigen je Stadt den schlechteren
     Wert beider Sparten.
   - Im Monatsbericht steht `report.homeCustomers`.
+
+### 4.6 Forschung (Stand Meilenstein 9)
+
+- Logik in `src/game/research.ts`, Werte (Baum, Kosten, Budgetstufen, Grundtechnik) in `src/game/data/research.ts`,
+  der Spielstand in `GameState.research` = `{budget, queue, progress, done, spent}`.
+- **Budget und Warteschlange:** Spieler wählen ein Monatsbudget (Aus, 25 000 € … 400 000 €) und reihen bis zu sechs
+  Projekte ein. Ein Projekt darf in die Schlange, wenn seine Voraussetzungen erforscht oder vor ihm eingereiht sind.
+  - Pro Tag fließt `budget / Tage im Monat` in das erste Projekt; ein Rest geht an das nächste.
+  - Geld fließt nur, solange die Schlange nicht leer ist. Gebucht wird es am Monatsende als Posten `research`
+    (`monthlyItems()` in `tick.ts`); `research.spent` wird in `closeMonth` zurückgesetzt.
+  - Entfernen eines Projekts entfernt auch eingereihte Projekte, die darauf aufbauen. Investiertes Geld bleibt in
+    `progress` erhalten.
+- **Wirkung über `network.tech`:** Was erforscht ist, steht als abgeleiteter Wert `NetworkTech` im Netz
+  (`techOf(done)` in `src/game/network/tech.ts`): erlaubte Mastgenerationen, Ortsnetz-Techniken, höchste
+  Rechenzentrum-Stufe sowie Faktoren für Mastkapazität, Kabelkosten, Bauzeit und Wartung. Die Netzfunktionen lesen nur
+  `net.tech`; ist eine Technik nicht dabei, melden sie `needsResearch`. Nach jedem Abschluss wird `tech` neu gesetzt und
+  `recomputeNetwork()` aufgerufen.
+- **Mast-Aufrüstung:** `upgradeMast()` kostet 70 % des Preises der neuen Generation und dauert deren Bauzeit
+  (× Bauzeit-Faktor). Bis zum Abschluss funkt der Mast mit der alten Generation (`mast.upgrade`).
+- Satellit und Automatik stehen schon im Baum, sind aber bis Meilenstein 12 bzw. 13 gesperrt (`comingIn`).
+- **Anzeige:** Forschungs-App (breiteres Fenster) mit Budget, aktuellem Projekt, Warteschlange und Baum je Zweig;
+  Generationswahl im Netzausbau; Aufrüsten im Infofeld eines Masts.
+- Spielstand-Version 3; die Migration von v2 setzt `research.done` passend zu schon gebauten
+  Rechenzentrum-Stufen 4 und 5.
 
 ## 5. Speichern & Laden
 

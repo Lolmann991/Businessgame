@@ -1,5 +1,5 @@
 import type { TFunction } from 'i18next'
-import { HOME_TECH, HOME_TECH_ORDER } from '../../../game/data/home'
+import { HOME_TECH } from '../../../game/data/home'
 import type { MastGeneration } from '../../../game/data/network'
 import type { HomeTariffSpec } from '../../../game/home/types'
 import { START_STATE_ID } from '../../../game/data/regions'
@@ -53,8 +53,7 @@ export function useBestLineMbit(): number {
     for (const h of s.game.network.homes)
       if (online.has(h.id)) best = Math.max(best, HOME_TECH[h.technology].speedMbit)
     if (best > 0) return best
-    for (const tech of HOME_TECH_ORDER)
-      if (HOME_TECH[tech].available) best = Math.max(best, HOME_TECH[tech].speedMbit)
+    for (const tech of s.game.network.tech.homeTechs) best = Math.max(best, HOME_TECH[tech].speedMbit)
     return best
   })
 }

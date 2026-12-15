@@ -1,15 +1,15 @@
 import { useState, type ReactNode } from 'react'
 import { House, RadioTower, Server, Trash2, Waypoints } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { MASTS, NODE } from '../../game/data/network'
-import { coverCity } from '../../game/network/coverage'
+import { NODE } from '../../game/data/network'
 import { linkStatus } from '../../game/network/topology'
 import { entitiesOf, type EntityKind } from '../../game/network/types'
 import { useGameStore } from '../../store/gameStore'
 import { useUiStore } from '../../store/uiStore'
-import { formatMoney, formatNumber } from '../common/format'
+import { formatMoney } from '../common/format'
 import { DataCenterRows, HomeAreaRows, HomeBuildForm } from './HomePanel'
 import { InfoRow, InfoTitle } from './InfoRow'
+import { MastRows } from './MastPanel'
 
 const ICONS: Record<EntityKind, ReactNode> = {
   mast: <RadioTower className="size-4" />,
@@ -40,23 +40,16 @@ export function EntityInfo({ kind, id }: { kind: EntityKind; id: number }) {
   let rows: ReactNode
   const mast = kind === 'mast' ? net.masts.find((m) => m.id === id) : undefined
   if (mast) {
-    const spec = MASTS[mast.generation]
-    const people = cities.reduce((sum, c) => sum + c.population * coverCity(c, [mast]).fraction, 0)
-    rows = (
-      <>
-        <InfoRow label={t('entityInfo.generation')} value={mast.generation} />
-        <InfoRow label={t('entityInfo.radius')} value={`${spec.radiusKm} km`} />
-        <InfoRow label={t('entityInfo.capacity')} value={formatNumber(spec.capacity)} />
-        <InfoRow label={t('entityInfo.people')} value={formatNumber(Math.round(people))} />
-        <InfoRow label={t('entityInfo.maintenance')} value={formatMoney(spec.maintenance)} />
-      </>
-    )
+    rows = <MastRows mast={mast} />
   } else if (kind === 'node') {
     const connected = net.cables.filter((c) => c.to.kind === 'node' && c.to.id === id).length
     rows = (
       <>
         <InfoRow label={t('entityInfo.connectedLinks')} value={`${connected} / ${NODE.maxLinks}`} />
-        <InfoRow label={t('entityInfo.maintenance')} value={formatMoney(NODE.maintenance)} />
+        <InfoRow
+          label={t('entityInfo.maintenance')}
+          value={formatMoney(NODE.maintenance * net.tech.maintenance)}
+        />
       </>
     )
   } else if (kind === 'home') {

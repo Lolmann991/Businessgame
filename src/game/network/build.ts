@@ -2,6 +2,7 @@ import {
   CABLE,
   DATA_CENTER,
   MASTS,
+  MAST_GENERATIONS as GENERATIONS,
   MAX_DATA_CENTER_LEVEL,
   NODE,
   dataCenterLevel,
@@ -11,12 +12,12 @@ import { spend } from '../finance'
 import { distanceKm } from '../geo'
 import type { GameState } from '../state'
 import type { GameWorld } from '../world'
+import { scaledDays } from './tech'
 import { recomputeNetwork } from './topology'
 import { entitiesOf, type Cable, type EntityKind, type EntityRef, type NetworkState } from './types'
 
 export type BuildError =
   | 'noMoney'
-  | 'unavailable'
   | 'notFound'
   | 'invalidCable'
   | 'duplicateCable'
@@ -29,6 +30,7 @@ export type BuildError =
   | 'upgradeRunning'
   | 'alreadyBuilt'
   | 'notAnUpgrade'
+  | 'needsResearch'
 
 export type BuildResult = { ok: true; state: GameState; id: number } | { ok: false; reason: BuildError }
 
@@ -47,7 +49,7 @@ function pay(state: GameState, cost: number): GameState | null {
 
 export function buildMast(state: GameState, at: Point, generation: MastGeneration = '2G'): BuildResult {
   const spec = MASTS[generation]
-  if (!spec.available) return { ok: false, reason: 'unavailable' }
+  if (!state.network.tech.mastGenerations.includes(generation)) return { ok: false, reason: 'needsResearch' }
   const paid = pay(state, spec.cost)
   if (!paid) return { ok: false, reason: 'noMoney' }
   const id = paid.network.nextId
@@ -58,7 +60,17 @@ export function buildMast(state: GameState, at: Point, generation: MastGeneratio
     state: withNetwork(paid, {
       ...net,
       nextId: id + 1,
-      masts: [...net.masts, { id, lat: at.lat, lon: at.lon, generation, buildDaysLeft: spec.buildDays }],
+      masts: [
+        ...net.masts,
+        {
+          id,
+          lat: at.lat,
+          lon: at.lon,
+          generation,
+          buildDaysLeft: scaledDays(spec.buildDays, net.tech),
+          upgrade: null,
+        },
+      ],
     }),
   }
 }
@@ -74,7 +86,10 @@ export function buildNode(state: GameState, at: Point): BuildResult {
     state: withNetwork(paid, {
       ...net,
       nextId: id + 1,
-      nodes: [...net.nodes, { id, lat: at.lat, lon: at.lon, buildDaysLeft: NODE.buildDays }],
+      nodes: [
+        ...net.nodes,
+        { id, lat: at.lat, lon: at.lon, buildDaysLeft: scaledDays(NODE.buildDays, net.tech) },
+      ],
     }),
   }
 }
@@ -92,7 +107,14 @@ export function buildDataCenter(state: GameState, at: Point): BuildResult {
       nextId: id + 1,
       dataCenters: [
         ...net.dataCenters,
-        { id, lat: at.lat, lon: at.lon, buildDaysLeft: DATA_CENTER.buildDays, level: 1, upgradeDaysLeft: 0 },
+        {
+          id,
+          lat: at.lat,
+          lon: at.lon,
+          buildDaysLeft: scaledDays(DATA_CENTER.buildDays, net.tech),
+          level: 1,
+          upgradeDaysLeft: 0,
+        },
       ],
     }),
   }
@@ -112,8 +134,53 @@ export function quoteDataCenterUpgrade(
   if (dc.buildDaysLeft > 0) return { ok: false, reason: 'stillBuilding' }
   if (dc.upgradeDaysLeft > 0) return { ok: false, reason: 'upgradeRunning' }
   if (dc.level >= MAX_DATA_CENTER_LEVEL) return { ok: false, reason: 'maxLevel' }
+  if (dc.level >= net.tech.maxDataCenterLevel) return { ok: false, reason: 'needsResearch' }
   const next = dataCenterLevel(dc.level + 1)
-  return { ok: true, level: dc.level + 1, cost: next.cost, buildDays: next.buildDays }
+  return { ok: true, level: dc.level + 1, cost: next.cost, buildDays: scaledDays(next.buildDays, net.tech) }
+}
+
+/** Anteil des Neupreises, den eine Mast-Aufrüstung kostet (Standort und Mast bleiben) */
+export const MAST_UPGRADE_COST_SHARE = 0.7
+
+/** Kosten und Dauer der Aufrüstung eines Masts auf eine höhere Generation. */
+export function quoteMastUpgrade(
+  net: NetworkState,
+  id: number,
+  generation: MastGeneration,
+): { ok: true; cost: number; buildDays: number } | { ok: false; reason: BuildError } {
+  const mast = net.masts.find((m) => m.id === id)
+  if (!mast) return { ok: false, reason: 'notFound' }
+  if (mast.buildDaysLeft > 0) return { ok: false, reason: 'stillBuilding' }
+  if (mast.upgrade) return { ok: false, reason: 'upgradeRunning' }
+  if (GENERATIONS.indexOf(generation) <= GENERATIONS.indexOf(mast.generation)) {
+    return { ok: false, reason: 'notAnUpgrade' }
+  }
+  if (!net.tech.mastGenerations.includes(generation)) return { ok: false, reason: 'needsResearch' }
+  const spec = MASTS[generation]
+  return {
+    ok: true,
+    cost: Math.round(spec.cost * MAST_UPGRADE_COST_SHARE),
+    buildDays: scaledDays(spec.buildDays, net.tech),
+  }
+}
+
+/** Rüstet einen Mast auf (z. B. 2G → 4G). Bis zum Abschluss sendet er mit der alten Generation. */
+export function upgradeMast(state: GameState, id: number, generation: MastGeneration): BuildResult {
+  const q = quoteMastUpgrade(state.network, id, generation)
+  if (!q.ok) return q
+  const paid = pay(state, q.cost)
+  if (!paid) return { ok: false, reason: 'noMoney' }
+  const net = paid.network
+  return {
+    ok: true,
+    id,
+    state: withNetwork(paid, {
+      ...net,
+      masts: net.masts.map((m) =>
+        m.id === id ? { ...m, upgrade: { generation, daysLeft: q.buildDays } } : m,
+      ),
+    }),
+  }
 }
 
 /** Baut ein Rechenzentrum eine Stufe aus. Während des Ausbaus arbeitet es mit der alten Stufe weiter. */
@@ -180,8 +247,8 @@ export function quoteCable(
       from,
       to,
       lengthKm,
-      cost: Math.round(lengthKm * CABLE.costPerKm),
-      buildDays: CABLE.baseDays + Math.ceil(lengthKm / CABLE.kmPerDay),
+      cost: Math.round(lengthKm * CABLE.costPerKm * net.tech.cableCost),
+      buildDays: scaledDays(CABLE.baseDays + Math.ceil(lengthKm / CABLE.kmPerDay), net.tech),
     },
   }
 }

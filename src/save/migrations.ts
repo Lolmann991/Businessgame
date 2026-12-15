@@ -1,4 +1,6 @@
 import { DEFAULT_COMPANY_NAME } from '../game/data/company'
+import { techOf } from '../game/network/tech'
+import { createResearchState } from '../game/research'
 import { SAVE_VERSION, type GameState } from '../game/state'
 
 /** Ein Spielstand vor der Migration: Struktur unbekannt, nur `saveVersion` ist sicher eine Zahl. */
@@ -11,6 +13,23 @@ type RawState = Record<string, unknown> & { saveVersion: number }
 export const MIGRATIONS: Record<number, (s: RawState) => RawState> = {
   // v1 (Meilenstein 7) → v2 (Meilenstein 8): Firmenname
   1: (s) => ({ ...s, saveVersion: 2, companyName: DEFAULT_COMPANY_NAME }),
+  // v2 (Meilenstein 8) → v3 (Meilenstein 9): Forschung, Technikstand im Netz, Mast-Aufrüstung
+  2: (s) => {
+    const net = s.network as { masts: object[]; dataCenters: { level: number }[] }
+    // Rechenzentren über Stufe 3 gab es schon ohne Forschung: die nötigen Forschungen gelten als erledigt
+    const maxLevel = Math.max(0, ...net.dataCenters.map((d) => d.level))
+    const done = [...(maxLevel >= 4 ? ['dataCenter4'] : []), ...(maxLevel >= 5 ? ['dataCenter5'] : [])]
+    return {
+      ...s,
+      saveVersion: 3,
+      research: { ...createResearchState(), done },
+      network: {
+        ...net,
+        masts: net.masts.map((m) => ({ ...m, upgrade: null })),
+        tech: techOf(done),
+      },
+    }
+  },
 }
 
 /** Bringt einen Spielstand Schritt für Schritt auf SAVE_VERSION. Wirft bei fehlender Migration. */
@@ -46,5 +65,15 @@ export function isGameState(x: unknown): x is GameState {
       return false
     if (!isObj(seg.month)) return false
   }
+  if (!isObj(net.tech) || !Array.isArray(net.tech.mastGenerations)) return false
+  const r = x.research
+  if (
+    !isObj(r) ||
+    !isNum(r.budget) ||
+    !Array.isArray(r.queue) ||
+    !Array.isArray(r.done) ||
+    !isObj(r.progress)
+  )
+    return false
   return isObj(x.market) && isObj(x.market.priceIndex)
 }

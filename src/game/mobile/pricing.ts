@@ -1,8 +1,8 @@
-import type { MastGeneration } from '../data/network'
+import { MAST_GENERATIONS, type MastGeneration } from '../data/network'
 import { DEMAND, MARKET_VALUE } from '../data/tariffs'
 import type { MobileTariff, MobileTariffSpec } from './types'
 
-export const GEN_ORDER: readonly MastGeneration[] = ['2G', '3G', '4G', '5G']
+export const GEN_ORDER = MAST_GENERATIONS
 
 /** Was der Kunde tatsächlich bekommt: das Schwächere aus Tarif-Grenze und Netz vor Ort. */
 export function effectiveGeneration(tariffMax: MastGeneration, network: MastGeneration): MastGeneration {

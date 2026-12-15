@@ -12,5 +12,6 @@ export function messageText(t: TFunction, m: GameMessage): string {
   if (typeof p.entity === 'string') extra.entityName = t(`entity.${p.entity}`)
   if (typeof p.tech === 'string') extra.techName = t(`homeTech.${p.tech}`)
   if (typeof p.reason === 'string') extra.reasonText = t(`problem.${p.reason}`)
+  if (typeof p.research === 'string') extra.researchName = t(`research.tech.${p.research}.name`)
   return t(`messages.${m.key}`, { ...p, ...extra })
 }

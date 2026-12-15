@@ -20,8 +20,6 @@ export interface HomeTechSpec {
   maintenancePerHousehold: number
   /** Monatliche Leitungsmiete je Kunde (Kupfer gehört der Konkurrenz, eigene Netze sind billig im Betrieb) */
   lineCostPerCustomer: number
-  /** Ohne Forschung verfügbar (Forschung folgt in Meilenstein 9) */
-  available: boolean
 }
 
 export const HOME_TECH: Record<HomeTech, HomeTechSpec> = {
@@ -33,7 +31,6 @@ export const HOME_TECH: Record<HomeTech, HomeTechSpec> = {
     householdsPerDay: 5_000,
     maintenancePerHousehold: 0.05,
     lineCostPerCustomer: 12,
-    available: true,
   },
   vdsl: {
     speedMbit: 100,
@@ -43,7 +40,6 @@ export const HOME_TECH: Record<HomeTech, HomeTechSpec> = {
     householdsPerDay: 2_000,
     maintenancePerHousehold: 0.1,
     lineCostPerCustomer: 14,
-    available: false,
   },
   cable: {
     speedMbit: 500,
@@ -53,7 +49,6 @@ export const HOME_TECH: Record<HomeTech, HomeTechSpec> = {
     householdsPerDay: 1_000,
     maintenancePerHousehold: 0.15,
     lineCostPerCustomer: 3,
-    available: false,
   },
   fiber: {
     speedMbit: 1_000,
@@ -63,7 +58,6 @@ export const HOME_TECH: Record<HomeTech, HomeTechSpec> = {
     householdsPerDay: 600,
     maintenancePerHousehold: 0.2,
     lineCostPerCustomer: 1,
-    available: false,
   },
 }
 

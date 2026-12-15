@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { ArrowLeft, Lightbulb } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { MASTS, type MastGeneration } from '../../../game/data/network'
+import type { MastGeneration } from '../../../game/data/network'
 import { START_TARIFF, TARIFF_OPTIONS } from '../../../game/data/tariffs'
 import { attraction, marketValue, offerFor } from '../../../game/mobile/pricing'
 import { satisfactionOf } from '../../../game/mobile/satisfaction'
@@ -23,6 +23,7 @@ export function TariffEditor({ tariff, onClose }: { tariff: MobileTariff | null;
   const gen = useNetworkGeneration()
   const index = useHomePriceIndex()
   const image = useGameStore((s) => s.game.image)
+  const mastGenerations = useGameStore((s) => s.game.network.tech.mastGenerations)
   const [draft, setDraft] = useState<MobileTariffSpec>(() => {
     if (!tariff) return { ...START_TARIFF, name: '', termMonths: 12 }
     const { id: _id, status: _status, ...spec } = tariff
@@ -44,7 +45,7 @@ export function TariffEditor({ tariff, onClose }: { tariff: MobileTariff | null;
   const tips: string[] = []
   if (gen === '2G' && draft.dataGb !== 0 && (draft.dataGb === 'unlimited' || draft.dataGb > 1))
     tips.push(t('tariffEditor.tipData2G'))
-  if (draft.maxGeneration !== '2G' && !MASTS[draft.maxGeneration].available)
+  if (!mastGenerations.includes(draft.maxGeneration))
     tips.push(t('tariffEditor.tipGeneration', { gen: draft.maxGeneration }))
   if (ratio > 1.3) tips.push(t('tariffEditor.tipExpensive'))
   if (ratio < 0.7) tips.push(t('tariffEditor.tipCheap'))

@@ -61,7 +61,7 @@ describe('Bauen', () => {
   it('verweigert noch nicht erforschte Mast-Generationen', () => {
     expect(buildMast(createInitialState(1), { lat: 52, lon: 9 }, '5G')).toEqual({
       ok: false,
-      reason: 'unavailable',
+      reason: 'needsResearch',
     })
   })
 })
@@ -116,10 +116,14 @@ describe('Topologie und Abdeckung', () => {
   })
 
   it('ein Mast im Zentrum versorgt eine Großstadt größtenteils, ein ferner Mast gar nicht', () => {
-    const center = coverCity(hannover, [{ id: 1, lat: 52.37, lon: 9.73, generation: '2G', buildDaysLeft: 0 }])
+    const center = coverCity(hannover, [
+      { id: 1, lat: 52.37, lon: 9.73, generation: '2G', buildDaysLeft: 0, upgrade: null },
+    ])
     expect(cityRadiusKm(hannover.population)).toBeGreaterThan(MASTS['2G'].radiusKm - 3)
     expect(center.fraction).toBeGreaterThan(0.9)
-    const far = coverCity(hannover, [{ id: 1, lat: 53.5, lon: 9.73, generation: '2G', buildDaysLeft: 0 }])
+    const far = coverCity(hannover, [
+      { id: 1, lat: 53.5, lon: 9.73, generation: '2G', buildDaysLeft: 0, upgrade: null },
+    ])
     expect(far.fraction).toBe(0)
   })
 

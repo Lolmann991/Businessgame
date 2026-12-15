@@ -7,13 +7,14 @@ import { createHomeState, type HomeState } from './home/types'
 import type { GameMessage } from './messages'
 import { createMobileState, type MobileState } from './mobile/types'
 import { createNetworkState, type NetworkState } from './network/types'
+import { createResearchState, type ResearchState } from './research'
 import { createRng, type RngState } from './rng'
 
 /**
  * Version des Spielstand-Formats. Bei jeder Änderung an GameState erhöhen und in
  * `src/save/migrations.ts` eine Migration von der Vorversion ergänzen.
  */
-export const SAVE_VERSION = 2
+export const SAVE_VERSION = 3
 
 /**
  * Der komplette Spielzustand. Muss JSON-serialisierbar bleiben (für Speichern/Export).
@@ -48,6 +49,8 @@ export interface GameState {
   market: MarketState
   /** Image der Firma (0–1), folgt langsam der Zufriedenheit; Marketing hebt es später an */
   image: number
+  /** Forschungsabteilung (Technik-Wirkung steht abgeleitet in network.tech) */
+  research: ResearchState
 }
 
 export interface MonthlyReport {
@@ -95,5 +98,6 @@ export function createInitialState(seed: number, companyName = DEFAULT_COMPANY_N
     home: createHomeState(),
     market: createMarketState(),
     image: IMAGE.start,
+    research: createResearchState(),
   }
 }

@@ -6,21 +6,23 @@ import type { NetworkState } from './types'
 export function maintenanceCost(net: NetworkState): number {
   const built = <T extends { buildDaysLeft: number }>(l: T[]) => l.filter((x) => x.buildDaysLeft <= 0)
   return Math.round(
-    built(net.masts).reduce((s, m) => s + MASTS[m.generation].maintenance, 0) +
-      built(net.nodes).length * NODE.maintenance +
-      built(net.dataCenters).reduce((s, d) => s + dataCenterLevel(d.level).maintenance, 0) +
-      built(net.homes).reduce(
-        (s, h) => s + HOME_TECH[h.technology].maintenancePerHousehold * h.households * h.degree,
-        0,
-      ) +
-      built(net.cables).reduce((s, c) => s + c.lengthKm * CABLE.maintenancePerKm, 0),
+    net.tech.maintenance *
+      (built(net.masts).reduce((s, m) => s + MASTS[m.generation].maintenance, 0) +
+        built(net.nodes).length * NODE.maintenance +
+        built(net.dataCenters).reduce((s, d) => s + dataCenterLevel(d.level).maintenance, 0) +
+        built(net.homes).reduce(
+          (s, h) => s + HOME_TECH[h.technology].maintenancePerHousehold * h.households * h.degree,
+          0,
+        ) +
+        built(net.cables).reduce((s, c) => s + c.lengthKm * CABLE.maintenancePerKm, 0)),
   )
 }
 
 export interface ConstructionResult {
   network: NetworkState
   completed: {
-    kind: 'mast' | 'node' | 'dataCenter' | 'home' | 'cable' | 'dataCenterUpgrade' | 'homeUpgrade'
+    kind:
+      'mast' | 'node' | 'dataCenter' | 'home' | 'cable' | 'dataCenterUpgrade' | 'homeUpgrade' | 'mastUpgrade'
     id: number
   }[]
 }
@@ -54,6 +56,15 @@ export function progressConstruction(net: NetworkState): ConstructionResult {
       if (d.upgradeDaysLeft > 1) return { ...d, upgradeDaysLeft: d.upgradeDaysLeft - 1 }
       completed.push({ kind: 'dataCenterUpgrade', id: d.id })
       return { ...d, upgradeDaysLeft: 0, level: d.level + 1 }
+    })
+  }
+  // Aufrüstung von Masten auf eine höhere Generation
+  if (network.masts.some((m) => m.upgrade)) {
+    network.masts = network.masts.map((m) => {
+      if (!m.upgrade) return m
+      if (m.upgrade.daysLeft > 1) return { ...m, upgrade: { ...m.upgrade, daysLeft: m.upgrade.daysLeft - 1 } }
+      completed.push({ kind: 'mastUpgrade', id: m.id })
+      return { ...m, generation: m.upgrade.generation, upgrade: null }
     })
   }
   // Upgrades der Ortsnetze (neue Technik oder höherer Ausbaugrad)

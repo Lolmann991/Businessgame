@@ -4,6 +4,8 @@
  */
 
 export type MastGeneration = '2G' | '3G' | '4G' | '5G'
+/** Reihenfolge der Generationen (alt → neu) */
+export const MAST_GENERATIONS: readonly MastGeneration[] = ['2G', '3G', '4G', '5G']
 
 export interface MastSpec {
   generation: MastGeneration
@@ -15,8 +17,6 @@ export interface MastSpec {
   buildDays: number
   /** Monatliche Wartung */
   maintenance: number
-  /** Ohne Forschung verfügbar (Forschung folgt in Meilenstein 9) */
-  available: boolean
 }
 
 export const MASTS: Record<MastGeneration, MastSpec> = {
@@ -27,7 +27,6 @@ export const MASTS: Record<MastGeneration, MastSpec> = {
     cost: 35_000,
     buildDays: 10,
     maintenance: 500,
-    available: true,
   },
   '3G': {
     generation: '3G',
@@ -36,7 +35,6 @@ export const MASTS: Record<MastGeneration, MastSpec> = {
     cost: 60_000,
     buildDays: 12,
     maintenance: 800,
-    available: false,
   },
   '4G': {
     generation: '4G',
@@ -45,7 +43,6 @@ export const MASTS: Record<MastGeneration, MastSpec> = {
     cost: 110_000,
     buildDays: 14,
     maintenance: 1_200,
-    available: false,
   },
   '5G': {
     generation: '5G',
@@ -54,7 +51,6 @@ export const MASTS: Record<MastGeneration, MastSpec> = {
     cost: 180_000,
     buildDays: 16,
     maintenance: 1_800,
-    available: false,
   },
 }
 
