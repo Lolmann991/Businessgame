@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import type { MastGeneration } from '../game/data/network'
+import type { RegionPhase } from '../game/data/regions'
 import type { EntityKind, EntityRef } from '../game/network/types'
 
 export type Selection =
@@ -37,6 +38,8 @@ export type PaperDocument =
   | { kind: 'loan'; id: number }
   /** Förderbescheid */
   | { kind: 'grant'; id: number }
+  /** Urkunde: neue Region freigeschaltet */
+  | { kind: 'region'; phase: RegionPhase }
   | null
 
 /** Aktives Bauwerkzeug. Beim Kabel merkt es sich den ersten angeklickten Anschluss. */

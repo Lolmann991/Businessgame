@@ -1,6 +1,6 @@
 import { dataCenterLevel, type MastGeneration } from '../data/network'
 import type { GameWorld } from '../world'
-import { coverCity } from './coverage'
+import { coverCity, mastGrid } from './coverage'
 import { mastCapacity } from './tech'
 import { entitiesOf, type EntityRef, type NetworkDerived, type NetworkState } from './types'
 
@@ -75,8 +75,11 @@ export function recomputeNetwork(net: NetworkState, world: GameWorld): NetworkSt
 
   // Zuerst: welcher Mast deckt wie viele Einwohner in welcher Stadt ab?
   const mastShares = new Map<number, { cityId: number; people: number }[]>()
+  const grid = mastGrid(online)
   for (const city of world.cities) {
-    const cov = coverCity(city, online)
+    const candidates = grid.near(city)
+    if (candidates.length === 0) continue
+    const cov = coverCity(city, candidates)
     if (cov.fraction <= 0) continue
     cityCoverage[city.id] = cov.fraction
     reachablePopulation += city.population * cov.fraction

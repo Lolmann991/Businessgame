@@ -16,5 +16,6 @@ export function messageText(t: TFunction, m: GameMessage): string {
   if (typeof p.amount === 'number') extra.amountText = formatMoney(p.amount)
   if (typeof p.program === 'string') extra.programName = t(`subsidy.program.${p.program}`)
   if (typeof p.rejection === 'string') extra.rejectionText = t(`subsidy.rejection.${p.rejection}`)
+  if (typeof p.phase === 'string') extra.phaseName = t(`phase.${p.phase}`)
   return t(`messages.${m.key}`, { ...p, ...extra })
 }

@@ -42,17 +42,19 @@
     "cities": "Städte ab 10.000 EW",
     "cityPopulation": "Einwohner in Städten",
     "largestCity": "Größte Stadt",
-    "unlocked": "Startregion – hier kannst du bauen",
+    "unlocked": "Freigeschaltet – hier kannst du bauen",
     "lockedGermany": "Gesperrt – wird mit Phase 2 (Deutschland) freigeschaltet",
     "lockedEurope": "Gesperrt – wird mit Phase 3 (Europa) freigeschaltet",
     "lockedWorld": "Gesperrt – wird mit Phase 4 (Welt) freigeschaltet",
     "flyTo": "Hinfliegen",
-    "toStart": "Startregion",
+    "toStart": "Heimat",
     "mobileCoverage": "Mobilfunk-Abdeckung",
     "mobileCustomers": "Mobilfunkkunden",
     "satisfaction": "Zufriedenheit",
     "utilization": "Auslastung",
-    "problems": "Gründe"
+    "problems": "Gründe",
+    "supplied": "Versorgt (Mobilfunk + Internet)",
+    "supplyParts": "Mobilfunk / Internet"
   },
   "continent": {
     "europe": "Europa",
@@ -153,7 +155,8 @@
     "grantApproved": "{{programName}} für {{city}} bewilligt. Jetzt dort bauen, um die Förderung zu erhalten.",
     "grantRejected": "{{programName}} für {{city}} abgelehnt: {{rejectionText}}",
     "grantExpired": "Förderbescheid für {{city}} ({{programName}}) ist verfallen.",
-    "subsidyPaid": "{{programName}}: {{amountText}} für {{city}} ausgezahlt."
+    "subsidyPaid": "{{programName}}: {{amountText}} für {{city}} ausgezahlt.",
+    "regionUnlocked": "Neue Region freigeschaltet: {{phaseName}}! Du darfst jetzt dort bauen."
   },
   "gameOver": {
     "title": "Insolvenzbescheid",
@@ -189,7 +192,7 @@
     "mastHasUplink": "Dieser Mast ist schon an einen Umleitknoten angeschlossen.",
     "nodeHasUplink": "Dieser Umleitknoten ist schon an ein Rechenzentrum angeschlossen.",
     "nodeFull": "Dieser Umleitknoten ist voll ({{max}} Anschlüsse).",
-    "outsideRegion": "Bauen ist nur in der Startregion Niedersachsen möglich.",
+    "outsideRegion": "Hier darfst du noch nicht bauen. Versorge zuerst deine aktuelle Region (Netzausbau-App).",
     "needEntity": "Klicke für ein Kabel auf einen Mast, ein Ortsnetz, einen Umleitknoten oder ein Rechenzentrum.",
     "homeHasUplink": "Dieses Ortsnetz ist schon angeschlossen.",
     "maxLevel": "Höchste Ausbaustufe erreicht. Für mehr Kapazität ein weiteres Rechenzentrum bauen.",
@@ -772,5 +775,33 @@
       "broadband": "Die Förderung wird ausgezahlt, sobald das Ortsnetz in {{city}} gebaut oder von DSL aufgerüstet wird.",
       "mobile": "Die Förderung wird ausgezahlt, sobald ein Funkmast gebaut wird, dessen Funkkreis {{city}} erreicht."
     }
+  },
+  "phase": {
+    "niedersachsen": "Niedersachsen",
+    "deutschland": "Deutschland",
+    "europa": "Europa",
+    "welt": "Welt"
+  },
+  "region": {
+    "phaseOf": "Phase {{n}} von 4",
+    "loading": "Städte der Region werden geladen …",
+    "supplied": "{{percent}} versorgt",
+    "people": "Einwohner",
+    "target": "Ziel {{percent}}",
+    "breakdown": "Mobilfunk {{mobile}} · Heiminternet {{internet}} (versorgt = beides)",
+    "next": "Ab dem Ziel wird {{phase}} freigeschaltet.",
+    "final": "Die ganze Welt ist freigeschaltet."
+  },
+  "regionPaper": {
+    "office": "Lizenzamt für Telekommunikation",
+    "title": "Neue Region freigeschaltet",
+    "body": "Hiermit wird {{company}} die Lizenz erteilt, ab sofort in der Region „{{phase}}“ Netze zu bauen und Kunden zu versorgen.",
+    "detail": {
+      "niedersachsen": "Willkommen in Niedersachsen!",
+      "deutschland": "Alle 16 Bundesländer stehen dir offen. Nächstes Ziel: 90 % der Einwohner Deutschlands versorgen.",
+      "europa": "Ganz Europa wartet. Kabel dürfen über Grenzen gehen, jedes Land hat seine eigene Kaufkraft.",
+      "welt": "Die ganze Welt ist freigeschaltet. Die Kaufkraft ist überall anders – rechne genau!"
+    },
+    "stamp": "Freigeschaltet"
   }
 }

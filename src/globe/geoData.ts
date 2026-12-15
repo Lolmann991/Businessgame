@@ -1,6 +1,7 @@
 import type { Feature, FeatureCollection, MultiLineString, MultiPolygon, Polygon } from 'geojson'
 import { feature, mesh } from 'topojson-client'
 import type { GeometryCollection, Topology } from 'topojson-specification'
+import type { RegionPhase } from '../game/data/regions'
 import type { City } from '../game/geo'
 
 export interface CountryProps {
@@ -58,4 +59,21 @@ export async function loadGeoData(): Promise<GeoData> {
     stateBorders: mesh(de, de.objects.states, (a, b) => a !== b),
     cities,
   }
+}
+
+/** Städte-Dateien, die mit einer Phase dazukommen (Deutschland ist immer geladen). */
+export const REGION_CITY_FILES: Partial<Record<RegionPhase, string>> = {
+  europa: 'cities-eu.json',
+  welt: 'cities-world.json',
+}
+
+/** Kompakte Zeile der Länder-Städtedateien: [id, Name, Ländercode, lat, lon, Einwohner] */
+type CityRow = [number, string, string, number, number, number]
+
+/** Lädt die Städte, die mit einer Phase spielbar werden. */
+export async function loadRegionCities(phase: RegionPhase): Promise<City[]> {
+  const file = REGION_CITY_FILES[phase]
+  if (!file) return []
+  const rows = await fetchJson<CityRow[]>(file)
+  return rows.map(([id, name, state, lat, lon, population]) => ({ id, name, state, lat, lon, population }))
 }

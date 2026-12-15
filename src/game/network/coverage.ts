@@ -63,3 +63,38 @@ export function coverCity(city: City, masts: readonly Mast[]): CityCoverage {
   for (const [id, n] of hits) perMast.set(id, n / SAMPLES)
   return { fraction: covered / SAMPLES, perMast }
 }
+
+/** Größte Reichweite Stadtrand ↔ Mast in km (größter Stadtradius + größter Funkradius) */
+const MAX_REACH_KM = CITY_AREA.maxKm + Math.max(...Object.values(MASTS).map((m) => m.radiusKm))
+
+/**
+ * Masten nach 1°-Feldern sortiert, damit bei zehntausenden Städten nicht jede Stadt alle Masten prüft.
+ * `near(city)` liefert alle Masten, die die Stadt erreichen könnten (Obermenge).
+ */
+export function mastGrid(masts: readonly Mast[]): { near: (city: { lat: number; lon: number }) => Mast[] } {
+  const cells = new Map<string, Mast[]>()
+  for (const m of masts) {
+    const key = `${Math.floor(m.lat)}:${Math.floor(m.lon)}`
+    const list = cells.get(key)
+    if (list) list.push(m)
+    else cells.set(key, [m])
+  }
+  return {
+    near(city) {
+      if (masts.length === 0) return []
+      const lat = Math.floor(city.lat)
+      const lon = Math.floor(city.lon)
+      const cos = Math.max(0.02, Math.cos((city.lat * Math.PI) / 180))
+      const dLat = Math.ceil(MAX_REACH_KM / KM_PER_DEG_LAT)
+      const dLon = Math.min(180, Math.ceil(MAX_REACH_KM / (KM_PER_DEG_LAT * cos)))
+      const out: Mast[] = []
+      for (let a = lat - dLat; a <= lat + dLat; a++) {
+        for (let o = lon - dLon; o <= lon + dLon; o++) {
+          const list = cells.get(`${a}:${o}`)
+          if (list) out.push(...list)
+        }
+      }
+      return out
+    },
+  }
+}

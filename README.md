@@ -48,4 +48,5 @@ npm run dev
 - [x] Meilenstein 8: Speichern & Laden (IndexedDB, bis zu 20 Plätze plus Autosave, Export/Import als JSON, Versionsnummer mit Migrationen, Weiterspielen, Firmenname)
 - [x] Meilenstein 9: Forschungsbaum (Forschungs-App mit Budget und Warteschlange, 3G/4G/5G-Masten und Mast-Aufrüstung, VDSL/Kabel/Glasfaser, Rechenzentrum-Stufen 4–5, Effizienz-Forschung)
 - [x] Meilenstein 10: Finanzen (Bankkredite mit Kreditrahmen, Laufzeiten, Annuität und Sondertilgung, Kreditvertrag zum Unterschreiben; Breitband- und Mobilfunkförderung für ländliche Städte mit Förderbescheid)
-- [ ] Meilenstein 11: Regionen (Deutschland → Europa → Welt freischalten)
+- [x] Meilenstein 11: Regionen (Niedersachsen → Deutschland → Europa → Welt bei 90 % Versorgung, Fortschrittsanzeige, Lizenzurkunde, Städte Europas und der Welt nachgeladen, Kaufkraft je Land)
+- [ ] Meilenstein 12: Satelliten, Partner, Marketing, Ereignisse

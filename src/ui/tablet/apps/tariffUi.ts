@@ -2,7 +2,7 @@ import type { TFunction } from 'i18next'
 import { HOME_TECH } from '../../../game/data/home'
 import type { MastGeneration } from '../../../game/data/network'
 import type { HomeTariffSpec } from '../../../game/home/types'
-import { START_STATE_ID } from '../../../game/data/regions'
+import { HOME_COUNTRY } from '../../../game/data/regions'
 import { priceIndexFor } from '../../../game/market'
 import type { MobileTariffSpec } from '../../../game/mobile/types'
 import { useGameStore } from '../../../store/gameStore'
@@ -20,7 +20,7 @@ export function useNetworkGeneration(): MastGeneration {
 
 /** Preisindex des Heimatmarkts (Startland) für die Tarif-Bewertung. */
 export function useHomePriceIndex(): number {
-  return useGameStore((s) => priceIndexFor(s.game.market, START_STATE_ID.slice(0, 2)))
+  return useGameStore((s) => priceIndexFor(s.game.market, HOME_COUNTRY))
 }
 
 /** Farbe für „Preis im Vergleich zum Marktwert“. */

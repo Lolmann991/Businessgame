@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useFrame, type ThreeEvent } from '@react-three/fiber'
 import { Color, InstancedMesh, Matrix4, Quaternion, Vector3 } from 'three'
 import type { HomeTech } from '../game/data/home'
-import { START_STATE_ID } from '../game/data/regions'
+import { isCityUnlocked, type RegionPhase } from '../game/data/regions'
 import type { HomeArea } from '../game/network/types'
 import type { City } from '../game/geo'
 import { useGameStore } from '../store/gameStore'
@@ -34,9 +34,9 @@ const TECH_COLORS = Object.fromEntries(
 const COLOR_HOME_BUILDING = new Color(HOME_BUILDING_HEX)
 
 /** Markergröße relativ zum Abstand Kamera–Oberfläche, damit Punkte auf dem Bildschirm etwa gleich groß bleiben. */
-function markerScale(city: City, distance: number): number {
+function markerScale(city: City, distance: number, phase: RegionPhase): number {
   const popFactor = 0.5 + 0.7 * Math.min(1, Math.sqrt(city.population / 500_000))
-  const unlocked = city.state === START_STATE_ID ? 1 : 0.7
+  const unlocked = isCityUnlocked(city, phase) ? 1 : 0.7
   return (distance - 1) * 0.0048 * popFactor * unlocked
 }
 
@@ -51,7 +51,11 @@ export function CityMarkers({ cities }: { cities: City[] }) {
   const homes = useGameStore((s) => s.game.network.homes)
   const homeByCity = useMemo(() => new Map<number, HomeArea>(homes.map((h) => [h.cityId, h])), [homes])
   const view = useUiStore((s) => s.mapView)
+  const phase = useGameStore((s) => s.game.regions.phase)
   const lastDistance = useRef(0)
+  const lastPhase = useRef<RegionPhase | null>(null)
+  // Neue Städte (Region nachgeladen) erzeugen ein neues Mesh: dann Größen neu setzen
+  const lastMesh = useRef<InstancedMesh | null>(null)
   const positions = useMemo(() => cities.map((c) => latLonToVector3(c.lat, c.lon, 1.0015)), [cities])
 
   // Farben setzen (und bei Auswahl aktualisieren)
@@ -66,7 +70,7 @@ export function CityMarkers({ cities }: { cities: City[] }) {
           ? COLOR_SELECTED
           : (coverage[c.id] ?? 0) >= 0.5
             ? COLOR_COVERED
-            : c.state === START_STATE_ID
+            : isCityUnlocked(c, phase)
               ? COLOR_UNLOCKED
               : COLOR_LOCKED
       } else if (view === 'internet') {
@@ -89,7 +93,7 @@ export function CityMarkers({ cities }: { cities: City[] }) {
       mesh.setColorAt(i, color)
     })
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true
-  }, [cities, selection, coverage, status, homeStatus, homeByCity, view])
+  }, [cities, selection, coverage, status, homeStatus, homeByCity, view, phase])
 
   // Größe an Zoomstufe anpassen
   useFrame(() => {
@@ -97,13 +101,19 @@ export function CityMarkers({ cities }: { cities: City[] }) {
     if (!mesh) return
     const d = globeView.distance
     mesh.visible = d < LOD.cities
-    if (!mesh.visible || Math.abs(d - lastDistance.current) / d < 0.005) return
+    const unchanged =
+      Math.abs(d - lastDistance.current) / d < 0.005 &&
+      lastPhase.current === phase &&
+      lastMesh.current === mesh
+    if (!mesh.visible || unchanged) return
     lastDistance.current = d
+    lastPhase.current = phase
+    lastMesh.current = mesh
     const m = new Matrix4()
     const q = new Quaternion()
     const s = new Vector3()
     cities.forEach((c, i) => {
-      const k = markerScale(c, d)
+      const k = markerScale(c, d, phase)
       m.compose(positions[i]!, q, s.set(k, k, k))
       mesh.setMatrixAt(i, m)
     })
@@ -129,7 +139,7 @@ export function CityMarkers({ cities }: { cities: City[] }) {
       onPointerOut={() => (document.body.style.cursor = '')}
       renderOrder={3}
     >
-      <sphereGeometry args={[1, 12, 8]} />
+      <sphereGeometry args={[1, 8, 6]} />
       <meshBasicMaterial toneMapped={false} />
     </instancedMesh>
   )

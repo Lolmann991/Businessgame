@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import type { ThreeEvent } from '@react-three/fiber'
 import { CanvasTexture, SRGBColorSpace } from 'three'
-import { START_STATE_ID } from '../game/data/regions'
+import { isCityUnlocked } from '../game/data/regions'
 import { useGameStore } from '../store/gameStore'
 import { useHoverStore } from '../store/hoverStore'
 import { useUiStore } from '../store/uiStore'
@@ -29,8 +29,9 @@ export function Earth({ data }: { data: GeoData }) {
   const showToast = useUiStore((s) => s.showToast)
   const place = useGameStore((s) => s.place)
   const errorText = useBuildErrorText()
-  const worldTexture = useMemo(() => makeTexture(drawWorldTexture(data)), [data])
-  const germanyTexture = useMemo(() => makeTexture(drawGermanyTexture(data)), [data])
+  const phase = useGameStore((s) => s.game.regions.phase)
+  const worldTexture = useMemo(() => makeTexture(drawWorldTexture(data, phase)), [data, phase])
+  const germanyTexture = useMemo(() => makeTexture(drawGermanyTexture(data, phase)), [data, phase])
   const box = GERMANY_BOX
 
   const onClick = (e: ThreeEvent<MouseEvent>) => {
@@ -46,8 +47,14 @@ export function Earth({ data }: { data: GeoData }) {
       showToast('info', errorText('needEntity'))
       return
     }
-    // Bauen nur in freigeschalteten Regionen (zurzeit: Startregion)
-    if (region?.kind !== 'state' || region.id !== START_STATE_ID) {
+    // Bauen nur in freigeschalteten Regionen (Bundesland in Deutschland, sonst Land per ISO-Code)
+    const area =
+      region?.kind === 'state'
+        ? region.id
+        : region?.kind === 'country'
+          ? data.countries.find((c) => c.properties.id === region.id)?.properties.iso2
+          : undefined
+    if (!area || !isCityUnlocked({ state: area }, phase)) {
       showToast('error', errorText('outsideRegion'))
       return
     }

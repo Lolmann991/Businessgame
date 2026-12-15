@@ -123,6 +123,10 @@ bussinessgame/
   - `world.json`: Länder (TopoJSON, Natural Earth 1:50m), ca. 250 KB
   - `de-states.json`: Bundesländer (TopoJSON, Natural Earth 1:10m), ca. 20 KB
   - `cities-de.json`: Städte in Deutschland ab 10.000 EW (GeoNames), ca. 140 KB
+  - `cities-eu.json`: Städte im restlichen Europa ab 10.000 EW, ca. 400 KB (geladen ab Phase Europa)
+  - `cities-world.json`: Städte im Rest der Welt ab 10.000 EW, ca. 1 MB (geladen ab Phase Welt)
+  - `src/game/data/countries.generated.ts`: je Land die Zone (`eu`/`world`, aus dem Natural-Earth-Kontinent) und
+    die Kaufkraft `priceIndex` = √(BIP je Kopf / Deutschland), begrenzt auf 0,25–1,3 (nicht von Hand bearbeiten)
   - Natural Earth wird über das offizielle GitHub-Repo `nvkelso/natural-earth-vector` geladen, GeoNames über
     das npm-Paket `all-the-cities`. Die Rohdaten liegen zwischengespeichert in `scripts/.cache/` (nicht im Repo).
 - **Dateigröße im Blick behalten.** Admin-1-Daten in voller Auflösung sind sehr groß. Ziel: Geodaten
@@ -288,6 +292,28 @@ bussinessgame/
   Unterschreiben, `loan` danach) und Förderbescheid (`grant`, erscheint automatisch) liegen als Papier auf dem Tisch.
 - Spielstand-Version 4; die Migration von v3 legt einen leeren `finance`-Stand an und ergänzt `debt: 0` in alten
   Berichten.
+
+### 4.8 Regionen (Stand Meilenstein 11)
+
+- Phasen Niedersachsen → Deutschland → Europa → Welt. Werte in `src/game/data/regions.ts`
+  (`REGION_SETTINGS.unlockShare` = 0,9, Kameraziele je Phase), Logik in `src/game/regions.ts`, Spielstand in
+  `GameState.regions` = `{phase, unlockedDay}`.
+- **Zugehörigkeit:** `phaseOfArea()` ordnet ein Gebiet zu (DE-NI → Niedersachsen, übrige DE-* → Deutschland, Länder
+  mit Zone `eu` → Europa, sonst Welt). `isCityUnlocked(city, phase)` ist die einzige Prüfung für Bauen, Förderung,
+  Anzeige und Versorgung. Freigeschaltete Regionen bleiben bespielbar; die Prozente zählen kumulativ über alle
+  freigeschalteten Gebiete.
+- **Versorgung:** je Stadt Einwohner × min(Mobilfunk-Abdeckung, Heiminternet-Ausbaugrad bei fertigem, verbundenem
+  Ortsnetz). `regionSupply()` summiert über die Städte der aktuellen Phase. **Landbevölkerung zwischen den Städten
+  ist noch nicht berücksichtigt** – gezählt werden nur Städte ab 10 000 Einwohnern.
+- **Freischaltung:** `advanceRegions()` prüft täglich nach den Förderbescheiden. Ab 90 % geht es eine Phase weiter
+  (Nachricht `regionUnlocked`, Lizenzurkunde als Papier, Spiel pausiert). Damit nicht mit unvollständigen Daten
+  gerechnet wird, prüft `worldCovers()`, ob die Städte der Phase geladen sind; bis dahin hält der Store den Tick an.
+- **Laden:** Der Geo-Store lädt beim Phasenwechsel `cities-eu.json` bzw. `cities-world.json` nach und übergibt sie
+  als `GameWorld.cities` (`loadedPhase` merkt den Stand).
+- **Performance:** Bei bis zu 30 000 Städten sucht `recomputeNetwork()` Masten über ein 1°-Raster (`mastGrid()`)
+  statt alle Paare zu prüfen. Auf dem Globus haben fremde Städte erst ab 100 000 Einwohnern ein Namensschild.
+- **Kaufkraft:** `priceIndexFor()` nimmt den Marktwert aus `GameState.market`, sonst `COUNTRY_DATA[iso].priceIndex`.
+- Spielstand-Version 5; die Migration von v4 startet in Phase Niedersachsen.
 
 ## 5. Speichern & Laden
 

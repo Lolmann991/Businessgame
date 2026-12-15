@@ -30,7 +30,7 @@ export function eligibilityProblem(
   program: SubsidyProgram,
   city: City,
 ): EligibilityProblem | null {
-  if (!isCityUnlocked(city)) return 'locked'
+  if (!isCityUnlocked(city, state.regions.phase)) return 'locked'
   if (city.population > SUBSIDIES.maxPopulation) return 'tooLarge'
   if (program === 'broadband') {
     const area = homeAreaOfCity(state.network, city.id)

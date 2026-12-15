@@ -1,3 +1,4 @@
+import type { RegionPhase } from './data/regions'
 import type { City } from './geo'
 
 /**
@@ -6,6 +7,11 @@ import type { City } from './geo'
  */
 export interface GameWorld {
   cities: readonly City[]
+  /**
+   * Bis zu welcher Phase die Städte geladen sind (Europa und Welt werden erst bei Freischaltung nachgeladen).
+   * Fehlt die Angabe (Tests), gelten die Städte als vollständig.
+   */
+  loadedPhase?: RegionPhase
 }
 
-export const EMPTY_WORLD: GameWorld = { cities: [] }
+export const EMPTY_WORLD: GameWorld = { cities: [], loadedPhase: 'niedersachsen' }

@@ -44,6 +44,7 @@ import {
   type ResearchResult,
 } from '../game/research'
 import { createInitialState, type GameState } from '../game/state'
+import { worldCovers } from '../game/regions'
 import { advanceDays } from '../game/tick'
 import { EMPTY_WORLD, type GameWorld } from '../game/world'
 import { useSettingsStore } from './settingsStore'
@@ -115,6 +116,8 @@ export const useGameStore = create<GameStore>()((set, get) => ({
   },
   advance: (days) => {
     const { game: before, world } = get()
+    // Städte der aktuellen Phase laden noch (z. B. direkt nach dem Laden eines Spielstands): Zeit anhalten
+    if (!worldCovers(world, before.regions.phase)) return
     const game = advanceDays(before, days, world)
     set({ game })
     reactToChanges(before, game)
@@ -230,6 +233,12 @@ function reactToChanges(before: GameState, after: GameState) {
     return
   }
   const settings = useSettingsStore.getState()
+  // Neue Region: Urkunde auf den Tisch (immer, das ist ein großer Moment)
+  if (after.regions.phase !== before.regions.phase) {
+    useUiStore.getState().showDocument({ kind: 'region', phase: after.regions.phase })
+    useGameStore.setState({ speed: 0 })
+    return
+  }
   // Neuer Förderbescheid (bewilligt oder abgelehnt) kommt als Papier auf den Tisch
   const decided = after.finance.grants.find(
     (g) =>

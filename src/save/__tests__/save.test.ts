@@ -116,6 +116,12 @@ describe('Spielstand-Format', () => {
     expect(r.file.state.reports.length).toBe(v4.reports.length)
   })
 
+  it('migriert Spielstände der Version 4 (Meilenstein 10, ohne Regionen)', () => {
+    const { regions: _r, ...v4 } = { ...playedGame(), saveVersion: 4 }
+    const r = ok(readSave({ format: SAVE_FORMAT, meta: {}, state: v4 }))
+    expect(r.file.state.regions).toEqual({ phase: 'niedersachsen', unlockedDay: { niedersachsen: 0 } })
+  })
+
   it('Firmenname wird bereinigt, Dateiname enthält Firma und Monat', () => {
     expect(cleanCompanyName('  Weser   Funk ')).toBe('Weser Funk')
     expect(cleanCompanyName('   ')).toBe(DEFAULT_COMPANY_NAME)

@@ -28,6 +28,7 @@ import { activeTariffs } from '../../../game/mobile/tariffs'
 import { maintenanceCost } from '../../../game/network/economy'
 import { useGameStore } from '../../../store/gameStore'
 import { useUiStore, type Tool } from '../../../store/uiStore'
+import { RegionProgress } from '../RegionProgress'
 import { formatMoney, formatNumber } from '../../common/format'
 
 type ToolKind = NonNullable<Tool>['kind']
@@ -85,6 +86,7 @@ export function NetworkApp() {
 
   return (
     <div className="space-y-5">
+      <RegionProgress />
       <section>
         <h3 className="mb-2 text-xs tracking-widest text-slate-500 uppercase">{t('network.build')}</h3>
         <div className="grid grid-cols-2 gap-2">

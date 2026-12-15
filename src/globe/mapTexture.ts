@@ -1,5 +1,5 @@
 import { geoEquirectangular, geoGraticule10, geoPath, type GeoPermissibleObjects } from 'd3-geo'
-import { START_STATE_ID } from '../game/data/regions'
+import { isCityUnlocked, phaseIndex, type RegionPhase } from '../game/data/regions'
 import type { GeoData } from './geoData'
 
 /** Stilisierte Farbpalette des Planeten. */
@@ -19,6 +19,7 @@ export const MAP_COLORS = {
   landFallback: '#c2c9b5',
   stateUnlocked: '#78c264',
   stateLocked: '#c4d0b9',
+  countryUnlocked: '#8cc878',
 } as const
 
 /** Ausschnitt in Grad, für den eine Detail-Textur gezeichnet wird. */
@@ -46,8 +47,8 @@ function boxProjection(box: GeoBox, width: number) {
     ])
 }
 
-/** Welt-Textur: Ozean, Gradnetz, Länder nach Kontinent eingefärbt. */
-export function drawWorldTexture(data: GeoData, width = 4096): HTMLCanvasElement {
+/** Welt-Textur: Ozean, Gradnetz, Länder nach Kontinent eingefärbt, freigeschaltete Länder (ab Europa) grün. */
+export function drawWorldTexture(data: GeoData, phase: RegionPhase, width = 4096): HTMLCanvasElement {
   const canvas = document.createElement('canvas')
   canvas.width = width
   canvas.height = width / 2
@@ -67,15 +68,20 @@ export function drawWorldTexture(data: GeoData, width = 4096): HTMLCanvasElement
   for (const country of data.countries) {
     ctx.beginPath()
     path(country as GeoPermissibleObjects)
-    ctx.fillStyle = MAP_COLORS.continent[country.properties.continent] ?? MAP_COLORS.landFallback
+    const unlocked =
+      phaseIndex(phase) >= phaseIndex('europa') && isCityUnlocked({ state: country.properties.iso2 }, phase)
+    ctx.fillStyle = unlocked
+      ? MAP_COLORS.countryUnlocked
+      : (MAP_COLORS.continent[country.properties.continent] ?? MAP_COLORS.landFallback)
     ctx.fill()
   }
   return canvas
 }
 
-/** Detail-Textur für Deutschland: Bundesländer, die Startregion hervorgehoben. Rest transparent. */
+/** Detail-Textur für Deutschland: Bundesländer, freigeschaltete hervorgehoben. Rest transparent. */
 export function drawGermanyTexture(
   data: GeoData,
+  phase: RegionPhase,
   box: GeoBox = GERMANY_BOX,
   width = 2048,
 ): HTMLCanvasElement {
@@ -89,7 +95,9 @@ export function drawGermanyTexture(
   for (const state of data.states) {
     ctx.beginPath()
     path(state as GeoPermissibleObjects)
-    ctx.fillStyle = state.properties.id === START_STATE_ID ? MAP_COLORS.stateUnlocked : MAP_COLORS.stateLocked
+    ctx.fillStyle = isCityUnlocked({ state: state.properties.id }, phase)
+      ? MAP_COLORS.stateUnlocked
+      : MAP_COLORS.stateLocked
     ctx.fill()
   }
   return canvas

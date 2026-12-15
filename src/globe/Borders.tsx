@@ -3,6 +3,7 @@ import { Line } from '@react-three/drei'
 import { useFrame } from '@react-three/fiber'
 import type { Group } from 'three'
 import { START_STATE_ID } from '../game/data/regions'
+import { useGameStore } from '../store/gameStore'
 import { useUiStore } from '../store/uiStore'
 import type { GeoData } from './geoData'
 import { globeView, LOD } from './globeView'
@@ -32,10 +33,17 @@ export function Borders({ data }: { data: GeoData }) {
   const coast = useMemo(() => multiLineToSegments(data.coastlines, 1.0008), [data])
   const countries = useMemo(() => multiLineToSegments(data.countryBorders, 1.0008), [data])
   const states = useMemo(() => multiLineToSegments(data.stateBorders, 1.0012), [data])
+  // Umriss der aktuellen Region: Niedersachsen, dann Deutschland; ab Europa zeigt die Einfärbung die Region
+  const phase = useGameStore((s) => s.game.regions.phase)
   const startRegion = useMemo(() => {
-    const s = data.states.find((f) => f.properties.id === START_STATE_ID)
-    return s ? polygonOutlineSegments(s.geometry, 1.0016) : null
-  }, [data])
+    const f =
+      phase === 'niedersachsen'
+        ? data.states.find((s) => s.properties.id === START_STATE_ID)
+        : phase === 'deutschland'
+          ? data.countries.find((c) => c.properties.iso2 === 'DE')
+          : undefined
+    return f ? polygonOutlineSegments(f.geometry, 1.0016) : null
+  }, [data, phase])
 
   const selection = useUiStore((s) => s.selection)
   const selectedOutline = useMemo(() => {

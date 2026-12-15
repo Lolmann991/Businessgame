@@ -6,6 +6,8 @@ import { dayToDate } from '../../game/calendar'
 import { BALANCING } from '../../game/data/balancing'
 import { COMPANY_NAME_MAX_LENGTH, COMPANY_NAME_SUGGESTIONS } from '../../game/data/company'
 import { LOANS, SUBSIDIES } from '../../game/data/finance'
+import { REGION_SETTINGS, type RegionPhase } from '../../game/data/regions'
+import { globeView } from '../../globe/globeView'
 import { useGameStore } from '../../store/gameStore'
 import { useSaveStore } from '../../store/saveStore'
 import { useSettingsStore } from '../../store/settingsStore'
@@ -38,6 +40,8 @@ export function PaperDesk() {
       return <LoanContractSheet loanId={doc.id} />
     case 'grant':
       return <GrantSheet id={doc.id} />
+    case 'region':
+      return <RegionSheet phase={doc.phase} />
   }
 }
 
@@ -432,6 +436,54 @@ function GrantSheet({ id }: { id: number }) {
         >
           {t('report.file')}
         </button>
+      </div>
+    </Sheet>
+  )
+}
+
+/** Urkunde zur Freischaltung einer neuen Region. */
+function RegionSheet({ phase }: { phase: RegionPhase }) {
+  const { t } = useTranslation()
+  const company = useGameStore((s) => s.game.companyName)
+  const day = useGameStore((s) => s.game.regions.unlockedDay[phase] ?? s.game.day)
+  const showDocument = useUiStore((s) => s.showDocument)
+  const flyTo = () => {
+    globeView.flyTo = REGION_SETTINGS.views[phase]
+    showDocument(null)
+  }
+  return (
+    <Sheet rotate={-0.8} wide>
+      <div className="text-center">
+        <div className="text-[10px] tracking-[0.25em] uppercase opacity-60">{t('regionPaper.office')}</div>
+        <h2 className="mt-1 font-hand text-2xl leading-tight font-bold">{t('regionPaper.title')}</h2>
+        <div className="mt-1 text-sm opacity-75">{formatDate(dayToDate(day))}</div>
+      </div>
+      <p className="mt-3 text-sm leading-6">
+        {t('regionPaper.body', { company, phase: t(`phase.${phase}`) })}
+      </p>
+      <p className="mt-2 font-hand text-sm leading-6">{t(`regionPaper.detail.${phase}`)}</p>
+      <div className="mt-2 text-right">
+        <span className="stamp inline-block -rotate-12 text-xs text-emerald-800">
+          {t('regionPaper.stamp')}
+        </span>
+      </div>
+      <div className="mt-3 flex justify-end">
+        <div className="flex gap-2">
+          <button
+            type="button"
+            onClick={flyTo}
+            className="rounded border border-ink/50 bg-ink/5 px-3 py-1 text-sm font-semibold hover:bg-ink/10"
+          >
+            {t('info.flyTo')}
+          </button>
+          <button
+            type="button"
+            onClick={() => showDocument(null)}
+            className="rounded border border-ink/30 px-3 py-1 text-sm hover:bg-ink/5"
+          >
+            {t('report.file')}
+          </button>
+        </div>
       </div>
     </Sheet>
   )

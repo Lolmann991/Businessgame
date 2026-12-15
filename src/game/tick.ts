@@ -27,6 +27,7 @@ import {
 } from './mobile/demand'
 import { maintenanceCost, progressConstruction } from './network/economy'
 import { recomputeNetwork } from './network/topology'
+import { advanceRegions } from './regions'
 import { advanceResearch } from './research'
 import type { GameState, MonthlyReport, SegmentReport } from './state'
 import type { GameWorld } from './world'
@@ -50,6 +51,7 @@ export function advanceDay(state: GameState, world: GameWorld): GameState {
   next = { ...updateCustomers(next, world), day: next.day + 1 }
   // Förderanträge zum neuen Tag entscheiden (Bescheid am Tag `decisionDay`)
   next = advanceSubsidies(next, world)
+  next = advanceRegions(next, world)
   if (isFirstOfMonth(next.day)) next = closeMonth(next, world)
   return next
 }

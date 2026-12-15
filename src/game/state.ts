@@ -9,13 +9,14 @@ import type { GameMessage } from './messages'
 import { createMobileState, type MobileState } from './mobile/types'
 import { createNetworkState, type NetworkState } from './network/types'
 import { createResearchState, type ResearchState } from './research'
+import { createRegionState, type RegionState } from './regions'
 import { createRng, type RngState } from './rng'
 
 /**
  * Version des Spielstand-Formats. Bei jeder Änderung an GameState erhöhen und in
  * `src/save/migrations.ts` eine Migration von der Vorversion ergänzen.
  */
-export const SAVE_VERSION = 4
+export const SAVE_VERSION = 5
 
 /**
  * Der komplette Spielzustand. Muss JSON-serialisierbar bleiben (für Speichern/Export).
@@ -54,6 +55,8 @@ export interface GameState {
   research: ResearchState
   /** Kredite und Fördermittel (Buchungen selbst laufen über ledger) */
   finance: FinanceState
+  /** Spielphase (Niedersachsen → Deutschland → Europa → Welt) */
+  regions: RegionState
 }
 
 export interface MonthlyReport {
@@ -105,5 +108,6 @@ export function createInitialState(seed: number, companyName = DEFAULT_COMPANY_N
     image: IMAGE.start,
     research: createResearchState(),
     finance: createFinanceState(BALANCING.startYear),
+    regions: createRegionState(),
   }
 }

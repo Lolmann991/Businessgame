@@ -1,7 +1,9 @@
 import { Building2, Crosshair, Globe2, Lock, MapPin, Navigation, Unlock } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { START_STATE_ID, START_VIEW } from '../../game/data/regions'
+import { isCityUnlocked, phaseOfArea, START_VIEW, type RegionPhase } from '../../game/data/regions'
+import { countryOf } from '../../game/market'
+import { supplyOf } from '../../game/regions'
 import { householdsOf, summarizeState } from '../../game/geo'
 import { cityMobileCustomers } from '../../game/mobile/demand'
 import { globeView } from '../../globe/globeView'
@@ -40,9 +42,47 @@ function Status({ unlocked, text }: { unlocked: boolean; text: string }) {
   )
 }
 
+/** Status-Text: freigeschaltet oder ab welcher Phase. */
+function areaStatus(t: (key: string) => string, area: string, phase: RegionPhase) {
+  const unlocked = isCityUnlocked({ state: area }, phase)
+  const needed = phaseOfArea(area)
+  return {
+    unlocked,
+    text: unlocked
+      ? t('info.unlocked')
+      : t(
+          needed === 'deutschland'
+            ? 'info.lockedGermany'
+            : needed === 'europa'
+              ? 'info.lockedEurope'
+              : 'info.lockedWorld',
+        ),
+  }
+}
+
+/** Versorgung eines Bundeslands/Lands (Mobilfunk und Internet) als Zeilen. */
+function SupplyRows({ inArea }: { inArea: (c: { state: string }) => boolean }) {
+  const { t } = useTranslation()
+  const net = useGameStore((s) => s.game.network)
+  const cities = useGameStore((s) => s.world.cities)
+  const supply = supplyOf(net, cities, inArea)
+  if (supply.population === 0) return null
+  return (
+    <>
+      <InfoRow label={t('info.cityPopulation')} value={formatNumber(supply.population)} />
+      <InfoRow label={t('info.supplied')} value={formatPercent(supply.share)} />
+      <InfoRow
+        label={t('info.supplyParts')}
+        value={`${formatPercent(supply.mobile / supply.population)} / ${formatPercent(supply.internet / supply.population)}`}
+      />
+    </>
+  )
+}
+
 /** Tablet-Karte unten links: Infos zur angeklickten Stadt, zum Bundesland oder Land. */
 export function InfoPanel() {
   const { t } = useTranslation()
+  const phase = useGameStore((s) => s.game.regions.phase)
   const data = useGeoStore((s) => s.data)
   const error = useGeoStore((s) => s.error)
   const selection = useUiStore((s) => s.selection)
@@ -69,7 +109,14 @@ export function InfoPanel() {
       content = (
         <>
           <InfoTitle icon={<Building2 className="size-4" />} kind={t('info.city')} name={city.name} />
-          <InfoRow label={t('info.state')} value={state?.properties.name ?? '–'} />
+          <InfoRow
+            label={state ? t('info.state') : t('info.country')}
+            value={
+              state?.properties.name ??
+              data.countries.find((c) => c.properties.iso2 === countryOf(city))?.properties.name ??
+              '–'
+            }
+          />
           <InfoRow label={t('info.population')} value={formatNumber(city.population)} />
           <InfoRow label={t('info.households')} value={formatNumber(householdsOf(city))} />
           <InfoRow
@@ -96,12 +143,9 @@ export function InfoPanel() {
               />
             </>
           )}
-          <HomeSummary cityId={city.id} unlocked={city.state === START_STATE_ID} />
+          <HomeSummary cityId={city.id} unlocked={isCityUnlocked(city, phase)} />
           <SubsidyBox cityId={city.id} />
-          <Status
-            unlocked={city.state === START_STATE_ID}
-            text={city.state === START_STATE_ID ? t('info.unlocked') : t('info.lockedGermany')}
-          />
+          <Status {...areaStatus(t, city.state, phase)} />
           <button
             type="button"
             className="mt-2 flex items-center gap-1.5 text-xs text-signal hover:underline"
@@ -116,7 +160,7 @@ export function InfoPanel() {
     const state = data.states.find((s) => s.properties.id === selection.id)
     if (state) {
       const summary = summarizeState(data.cities, state.properties.id)
-      const unlocked = state.properties.id === START_STATE_ID
+      const stateId = state.properties.id
       content = (
         <>
           <InfoTitle
@@ -125,9 +169,9 @@ export function InfoPanel() {
             name={state.properties.name}
           />
           <InfoRow label={t('info.cities')} value={formatNumber(summary.cityCount)} />
-          <InfoRow label={t('info.cityPopulation')} value={formatNumber(summary.cityPopulation)} />
           <InfoRow label={t('info.largestCity')} value={summary.largestCity?.name ?? '–'} />
-          <Status unlocked={unlocked} text={unlocked ? t('info.unlocked') : t('info.lockedGermany')} />
+          <SupplyRows inArea={(c) => c.state === stateId} />
+          <Status {...areaStatus(t, stateId, phase)} />
         </>
       )
     }
@@ -135,12 +179,7 @@ export function InfoPanel() {
     const country = data.countries.find((c) => c.properties.id === selection.id)
     if (country) {
       const continentKey = CONTINENT_KEYS[country.properties.continent]
-      const phase =
-        country.properties.id === 'DEU'
-          ? t('info.lockedGermany')
-          : country.properties.continent === 'Europe'
-            ? t('info.lockedEurope')
-            : t('info.lockedWorld')
+      const iso2 = country.properties.iso2
       content = (
         <>
           <InfoTitle
@@ -150,7 +189,8 @@ export function InfoPanel() {
           />
           <InfoRow label={t('info.continent')} value={continentKey ? t(`continent.${continentKey}`) : '–'} />
           <InfoRow label={t('info.population')} value={formatNumber(country.properties.population)} />
-          <Status unlocked={false} text={phase} />
+          <SupplyRows inArea={(c) => countryOf(c) === iso2} />
+          <Status {...areaStatus(t, iso2, phase)} />
         </>
       )
     }

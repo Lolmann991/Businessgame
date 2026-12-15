@@ -1,6 +1,8 @@
 import { createFinanceState } from '../game/banking/types'
 import { dayToDate } from '../game/calendar'
+import { createRegionState } from '../game/regions'
 import { DEFAULT_COMPANY_NAME } from '../game/data/company'
+import { REGION_PHASES } from '../game/data/regions'
 import { techOf } from '../game/network/tech'
 import { createResearchState } from '../game/research'
 import { SAVE_VERSION, type GameState } from '../game/state'
@@ -39,6 +41,8 @@ export const MIGRATIONS: Record<number, (s: RawState) => RawState> = {
     finance: createFinanceState(dayToDate(s.day as number).year),
     reports: (s.reports as object[]).map((r) => ({ ...r, debt: 0 })),
   }),
+  // v4 (Meilenstein 10) → v5 (Meilenstein 11): Spielphasen/Regionen (bisher immer Niedersachsen)
+  4: (s) => ({ ...s, saveVersion: 5, regions: createRegionState() }),
 }
 
 /** Bringt einen Spielstand Schritt für Schritt auf SAVE_VERSION. Wirft bei fehlender Migration. */
@@ -84,6 +88,9 @@ export function isGameState(x: unknown): x is GameState {
     !isObj(r.progress)
   )
     return false
+  const reg = x.regions
+  if (!isObj(reg) || typeof reg.phase !== 'string' || !isObj(reg.unlockedDay)) return false
+  if (!(REGION_PHASES as readonly string[]).includes(reg.phase)) return false
   const f = x.finance
   if (!isObj(f) || !isNum(f.nextId) || !Array.isArray(f.loans) || !Array.isArray(f.grants)) return false
   if (!isObj(f.subsidyUsed) || !isNum(f.subsidyYear)) return false
