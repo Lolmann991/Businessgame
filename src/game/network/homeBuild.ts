@@ -78,6 +78,7 @@ export function buildHome(
     return {
       ok: true,
       id: area.id,
+      cost: q.quote.cost,
       state: {
         ...paid,
         network: { ...net, homes: net.homes.map((h) => (h.id === area.id ? { ...h, upgrade } : h)) },
@@ -100,6 +101,7 @@ export function buildHome(
   return {
     ok: true,
     id,
+    cost: q.quote.cost,
     state: { ...paid, network: { ...net, nextId: id + 1, homes: [...net.homes, area] } },
   }
 }

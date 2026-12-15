@@ -1,9 +1,11 @@
 import { useState, type CSSProperties, type ReactNode } from 'react'
 import { Dices } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { loanOffer } from '../../game/banking/loans'
 import { dayToDate } from '../../game/calendar'
 import { BALANCING } from '../../game/data/balancing'
 import { COMPANY_NAME_MAX_LENGTH, COMPANY_NAME_SUGGESTIONS } from '../../game/data/company'
+import { LOANS, SUBSIDIES } from '../../game/data/finance'
 import { useGameStore } from '../../store/gameStore'
 import { useSaveStore } from '../../store/saveStore'
 import { useSettingsStore } from '../../store/settingsStore'
@@ -14,6 +16,7 @@ import {
   formatMonth,
   formatNumber,
   formatPercent,
+  formatRate,
   formatRealTime,
 } from '../common/format'
 import { LedgerTable } from '../tablet/apps/FinanceApp'
@@ -29,6 +32,12 @@ export function PaperDesk() {
       return <MonthlyReportSheet index={doc.index} />
     case 'gameOver':
       return <GameOverSheet />
+    case 'loanOffer':
+      return <LoanContractSheet offer={{ amount: doc.amount, termMonths: doc.termMonths }} />
+    case 'loan':
+      return <LoanContractSheet loanId={doc.id} />
+    case 'grant':
+      return <GrantSheet id={doc.id} />
   }
 }
 
@@ -263,6 +272,165 @@ function GameOverSheet() {
           className="rounded border border-ink/30 px-3 py-1 text-sm hover:bg-ink/5"
         >
           {t('gameOver.newGame')}
+        </button>
+      </div>
+    </Sheet>
+  )
+}
+
+function PaperRow({ label, value }: { label: string; value: ReactNode }) {
+  return (
+    <div className="flex justify-between gap-3 border-b border-ink/15 py-0.5 text-sm">
+      <span className="opacity-75">{label}</span>
+      <span className="text-right tabular-nums">{value}</span>
+    </div>
+  )
+}
+
+/** Kreditvertrag: als Angebot zum Unterschreiben oder als unterschriebener Vertrag eines laufenden Kredits. */
+function LoanContractSheet({
+  offer,
+  loanId,
+}: {
+  offer?: { amount: number; termMonths: number }
+  loanId?: number
+}) {
+  const { t } = useTranslation()
+  const game = useGameStore((s) => s.game)
+  const takeLoan = useGameStore((s) => s.takeLoan)
+  const showDocument = useUiStore((s) => s.showDocument)
+  const showToast = useUiStore((s) => s.showToast)
+  const loan = loanId !== undefined ? game.finance.loans.find((l) => l.id === loanId) : undefined
+  const quote = offer ? loanOffer(game, offer.amount, offer.termMonths) : null
+  const terms = loan
+    ? { amount: loan.amount, termMonths: loan.termMonths, rate: loan.rate, payment: loan.payment }
+    : quote?.ok
+      ? quote.offer
+      : null
+  const signed = loan !== undefined
+
+  return (
+    <Sheet rotate={-1.4} wide>
+      <div className="text-[10px] tracking-[0.25em] uppercase opacity-60">{t('loanPaper.bank')}</div>
+      <h2 className="text-lg leading-tight font-bold">{t('loanPaper.title')}</h2>
+      <p className="mt-1 text-xs opacity-75">{t('loanPaper.between', { company: game.companyName })}</p>
+      {terms ? (
+        <div className="mt-2">
+          <PaperRow label={t('loanPaper.amount')} value={formatMoney(terms.amount)} />
+          <PaperRow label={t('loanPaper.term')} value={t('loanPaper.months', { count: terms.termMonths })} />
+          <PaperRow label={t('loanPaper.rate')} value={formatRate(terms.rate)} />
+          <PaperRow label={t('loanPaper.payment')} value={formatMoney(terms.payment)} />
+          {loan ? (
+            <>
+              <PaperRow label={t('loanPaper.balance')} value={formatMoney(loan.balance)} />
+              <PaperRow label={t('loanPaper.monthsLeft')} value={loan.monthsLeft} />
+              <PaperRow label={t('loanPaper.signedOn')} value={formatDate(dayToDate(loan.takenDay))} />
+            </>
+          ) : (
+            quote?.ok && (
+              <PaperRow label={t('loanPaper.totalInterest')} value={formatMoney(quote.offer.totalInterest)} />
+            )
+          )}
+          <p className="mt-2 text-xs leading-5 opacity-80">
+            {t('loanPaper.clauses', { fee: formatPercent(LOANS.earlyRepaymentFee) })}
+          </p>
+        </div>
+      ) : (
+        <p className="mt-2 text-sm text-stamp">
+          {quote && !quote.ok
+            ? t(`loans.error.${quote.error}`, { max: LOANS.maxLoans })
+            : t('loanPaper.gone')}
+        </p>
+      )}
+
+      <div className="mt-3 flex items-end justify-between gap-2">
+        <div className="min-w-0">
+          <div className="h-7 border-b border-ink/50 font-hand text-xl leading-7">
+            {signed ? game.companyName : ''}
+          </div>
+          <div className="text-[10px] opacity-60">{t('loanPaper.signature')}</div>
+        </div>
+        {signed && <span className="stamp -rotate-12 text-xs text-emerald-800">{t('loanPaper.stamp')}</span>}
+      </div>
+      <div className="mt-3 flex items-center justify-end gap-3">
+        {offer && quote?.ok && (
+          <button
+            type="button"
+            onClick={() => {
+              const r = takeLoan(offer.amount, offer.termMonths)
+              if (!r.ok) return showToast('error', t(`loans.error.${r.error}`, { max: LOANS.maxLoans }))
+              showToast('success', t('loans.taken', { money: formatMoney(offer.amount) }))
+              if (r.id !== undefined) showDocument({ kind: 'loan', id: r.id })
+            }}
+            className="rounded border border-ink/50 bg-ink/5 px-3 py-1 text-sm font-semibold hover:bg-ink/10"
+          >
+            {t('loanPaper.sign')}
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={() => showDocument(null)}
+          className="rounded border border-ink/30 px-3 py-1 text-sm hover:bg-ink/5"
+        >
+          {signed ? t('report.file') : t('loanPaper.decline')}
+        </button>
+      </div>
+    </Sheet>
+  )
+}
+
+/** Förderbescheid: bewilligt (mit Bedingungen) oder abgelehnt. */
+function GrantSheet({ id }: { id: number }) {
+  const { t } = useTranslation()
+  const grant = useGameStore((s) => s.game.finance.grants.find((g) => g.id === id))
+  const company = useGameStore((s) => s.game.companyName)
+  const city = useGameStore((s) => s.world.cities.find((c) => c.id === grant?.cityId))
+  const showDocument = useUiStore((s) => s.showDocument)
+  if (!grant) return null
+  const spec = SUBSIDIES.programs[grant.program]
+  const rejected = grant.status === 'rejected'
+
+  return (
+    <Sheet rotate={0.8} wide>
+      <div className="flex items-start justify-between gap-2">
+        <div>
+          <div className="text-[10px] tracking-[0.25em] uppercase opacity-60">{t('grantPaper.office')}</div>
+          <h2 className="text-lg leading-tight font-bold">{t('grantPaper.title')}</h2>
+          <div className="text-sm opacity-75">{formatDate(dayToDate(grant.decisionDay))}</div>
+        </div>
+        <span className={`stamp mt-1 -rotate-12 text-xs ${rejected ? 'text-stamp' : 'text-emerald-800'}`}>
+          {rejected ? t('grantPaper.stampRejected') : t('grantPaper.stampApproved')}
+        </span>
+      </div>
+      <div className="mt-2">
+        <PaperRow label={t('grantPaper.applicant')} value={company} />
+        <PaperRow label={t('grantPaper.program')} value={t(`subsidy.program.${grant.program}`)} />
+        <PaperRow label={t('grantPaper.city')} value={city?.name ?? '?'} />
+        {!rejected && (
+          <>
+            <PaperRow label={t('grantPaper.share')} value={formatPercent(spec.share)} />
+            <PaperRow label={t('grantPaper.max')} value={formatMoney(spec.maxPerCity)} />
+            {grant.expiresDay !== null && (
+              <PaperRow label={t('grantPaper.validUntil')} value={formatDate(dayToDate(grant.expiresDay))} />
+            )}
+            {grant.status === 'used' && (
+              <PaperRow label={t('grantPaper.paid')} value={formatMoney(grant.paid)} />
+            )}
+          </>
+        )}
+      </div>
+      <p className="mt-2 font-hand text-sm leading-6">
+        {rejected
+          ? t(`subsidy.rejection.${grant.rejection ?? 'notEligible'}`)
+          : t(`grantPaper.condition.${grant.program}`, { city: city?.name ?? '?' })}
+      </p>
+      <div className="mt-3 flex justify-end">
+        <button
+          type="button"
+          onClick={() => showDocument(null)}
+          className="rounded border border-ink/30 px-3 py-1 text-sm hover:bg-ink/5"
+        >
+          {t('report.file')}
         </button>
       </div>
     </Sheet>

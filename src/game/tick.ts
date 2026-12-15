@@ -1,3 +1,5 @@
+import { loanMonth } from './banking/loans'
+import { advanceSubsidies, refreshSubsidyYear } from './banking/subsidies'
 import { dayToDate, isFirstOfMonth } from './calendar'
 import { BALANCING } from './data/balancing'
 import { IMAGE, SATISFACTION } from './data/customers'
@@ -46,6 +48,8 @@ export function advanceDay(state: GameState, world: GameWorld): GameState {
 
   next = advanceResearch(next, world)
   next = { ...updateCustomers(next, world), day: next.day + 1 }
+  // Förderanträge zum neuen Tag entscheiden (Bescheid am Tag `decisionDay`)
+  next = advanceSubsidies(next, world)
   if (isFirstOfMonth(next.day)) next = closeMonth(next, world)
   return next
 }
@@ -130,6 +134,7 @@ export interface MonthlyItem {
  */
 export function monthlyItems(state: GameState): MonthlyItem[] {
   const daysInMonth = dayToDate(state.day - 1).day
+  const loans = loanMonth(state)
   return [
     { category: 'mobileTariffs', amount: mobileRevenue(state.mobile, daysInMonth) },
     { category: 'homeTariffs', amount: homeRevenue(state.home, daysInMonth) },
@@ -137,6 +142,8 @@ export function monthlyItems(state: GameState): MonthlyItem[] {
     { category: 'lineRental', amount: -homeLineCost(state.home, daysInMonth) },
     { category: 'research', amount: -Math.round(state.research.spent) },
     { category: 'administration', amount: -BALANCING.monthlyAdministrationCost },
+    { category: 'interest', amount: -loans.interest },
+    { category: 'loans', amount: -loans.principal },
   ]
 }
 
@@ -147,6 +154,9 @@ export function monthlyItems(state: GameState): MonthlyItem[] {
 export function closeMonth(state: GameState, world: GameWorld): GameState {
   let next = state
   for (const item of monthlyItems(state)) next = book(next, item.category, item.amount)
+  const loans = loanMonth(state)
+  next = { ...next, finance: { ...next.finance, loans: loans.loans } }
+  for (const loan of loans.paidOff) next = addMessage(next, 'success', 'loanPaidOff', { amount: loan.amount })
 
   const prev = dayToDate(state.day - 1)
   const totals = ledgerTotals(next.ledger)
@@ -158,11 +168,14 @@ export function closeMonth(state: GameState, world: GameWorld): GameState {
     year: prev.year,
     month: prev.month,
     ledger: next.ledger,
-    ...totals,
+    income: totals.income,
+    expenses: totals.expenses,
+    net: totals.net,
     balance: next.money,
     monthsInRed,
     customers: mobileReport,
     homeCustomers: homeReport,
+    debt: next.finance.loans.reduce((sum, l) => sum + l.balance, 0),
   }
   // Mundpropaganda: das Image nähert sich der Zufriedenheit der Kunden an
   const image = satisfaction
@@ -178,6 +191,7 @@ export function closeMonth(state: GameState, world: GameWorld): GameState {
     home: { ...next.home, revenueDays: {}, setupFees: {}, lineCostDays: 0, month: emptyMonthStats() },
     research: { ...next.research, spent: 0 },
   }
+  next = refreshSubsidyYear(next)
   next = addMessage(next, totals.net >= 0 ? 'success' : 'info', 'monthClosed', {
     year: prev.year,
     month: prev.month,

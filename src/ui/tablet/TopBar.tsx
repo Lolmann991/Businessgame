@@ -22,7 +22,7 @@ export function TopBar() {
   const { t } = useTranslation()
   const day = useGameStore((s) => s.game.day)
   const money = useGameStore((s) => s.game.money)
-  const monthNet = useGameStore((s) => ledgerTotals(s.game.ledger).net)
+  const monthNet = useGameStore((s) => ledgerTotals(s.game.ledger).operating)
   const monthsInRed = useGameStore((s) => s.game.monthsInRed)
   const running = useGameStore((s) => s.game.status === 'running')
   const speed = useGameStore((s) => s.speed)

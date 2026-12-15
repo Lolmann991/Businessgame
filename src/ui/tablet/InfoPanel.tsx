@@ -10,6 +10,7 @@ import { useUiStore } from '../../store/uiStore'
 import { useGameStore } from '../../store/gameStore'
 import { formatNumber, formatPercent } from '../common/format'
 import { EntityInfo } from './EntityInfo'
+import { SubsidyBox } from './SubsidyBox'
 import { HomeBuildForm } from './HomePanel'
 import { InfoRow, InfoTitle } from './InfoRow'
 import { homeAreaOfCity } from '../../game/network/homeBuild'
@@ -96,6 +97,7 @@ export function InfoPanel() {
             </>
           )}
           <HomeSummary cityId={city.id} unlocked={city.state === START_STATE_ID} />
+          <SubsidyBox cityId={city.id} />
           <Status
             unlocked={city.state === START_STATE_ID}
             text={city.state === START_STATE_ID ? t('info.unlocked') : t('info.lockedGermany')}
@@ -155,8 +157,8 @@ export function InfoPanel() {
   }
 
   return (
-    <div className="tablet pointer-events-auto w-72">
-      <div className="tablet-screen px-4 py-3">
+    <div className="tablet pointer-events-auto flex max-h-[calc(100dvh-10rem)] w-72 flex-col">
+      <div className="tablet-screen min-h-0 overflow-y-auto px-4 py-3">
         <div className="mb-2 flex items-center justify-between text-[10px] tracking-widest text-slate-500 uppercase">
           <span>{t('info.title')}</span>
           <button

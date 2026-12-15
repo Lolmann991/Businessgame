@@ -83,6 +83,17 @@ export function formatPercent(fraction: number): string {
   return percent.format(fraction)
 }
 
+const rateFmt = new Intl.NumberFormat(LOCALE, {
+  style: 'percent',
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+})
+
+/** Zinssatz mit einer Nachkommastelle, z. B. „4,7 %“ */
+export function formatRate(fraction: number): string {
+  return rateFmt.format(fraction)
+}
+
 const realTimeFmt = new Intl.DateTimeFormat(LOCALE, { dateStyle: 'medium', timeStyle: 'short' })
 
 /** Echtzeit (ms seit 1970) in Ortszeit, z. B. „15.12.2026, 14:05“ */

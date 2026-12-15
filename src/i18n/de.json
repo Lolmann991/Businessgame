@@ -82,7 +82,8 @@
     "showReports": "Monatsbericht anzeigen",
     "customers": "Mobilfunkkunden",
     "satisfaction": "Zufriedenheit",
-    "homeCustomers": "Internetkunden"
+    "homeCustomers": "Internetkunden",
+    "operating": "Betriebsergebnis"
   },
   "category": {
     "mobileTariffs": "Mobilfunktarife",
@@ -93,8 +94,9 @@
     "administration": "Verwaltung & Personal",
     "marketing": "Marketing",
     "research": "Forschung",
-    "interest": "Zinsen",
-    "lineRental": "Leitungsmiete"
+    "interest": "Zinsen & Gebühren",
+    "lineRental": "Leitungsmiete",
+    "loans": "Kredite (Auszahlung/Tilgung)"
   },
   "apps": {
     "network": "Netzausbau",
@@ -120,7 +122,13 @@
     "legendIncome": "Einnahmen",
     "legendExpenses": "Ausgaben",
     "legendBalance": "Kontostand",
-    "redWarning": "Konto im Minus seit {{months}} von {{max}} Monaten"
+    "redWarning": "Konto im Minus seit {{months}} von {{max}} Monaten",
+    "debt": "Restschuld aus Krediten: {{money}}",
+    "tab": {
+      "overview": "Übersicht",
+      "loans": "Kredite",
+      "subsidies": "Förderung"
+    }
   },
   "messagesApp": {
     "empty": "Noch keine Nachrichten.",
@@ -139,7 +147,13 @@
     "dataCenterUpgradeDone": "Rechenzentrum auf Stufe {{level}} ausgebaut.",
     "dataCenterFull": "Rechenzentren voll ausgelastet ({{percent}} %). Das Netz wird langsamer – Rechenzentrum ausbauen oder ein weiteres bauen.",
     "researchDone": "Forschung abgeschlossen: {{researchName}}.",
-    "mastUpgradeDone": "Mast auf {{generation}} aufgerüstet."
+    "mastUpgradeDone": "Mast auf {{generation}} aufgerüstet.",
+    "loanTaken": "Kredit über {{amountText}} aufgenommen ({{months}} Monate Laufzeit).",
+    "loanPaidOff": "Kredit über {{amountText}} vollständig zurückgezahlt.",
+    "grantApproved": "{{programName}} für {{city}} bewilligt. Jetzt dort bauen, um die Förderung zu erhalten.",
+    "grantRejected": "{{programName}} für {{city}} abgelehnt: {{rejectionText}}",
+    "grantExpired": "Förderbescheid für {{city}} ({{programName}}) ist verfallen.",
+    "subsidyPaid": "{{programName}}: {{amountText}} für {{city}} ausgezahlt."
   },
   "gameOver": {
     "title": "Insolvenzbescheid",
@@ -634,5 +648,129 @@
     "upgradeEffect": "Danach: {{radius}} km Reichweite, {{capacity}} Kunden Kapazität.",
     "upgrade": "Aufrüsten",
     "upgradeStarted": "Aufrüstung auf {{generation}} gestartet."
+  },
+  "loans": {
+    "creditLine": "Kreditrahmen",
+    "companyValue": "Firmenwert (Netz)",
+    "averageIncome": "Ø Tarifeinnahmen pro Monat",
+    "limit": "Kreditrahmen",
+    "debt": "Davon genutzt",
+    "available": "Noch verfügbar: {{money}}",
+    "limitHelp": "Der Rahmen wächst mit dem Netz und den Einnahmen.",
+    "active": "Laufende Kredite",
+    "none": "Keine laufenden Kredite.",
+    "contract": "Vertrag",
+    "rowInfo": "Restschuld {{balance}} · Rate {{payment}}/Monat · noch {{months}} Monate",
+    "repay": "Sondertilgung:",
+    "repayFee": "Gebühr {{fee}}",
+    "repayRest": "Rest ({{money}})",
+    "repaid": "{{money}} getilgt. Die Monatsrate sinkt.",
+    "repaidAll": "Kredit vollständig zurückgezahlt ({{money}}).",
+    "new": "Neuer Kredit",
+    "amount": "Betrag",
+    "max": "Max. {{money}}",
+    "term": "Laufzeit · Grundzins",
+    "years_one": "{{count}} Jahr",
+    "years_other": "{{count}} Jahre",
+    "rate": "Zinssatz p. a.",
+    "payment": "Monatsrate",
+    "totalInterest": "Zinsen gesamt",
+    "rateHelp": "Je mehr vom Rahmen genutzt wird, desto höher der Zins.",
+    "viewContract": "Vertrag ansehen",
+    "chooseAmount": "Wähle einen Betrag.",
+    "taken": "{{money}} wurden auf dein Konto überwiesen.",
+    "error": {
+      "amount": "Ungültiger Betrag.",
+      "term": "Ungültige Laufzeit.",
+      "limit": "Der Kreditrahmen ist ausgeschöpft.",
+      "tooMany": "Höchstens {{max}} Kredite gleichzeitig. Zahle erst einen zurück.",
+      "notFound": "Kredit nicht gefunden.",
+      "noMoney": "Nicht genug Geld für die Sondertilgung."
+    }
+  },
+  "loanPaper": {
+    "bank": "Ihre Hausbank",
+    "title": "Kreditvertrag",
+    "between": "Darlehensnehmer: {{company}}",
+    "amount": "Darlehensbetrag",
+    "term": "Laufzeit",
+    "months_one": "{{count}} Monat",
+    "months_other": "{{count}} Monate",
+    "rate": "Sollzins p. a. (fest)",
+    "payment": "Monatsrate",
+    "totalInterest": "Zinsen über die Laufzeit",
+    "balance": "Restschuld",
+    "monthsLeft": "Offene Raten",
+    "signedOn": "Ausgezahlt am",
+    "clauses": "Auszahlung sofort. Die Rate wird jeweils zum Monatsende fällig, im ersten Monat nur Zinsen ab Auszahlung. Sondertilgung jederzeit gegen {{fee}} Gebühr.",
+    "gone": "Dieser Kredit ist zurückgezahlt.",
+    "signature": "Unterschrift Darlehensnehmer",
+    "sign": "Unterschreiben",
+    "decline": "Ablehnen",
+    "stamp": "Unterzeichnet"
+  },
+  "subsidy": {
+    "title": "Förderung",
+    "intro": "Für ländliche Städte bis {{population}} Einwohner, die noch schlecht versorgt sind, übernehmen Förderprogramme einen Teil der Baukosten. Beantragen kannst du sie in der Kartenauskunft einer Stadt; der Bescheid kommt nach {{days}} Tagen.",
+    "programs": "Förderprogramme {{year}}",
+    "program": {
+      "broadband": "Breitbandförderung",
+      "mobile": "Mobilfunkförderung"
+    },
+    "programDesc": {
+      "broadband": "Neues Ortsnetz oder Umstieg von DSL auf eine schnellere Technik.",
+      "mobile": "Funkmast für eine Stadt mit weniger als 50 % Mobilfunkabdeckung."
+    },
+    "terms": "{{share}} der Baukosten, bis {{max}}",
+    "budgetLeft": "Fördertopf: {{left}} von {{total}} frei",
+    "grants": "Anträge und Bescheide",
+    "noGrants": "Noch keine Anträge gestellt.",
+    "notice": "Bescheid ansehen",
+    "apply": "Beantragen",
+    "applied": "Antrag gestellt. Der Bescheid kommt in {{days}} Tagen – erst danach bauen!",
+    "howToUse": "Bewilligt: Baue jetzt in der Stadt, dann wird die Förderung ausgezahlt.",
+    "expected": "Förderung: +{{money}}",
+    "status": {
+      "pending": "In Prüfung",
+      "approved": "Bewilligt",
+      "used": "Ausgezahlt",
+      "rejected": "Abgelehnt",
+      "expired": "Verfallen"
+    },
+    "detail": {
+      "pending": "Entscheidung am {{date}}",
+      "approved": "Gültig bis {{date}}",
+      "used": "Ausgezahlt: {{money}}",
+      "expired": "Nicht rechtzeitig gebaut"
+    },
+    "rejection": {
+      "budget": "Der Fördertopf für dieses Jahr ist leer.",
+      "notEligible": "Die Stadt ist nicht mehr förderfähig (vor dem Bescheid gebaut oder schon versorgt)."
+    },
+    "problem": {
+      "locked": "Region noch nicht freigeschaltet",
+      "tooLarge": "Nur für Städte bis 50.000 Einwohner",
+      "served": "Schon ausreichend versorgt",
+      "notFound": "Stadt nicht gefunden",
+      "alreadyOpen": "Es läuft schon ein Antrag",
+      "tooMany": "Höchstens {{max}} offene Anträge je Programm"
+    }
+  },
+  "grantPaper": {
+    "office": "Förderstelle Breitband & Mobilfunk",
+    "title": "Förderbescheid",
+    "stampApproved": "Bewilligt",
+    "stampRejected": "Abgelehnt",
+    "applicant": "Antragsteller",
+    "program": "Programm",
+    "city": "Stadt",
+    "share": "Förderquote",
+    "max": "Höchstbetrag",
+    "validUntil": "Baubeginn bis",
+    "paid": "Ausgezahlt",
+    "condition": {
+      "broadband": "Die Förderung wird ausgezahlt, sobald das Ortsnetz in {{city}} gebaut oder von DSL aufgerüstet wird.",
+      "mobile": "Die Förderung wird ausgezahlt, sobald ein Funkmast gebaut wird, dessen Funkkreis {{city}} erreicht."
+    }
   }
 }

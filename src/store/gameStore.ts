@@ -1,4 +1,7 @@
 import { create } from 'zustand'
+import { repayLoan, takeLoan, type LoanError } from '../game/banking/loans'
+import { applyForGrant, claimHomeSubsidy, claimMastSubsidy, type GrantError } from '../game/banking/subsidies'
+import type { SubsidyProgram } from '../game/data/finance'
 import type { Speed } from '../game/data/balancing'
 import type { MastGeneration } from '../game/data/network'
 import {
@@ -49,6 +52,8 @@ import { useUiStore } from './uiStore'
 export type PlaceKind = 'mast' | 'node' | 'dataCenter'
 export type ActionResult = { ok: true; id?: number } | { ok: false; reason: BuildError }
 export type ResearchActionResult = { ok: true } | { ok: false; error: ResearchError }
+export type LoanActionResult = { ok: true; id?: number } | { ok: false; error: LoanError }
+export type GrantActionResult = { ok: true; id: number } | { ok: false; error: GrantError }
 export type TariffActionResult =
   { ok: true; id: number } | { ok: false; errors: (TariffError | HomeTariffError)[] }
 
@@ -83,6 +88,10 @@ interface GameStore {
   unqueueResearch: (id: string) => void
   prioritizeResearch: (id: string) => ResearchActionResult
   setResearchBudget: (budget: number) => ResearchActionResult
+  /** Kredit aufnehmen (nach Unterschrift auf dem Kreditvertrag) */
+  takeLoan: (amount: number, termMonths: number) => LoanActionResult
+  repayLoan: (id: number, amount: number) => LoanActionResult
+  applyForGrant: (program: SubsidyProgram, cityId: number) => GrantActionResult
   createHomeTariff: (spec: HomeTariffSpec) => TariffActionResult
   updateHomeTariff: (id: number, spec: HomeTariffSpec) => TariffActionResult
   setHomeTariffStatus: (id: number, status: HomeTariff['status']) => TariffActionResult
@@ -132,7 +141,8 @@ export const useGameStore = create<GameStore>()((set, get) => ({
           ? buildNode(game, at)
           : buildDataCenter(game, at)
     if (!r.ok) return r
-    set({ game: r.state })
+    // Mobilfunkförderung: bewilligter Bescheid für eine Stadt im Funkkreis
+    set({ game: kind === 'mast' ? claimMastSubsidy(r.state, get().world, r.id) : r.state })
     return { ok: true, id: r.id }
   },
   connect: (a, b) => {
@@ -150,7 +160,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
   buildHome: (cityId, technology, degree) => {
     const r = buildHome(get().game, get().world, cityId, technology, degree)
     if (!r.ok) return r
-    set({ game: r.state })
+    set({ game: claimHomeSubsidy(r.state, get().world, cityId, r.cost ?? 0) })
     return { ok: true, id: r.id }
   },
   upgradeDataCenter: (id) => {
@@ -169,6 +179,24 @@ export const useGameStore = create<GameStore>()((set, get) => ({
   unqueueResearch: (id) => set((s) => ({ game: unqueueResearch(s.game, id) })),
   prioritizeResearch: (id) => applyResearch(prioritizeResearch(get().game, id)),
   setResearchBudget: (budget) => applyResearch(setResearchBudget(get().game, budget)),
+  takeLoan: (amount, termMonths) => {
+    const r = takeLoan(get().game, amount, termMonths)
+    if (!r.ok) return r
+    set({ game: r.state })
+    return { ok: true, id: r.id }
+  },
+  repayLoan: (id, amount) => {
+    const r = repayLoan(get().game, id, amount)
+    if (!r.ok) return r
+    set({ game: r.state })
+    return { ok: true }
+  },
+  applyForGrant: (program, cityId) => {
+    const r = applyForGrant(get().game, get().world, program, cityId)
+    if (!r.ok) return r
+    set({ game: r.state })
+    return { ok: true, id: r.id }
+  },
   createHomeTariff: (spec) => applyTariff(createHomeTariff(get().game, spec)),
   updateHomeTariff: (id, spec) => applyTariff(updateHomeTariff(get().game, id, spec)),
   setHomeTariffStatus: (id, status) => applyTariff(setHomeTariffStatus(get().game, id, status)),
@@ -201,8 +229,15 @@ function reactToChanges(before: GameState, after: GameState) {
     useUiStore.getState().showDocument({ kind: 'gameOver' })
     return
   }
+  const settings = useSettingsStore.getState()
+  // Neuer Förderbescheid (bewilligt oder abgelehnt) kommt als Papier auf den Tisch
+  const decided = after.finance.grants.find(
+    (g) =>
+      (g.status === 'approved' || g.status === 'rejected') &&
+      before.finance.grants.find((b) => b.id === g.id)?.status === 'pending',
+  )
+  if (decided && settings.showReports) useUiStore.getState().showDocument({ kind: 'grant', id: decided.id })
   if (after.reports.length > before.reports.length) {
-    const settings = useSettingsStore.getState()
     if (settings.showReports) {
       useUiStore.getState().showDocument({ kind: 'report', index: after.reports.length - 1 })
     }

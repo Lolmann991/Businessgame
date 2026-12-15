@@ -260,6 +260,35 @@ bussinessgame/
 - Spielstand-Version 3; die Migration von v2 setzt `research.done` passend zu schon gebauten
   Rechenzentrum-Stufen 4 und 5.
 
+### 4.7 Kredite und Förderung (Stand Meilenstein 10)
+
+- Logik in `src/game/banking/` (`loans.ts`, `subsidies.ts`, `types.ts`), Werte in `src/game/data/finance.ts`, der
+  Spielstand in `GameState.finance` = `{nextId, loans, grants, subsidyYear, subsidyUsed}`.
+- **Buchhaltung:** neue Kategorie `loans` (Auszahlung +, Tilgung −). Sie zählt als Finanzierung, nicht als Einnahme
+  oder Ausgabe: `ledgerTotals()` liefert `income`/`expenses`/`operating` ohne `loans` und `net` als
+  Kontoveränderung. Der Monatsbericht zeigt das Betriebsergebnis getrennt, die TopBar das Betriebsergebnis.
+  Zinsen und Sondertilgungsgebühren laufen über `interest`, Förderung über `subsidies`.
+- **Kreditrahmen** = 500 000 € + 50 % Firmenwert (`networkValue()`: Baukosten aller Anlagen) + 12 × Ø
+  Tarifeinnahmen der letzten 3 Monate − Restschuld. Höchstens 5 Kredite.
+- **Zins** = Grundzins je Laufzeit (1/3/5/10 Jahre: 4/5/6/7 %) + bis 3 % je nach Auslastung des Rahmens nach dem
+  Kredit + 2 %, wenn das Konto im Minus war. Fest über die Laufzeit.
+- **Raten:** Annuität (`annuity()`), am Monatsende in `monthlyItems()` (Zinsen und Tilgung aus `loanMonth()`),
+  `closeMonth()` übernimmt die neuen Restschulden. Im ersten Monat Zinsen nur ab Auszahlungstag. Sondertilgung
+  jederzeit gegen 1 % Gebühr; die Laufzeit bleibt, die Rate sinkt. `MonthlyReport.debt` hält die Restschuld fest.
+- **Förderung:** Breitband (neues Ortsnetz oder Umstieg von DSL) und Mobilfunk (Stadt unter 50 % Abdeckung), nur
+  für Städte bis 50 000 Einwohner in freigeschalteten Regionen (`isCityUnlocked()`).
+  - Antrag in der Kartenauskunft → nach 14 Tagen Bescheid (`advanceSubsidies()` täglich nach dem Datumswechsel).
+    Abgelehnt wird, wenn die Stadt nicht mehr förderfähig ist (z. B. vor dem Bescheid gebaut) oder der Jahrestopf leer
+    ist. Höchstens 3 offene Anträge je Programm.
+  - Bewilligt gilt 180 Tage. Gebaut wird normal; danach ruft der Store `claimMastSubsidy()` bzw.
+    `claimHomeSubsidy()` auf (Anteil 50 %, Höchstbetrag je Stadt, Rest des Jahrestopfs). `buildHome()` gibt dafür
+    `cost` zurück.
+  - Jahrestöpfe werden im Monatsabschluss zum Jahreswechsel aufgefüllt (`refreshSubsidyYear()`).
+- **Anzeige:** Finanz-App mit Reitern Übersicht / Kredite / Förderung. Kreditvertrag (`loanOffer` zum
+  Unterschreiben, `loan` danach) und Förderbescheid (`grant`, erscheint automatisch) liegen als Papier auf dem Tisch.
+- Spielstand-Version 4; die Migration von v3 legt einen leeren `finance`-Stand an und ergänzt `debt: 0` in alten
+  Berichten.
+
 ## 5. Speichern & Laden
 
 - **Automatisches Speichern** im Browser. Spielstände kommen in **IndexedDB** (über `idb-keyval`),

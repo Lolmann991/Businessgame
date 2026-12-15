@@ -1,3 +1,4 @@
+import { createFinanceState, type FinanceState } from './banking/types'
 import { BALANCING } from './data/balancing'
 import { cleanCompanyName, DEFAULT_COMPANY_NAME } from './data/company'
 import { IMAGE } from './data/customers'
@@ -14,7 +15,7 @@ import { createRng, type RngState } from './rng'
  * Version des Spielstand-Formats. Bei jeder Änderung an GameState erhöhen und in
  * `src/save/migrations.ts` eine Migration von der Vorversion ergänzen.
  */
-export const SAVE_VERSION = 3
+export const SAVE_VERSION = 4
 
 /**
  * Der komplette Spielzustand. Muss JSON-serialisierbar bleiben (für Speichern/Export).
@@ -51,6 +52,8 @@ export interface GameState {
   image: number
   /** Forschungsabteilung (Technik-Wirkung steht abgeleitet in network.tech) */
   research: ResearchState
+  /** Kredite und Fördermittel (Buchungen selbst laufen über ledger) */
+  finance: FinanceState
 }
 
 export interface MonthlyReport {
@@ -69,6 +72,8 @@ export interface MonthlyReport {
   customers: SegmentReport
   /** Kundenbewegung im Monat: Heiminternet */
   homeCustomers: SegmentReport
+  /** Restschuld aller Kredite am Monatsende */
+  debt: number
 }
 
 export interface SegmentReport {
@@ -99,5 +104,6 @@ export function createInitialState(seed: number, companyName = DEFAULT_COMPANY_N
     market: createMarketState(),
     image: IMAGE.start,
     research: createResearchState(),
+    finance: createFinanceState(BALANCING.startYear),
   }
 }

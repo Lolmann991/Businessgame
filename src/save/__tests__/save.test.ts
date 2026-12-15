@@ -104,6 +104,18 @@ describe('Spielstand-Format', () => {
     expect(r.file.state.network.masts[0]!.upgrade).toBeNull()
   })
 
+  it('migriert Spielstände der Version 3 (Meilenstein 9, ohne Kredite)', () => {
+    const v4 = playedGame()
+    const { finance: _f, ...rest } = v4
+    const v3 = { ...rest, saveVersion: 3, reports: v4.reports.map(({ debt: _d, ...r }) => r) }
+    const r = ok(readSave({ format: SAVE_FORMAT, meta: {}, state: v3 }))
+    expect(r.file.state.finance.loans).toEqual([])
+    expect(r.file.state.finance.grants).toEqual([])
+    expect(r.file.state.finance.subsidyYear).toBe(2027)
+    expect(r.file.state.reports.every((rep) => rep.debt === 0)).toBe(true)
+    expect(r.file.state.reports.length).toBe(v4.reports.length)
+  })
+
   it('Firmenname wird bereinigt, Dateiname enthält Firma und Monat', () => {
     expect(cleanCompanyName('  Weser   Funk ')).toBe('Weser Funk')
     expect(cleanCompanyName('   ')).toBe(DEFAULT_COMPANY_NAME)

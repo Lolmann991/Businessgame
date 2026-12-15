@@ -1,3 +1,5 @@
+import { createFinanceState } from '../game/banking/types'
+import { dayToDate } from '../game/calendar'
 import { DEFAULT_COMPANY_NAME } from '../game/data/company'
 import { techOf } from '../game/network/tech'
 import { createResearchState } from '../game/research'
@@ -30,6 +32,13 @@ export const MIGRATIONS: Record<number, (s: RawState) => RawState> = {
       },
     }
   },
+  // v3 (Meilenstein 9) → v4 (Meilenstein 10): Kredite und Fördermittel, Restschuld im Monatsbericht
+  3: (s) => ({
+    ...s,
+    saveVersion: 4,
+    finance: createFinanceState(dayToDate(s.day as number).year),
+    reports: (s.reports as object[]).map((r) => ({ ...r, debt: 0 })),
+  }),
 }
 
 /** Bringt einen Spielstand Schritt für Schritt auf SAVE_VERSION. Wirft bei fehlender Migration. */
@@ -75,5 +84,8 @@ export function isGameState(x: unknown): x is GameState {
     !isObj(r.progress)
   )
     return false
+  const f = x.finance
+  if (!isObj(f) || !isNum(f.nextId) || !Array.isArray(f.loans) || !Array.isArray(f.grants)) return false
+  if (!isObj(f.subsidyUsed) || !isNum(f.subsidyYear)) return false
   return isObj(x.market) && isObj(x.market.priceIndex)
 }

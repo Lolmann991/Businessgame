@@ -32,7 +32,9 @@ export type BuildError =
   | 'notAnUpgrade'
   | 'needsResearch'
 
-export type BuildResult = { ok: true; state: GameState; id: number } | { ok: false; reason: BuildError }
+export type BuildResult =
+  /** cost: bezahlte Baukosten (für Förderung) */
+  { ok: true; state: GameState; id: number; cost?: number } | { ok: false; reason: BuildError }
 
 interface Point {
   lat: number

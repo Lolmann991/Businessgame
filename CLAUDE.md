@@ -21,3 +21,4 @@
 - Spielstände in `src/save/` (Format, Prüfung, Migrationen, IndexedDB), gesteuert von `src/store/saveStore.ts`. Bei jeder Änderung an `GameState`: `SAVE_VERSION` in `src/game/state.ts` erhöhen und in `src/save/migrations.ts` eine Migration von der Vorversion ergänzen (mit Test).
 - `GameState` muss reines JSON bleiben: keine `Infinity`/`NaN`, keine `Map`/`Set`/Klassen, keine Funktionen.
 - Forschung in `src/game/research.ts`, Baum und Kosten in `src/game/data/research.ts`. Erforschte Technik wirkt nur über `network.tech` (`techOf()` in `src/game/network/tech.ts`); Verfügbarkeit nie aus Datenflags lesen, sondern aus `net.tech`.
+- Kredite und Förderung in `src/game/banking/`, Werte in `src/game/data/finance.ts`. Kreditauszahlung/Tilgung nur über die Kategorie `loans` buchen (zählt als Finanzierung, nicht als Einnahme). Förderung wird nach dem Bau über `claimMastSubsidy()`/`claimHomeSubsidy()` ausgezahlt.

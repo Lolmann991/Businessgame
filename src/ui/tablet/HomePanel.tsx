@@ -3,6 +3,7 @@ import { Lock } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { HOME_DEGREES, HOME_TECH, HOME_TECH_ORDER, type HomeTech } from '../../game/data/home'
 import { dataCenterLevel, MAX_DATA_CENTER_LEVEL } from '../../game/data/network'
+import { expectedSubsidy } from '../../game/banking/subsidies'
 import { cityCustomers } from '../../game/customers/types'
 import { totalHomeCustomers } from '../../game/home/demand'
 import { totalMobileCustomers } from '../../game/mobile/demand'
@@ -22,6 +23,7 @@ export function HomeBuildForm({ cityId }: { cityId: number }) {
   const net = useGameStore((s) => s.game.network)
   const world = useGameStore((s) => s.world)
   const money = useGameStore((s) => s.game.money)
+  const game = useGameStore((s) => s.game)
   const build = useGameStore((s) => s.buildHome)
   const showToast = useUiStore((s) => s.showToast)
   const select = useUiStore((s) => s.select)
@@ -33,6 +35,10 @@ export function HomeBuildForm({ cityId }: { cityId: number }) {
 
   if (existing && (existing.buildDaysLeft > 0 || existing.upgrade)) return null
   const q = quoteHome(net, world, cityId, tech, degree)
+  const hasGrant = game.finance.grants.some(
+    (g) => g.program === 'broadband' && g.cityId === cityId && g.status === 'approved',
+  )
+  const subsidy = q.ok && hasGrant ? expectedSubsidy(game, 'broadband', q.quote.cost) : 0
 
   return (
     <div className="mt-3 rounded-lg border border-white/10 bg-white/5 p-2.5">
@@ -90,6 +96,11 @@ export function HomeBuildForm({ cityId }: { cityId: number }) {
         <div className="flex items-center justify-between gap-2 text-xs">
           <span className="text-slate-400 tabular-nums">
             {formatMoney(q.quote.cost)} · {t('home.days', { days: q.quote.buildDays })}
+            {subsidy > 0 && (
+              <span className="block text-emerald-300">
+                {t('subsidy.expected', { money: formatMoney(subsidy) })}
+              </span>
+            )}
           </span>
           <button
             type="button"

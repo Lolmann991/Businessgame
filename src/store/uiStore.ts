@@ -28,7 +28,16 @@ export type AppId = (typeof APP_IDS)[number]
 /** Papier-Dokument, das gerade auf dem „Schreibtisch“ liegt. */
 export type PaperDocument =
   /** welcome: Begrüßung mit neuem Spiel / Weiterspielen; returnable = es läuft schon ein Spiel (Abbrechen möglich) */
-  { kind: 'welcome'; returnable?: boolean } | { kind: 'report'; index: number } | { kind: 'gameOver' } | null
+  | { kind: 'welcome'; returnable?: boolean }
+  | { kind: 'report'; index: number }
+  | { kind: 'gameOver' }
+  /** Kreditvertrag zum Unterschreiben (Angebot) */
+  | { kind: 'loanOffer'; amount: number; termMonths: number }
+  /** Unterschriebener Kreditvertrag */
+  | { kind: 'loan'; id: number }
+  /** Förderbescheid */
+  | { kind: 'grant'; id: number }
+  | null
 
 /** Aktives Bauwerkzeug. Beim Kabel merkt es sich den ersten angeklickten Anschluss. */
 export type Tool =
