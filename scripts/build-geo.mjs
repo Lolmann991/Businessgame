@@ -68,7 +68,9 @@ const deStates = {
   type: 'FeatureCollection',
   features: admin1.features.filter((f) => f.properties.iso_a2 === 'DE'),
 }
-const gnToIso = Object.fromEntries(deStates.features.map((f) => [f.properties.gn_a1_code, f.properties.iso_3166_2]))
+const gnToIso = Object.fromEntries(
+  deStates.features.map((f) => [f.properties.gn_a1_code, f.properties.iso_3166_2]),
+)
 write(
   'de-states.json',
   await toTopo(
