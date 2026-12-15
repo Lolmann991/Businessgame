@@ -1,0 +1,53 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-paper: #f6f0e1;
+  --color-paper-line: #d8cdb4;
+  --color-ink: #2b2a33;
+  --color-stamp: #b3261e;
+  --color-tablet: #1c1f26;
+  --color-tablet-screen: #0f172a;
+  --color-signal: #38bdf8;
+  --color-space: #05070d;
+  --font-hand: 'Segoe Print', 'Bradley Hand', 'Comic Sans MS', cursive;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--color-space);
+  color: var(--color-ink);
+  font-family: system-ui, sans-serif;
+  overflow: hidden;
+}
+
+/* Papier-Look: liniertes Papier mit leichter Struktur */
+.paper {
+  background-color: var(--color-paper);
+  background-image:
+    repeating-linear-gradient(to bottom, transparent 0 27px, var(--color-paper-line) 27px 28px),
+    radial-gradient(circle at 20% 10%, rgb(255 255 255 / 0.6), transparent 60%);
+  box-shadow:
+    0 1px 1px rgb(0 0 0 / 0.15),
+    0 10px 25px rgb(0 0 0 / 0.45);
+}
+
+/* Tablet-Look: dunkler Rahmen mit Glas-Effekt */
+.tablet {
+  background: var(--color-tablet);
+  border-radius: 1.75rem;
+  padding: 0.75rem;
+  box-shadow:
+    inset 0 0 0 2px rgb(255 255 255 / 0.06),
+    0 20px 40px rgb(0 0 0 / 0.6);
+}
+.tablet-screen {
+  background: linear-gradient(160deg, #13203a, var(--color-tablet-screen));
+  border-radius: 1.1rem;
+  color: #e2e8f0;
+}

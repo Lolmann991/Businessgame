@@ -1,0 +1,27 @@
+{
+  "app": {
+    "title": "Bussinessgame",
+    "subtitle": "Telekommunikation"
+  },
+  "hud": {
+    "money": "Kontostand",
+    "date": "Datum",
+    "pause": "Pause",
+    "play": "Weiter",
+    "speed": "Tempo {{speed}}×"
+  },
+  "globe": {
+    "placeholder": "Hier entsteht der 3D-Planet (Meilenstein 2)"
+  },
+  "memo": {
+    "title": "Aktennotiz",
+    "body": "Willkommen in der Geschäftsführung! Unser Startgebiet ist Niedersachsen. Startkapital: {{money}}.",
+    "hint": "Leertaste = Pause · 1/2/3 = Tempo"
+  },
+  "report": {
+    "lastMonth": "Letzte Abrechnung",
+    "income": "Einnahmen",
+    "expenses": "Ausgaben",
+    "none": "Noch keine Abrechnung"
+  }
+}

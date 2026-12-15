@@ -8,6 +8,32 @@ mit einer UI im Tablet- und Papier-Look. Das Spiel läuft über GitHub Pages.
 - [Teil 1 – Technisches Konzept](konzept/01-technik.md)
 - [Teil 2 – Spielfunktionen](konzept/02-spielfunktionen.md)
 
+## Spielen
+
+Online: https://lolmann991.github.io/bussinessgame/
+(GitHub → Settings → Pages → „Deploy from a branch“ → `main` / `/docs`)
+
+## Entwicklung
+
+Voraussetzung: Node.js 22 oder neuer.
+
+```bash
+npm install
+```
+
+```bash
+npm run dev
+```
+
+| Befehl           | Zweck                                             |
+| ---------------- | ------------------------------------------------- |
+| `npm run dev`    | Entwicklungsserver mit Live-Reload                |
+| `npm run build`  | Typprüfung + Build nach `docs/` (mit committen!)  |
+| `npm run lint`   | ESLint                                            |
+| `npm run format` | Prettier                                          |
+| `npm run test`   | Vitest (Spiellogik)                               |
+
 ## Status
 
-In der Konzeptphase, noch kein Spielcode.
+- [x] Meilenstein 1: Grundgerüst (Vite, React, TypeScript, Tailwind, Zustand, i18n, Vitest, ESLint/Prettier, GitHub Pages)
+- [ ] Meilenstein 2: 3D-Globus mit Niedersachsen

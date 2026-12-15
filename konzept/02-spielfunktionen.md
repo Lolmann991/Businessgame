@@ -27,12 +27,12 @@ schließlich in die **ganze Welt**.
 
 ### 2.2 Spielphasen (Regionen)
 
-| Phase | Region                 | Freischaltung                                     | Besonderheit                        |
-| ----- | ---------------------- | ------------------------------------------------- | ----------------------------------- |
-| 1     | **Niedersachsen**      | Start                                             | Manueller Bau, Tutorial             |
-| 2     | **Deutschland**        | Niedersachsen zu ≥ 90 % versorgt                  | Alle Bundesländer                   |
-| 3     | **Europa**             | Deutschland zu ≥ 90 % versorgt                    | Länderübergreifend                  |
-| 4     | **Welt**               | Europa zu ≥ 90 % versorgt                         | **Automatischer Ausbau** freigeschaltet |
+| Phase | Region            | Freischaltung                    | Besonderheit                            |
+| ----- | ----------------- | -------------------------------- | --------------------------------------- |
+| 1     | **Niedersachsen** | Start                            | Manueller Bau, Tutorial                 |
+| 2     | **Deutschland**   | Niedersachsen zu ≥ 90 % versorgt | Alle Bundesländer                       |
+| 3     | **Europa**        | Deutschland zu ≥ 90 % versorgt   | Länderübergreifend                      |
+| 4     | **Welt**          | Europa zu ≥ 90 % versorgt        | **Automatischer Ausbau** freigeschaltet |
 
 - „**Versorgt**“ heißt, dass ≥ 90 % der **Einwohner** der Region **Mobilfunk und Heiminternet** erreichen können.
   Der Prozentwert ist ein Balancing-Wert.
@@ -61,12 +61,12 @@ schließlich in die **ganze Welt**.
   Zufriedenheit sinkt.
 - Masten lassen sich **aufrüsten**:
 
-| Generation | Reichweite | Kapazität | Max. Speed     | Kosten  | Hinweis                   |
-| ---------- | ---------- | --------- | -------------- | ------- | ------------------------- |
-| **2G**     | sehr groß  | gering    | nur Telefonie/SMS | günstig | Start                   |
-| **3G**     | groß       | mittel    | langsam        | mittel  |                           |
-| **4G**     | mittel     | hoch      | schnell        | hoch    |                           |
-| **5G**     | klein      | sehr hoch | sehr schnell   | sehr hoch | Für Städte ideal        |
+| Generation | Reichweite | Kapazität | Max. Speed        | Kosten    | Hinweis          |
+| ---------- | ---------- | --------- | ----------------- | --------- | ---------------- |
+| **2G**     | sehr groß  | gering    | nur Telefonie/SMS | günstig   | Start            |
+| **3G**     | groß       | mittel    | langsam           | mittel    |                  |
+| **4G**     | mittel     | hoch      | schnell           | hoch      |                  |
+| **5G**     | klein      | sehr hoch | sehr schnell      | sehr hoch | Für Städte ideal |
 
 - 3G, 4G und 5G werden im **Forschungsbaum** freigeschaltet (siehe 7.).
 
@@ -86,15 +86,15 @@ Funkmast ──Kabel──▶ Umleitknoten ──Kabel──▶ Rechenzentrum
 
 Der Spieler kann **beliebig viele eigene Tarife erstellen, bearbeiten und einstellen**. Das passiert in der Tarif-App auf dem Tablet.
 
-| Eigenschaft          | Beispiel                                    |
-| -------------------- | ------------------------------------------- |
-| Name                 | „Smart M“                                   |
-| Art                  | **Vertrag** oder **Prepaid** (Guthaben)     |
-| Monatspreis          | 19,99 €                                     |
-| Datenvolumen         | 20 GB (oder unbegrenzt)                     |
-| Minuten / SMS        | 300 Min. / Allnet-Flat                      |
-| Max. Geschwindigkeit | z. B. „bis 4G“ oder „inkl. 5G“, Drosselung  |
-| Vertragslaufzeit     | 1 / 12 / 24 Monate                          |
+| Eigenschaft          | Beispiel                                   |
+| -------------------- | ------------------------------------------ |
+| Name                 | „Smart M“                                  |
+| Art                  | **Vertrag** oder **Prepaid** (Guthaben)    |
+| Monatspreis          | 19,99 €                                    |
+| Datenvolumen         | 20 GB (oder unbegrenzt)                    |
+| Minuten / SMS        | 300 Min. / Allnet-Flat                     |
+| Max. Geschwindigkeit | z. B. „bis 4G“ oder „inkl. 5G“, Drosselung |
+| Vertragslaufzeit     | 1 / 12 / 24 Monate                         |
 
 - **Prepaid**: Kunden laden Guthaben auf. Das bringt weniger feste Einnahmen, erreicht aber eine größere Zielgruppe.
 - Ein Tarif mit 5G bringt nur dort Vorteile, wo es auch 5G-Masten gibt.
@@ -104,12 +104,12 @@ Der Spieler kann **beliebig viele eigene Tarife erstellen, bearbeiten und einste
 
 ### 4.1 Technologien
 
-| Technologie   | Max. Speed (Startwert) | Ausbaukosten | Hinweis                            |
-| ------------- | ---------------------- | ------------ | ---------------------------------- |
-| **DSL**       | 16 Mbit/s              | günstig      | Altes Kupfernetz, Start            |
-| **VDSL**      | 100 Mbit/s             | mittel       |                                    |
-| **Kabel**     | 500 Mbit/s             | hoch         |                                    |
-| **Glasfaser** | 1.000+ Mbit/s          | sehr hoch    | Beste Zufriedenheit                |
+| Technologie   | Max. Speed (Startwert) | Ausbaukosten | Hinweis                 |
+| ------------- | ---------------------- | ------------ | ----------------------- |
+| **DSL**       | 16 Mbit/s              | günstig      | Altes Kupfernetz, Start |
+| **VDSL**      | 100 Mbit/s             | mittel       |                         |
+| **Kabel**     | 500 Mbit/s             | hoch         |                         |
+| **Glasfaser** | 1.000+ Mbit/s          | sehr hoch    | Beste Zufriedenheit     |
 
 - Eine Stadt kann jederzeit auf eine bessere Technologie **aufgerüstet** werden.
 
@@ -133,17 +133,17 @@ Der Spieler kann **beliebig viele eigene Tarife erstellen, bearbeiten und einste
 
 Wie beim Mobilfunk können **beliebig viele Tarife** erstellt werden.
 
-| Eigenschaft              | Beispiel                                      |
-| ------------------------ | --------------------------------------------- |
-| Name                     | „Giga 250“                                    |
-| Monatspreis              | 39,99 €                                       |
-| Geschwindigkeit          | 250 Mbit/s, nur buchbar, wo die Leitung reicht |
-| Festnetz-Telefon         | ja/nein (Flat)                                |
-| TV-Paket                 | ja/nein                                       |
-| Laufzeit                 | 1 / 12 / 24 Monate                            |
-| Einrichtungsgebühr       | 49,99 €                                       |
-| Router-Miete             | 4,99 € / Monat                                |
-| **Kombi-Rabatt**         | z. B. −10 € bei gleichzeitigem Mobilfunktarif |
+| Eigenschaft        | Beispiel                                       |
+| ------------------ | ---------------------------------------------- |
+| Name               | „Giga 250“                                     |
+| Monatspreis        | 39,99 €                                        |
+| Geschwindigkeit    | 250 Mbit/s, nur buchbar, wo die Leitung reicht |
+| Festnetz-Telefon   | ja/nein (Flat)                                 |
+| TV-Paket           | ja/nein                                        |
+| Laufzeit           | 1 / 12 / 24 Monate                             |
+| Einrichtungsgebühr | 49,99 €                                        |
+| Router-Miete       | 4,99 € / Monat                                 |
+| **Kombi-Rabatt**   | z. B. −10 € bei gleichzeitigem Mobilfunktarif  |
 
 ## 5. Kunden und Zufriedenheit
 
@@ -157,11 +157,11 @@ Wie beim Mobilfunk können **beliebig viele Tarife** erstellt werden.
 
 Die Zufriedenheit wird **pro Stadt bzw. Gebiet** berechnet und setzt sich so zusammen:
 
-| Faktor                       | Wirkung                                                                         |
-| ---------------------------- | ------------------------------------------------------------------------------- |
-| **Preis vs. Marktpreis**     | Teurer als der Marktpreis → weniger Neukunden, mehr Kündigungen                 |
-| **Geschwindigkeit / Netz**   | Langsame Technik, überlastete Masten oder Rechenzentren → Kunden unzufrieden    |
-| **Werbung / Image**          | Marketing-Kampagnen erhöhen das Image → mehr Neukunden                          |
+| Faktor                     | Wirkung                                                                      |
+| -------------------------- | ---------------------------------------------------------------------------- |
+| **Preis vs. Marktpreis**   | Teurer als der Marktpreis → weniger Neukunden, mehr Kündigungen              |
+| **Geschwindigkeit / Netz** | Langsame Technik, überlastete Masten oder Rechenzentren → Kunden unzufrieden |
+| **Werbung / Image**        | Marketing-Kampagnen erhöhen das Image → mehr Neukunden                       |
 
 - Ausfälle und Störungen sind **nicht** Teil des Spiels.
 - Anzeige: **Zufriedenheit in %** pro Stadt, als Farbe auf dem Globus einblendbar (grün/gelb/rot), dazu Gründe,
@@ -242,11 +242,11 @@ Die Zufriedenheit wird **pro Stadt bzw. Gebiet** berechnet und setzt sich so zus
 
 Zufällige Ereignisse erscheinen als **Nachricht auf dem Tablet** oder als **Schreiben auf Papier**.
 
-| Kategorie                     | Beispiele                                                                                       |
-| ----------------------------- | ----------------------------------------------------------------------------------------------- |
-| **Neue Baugebiete / Wachstum** | Stadt wächst um 5 %, neues Neubaugebiet in Hannover, Landflucht in ländlichen Regionen          |
-| **Marktereignisse**           | Konkurrenz senkt Preise (Marktpreis sinkt), Strompreise steigen, Streaming-Boom (Datenbedarf ↑), Wirtschaftskrise |
-| **Politik / Regulierung**     | Neues Förderprogramm, **Frequenzauktion** für 5G (Pflicht, um 5G zu bauen), neue Auflagen       |
+| Kategorie                      | Beispiele                                                                                                         |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
+| **Neue Baugebiete / Wachstum** | Stadt wächst um 5 %, neues Neubaugebiet in Hannover, Landflucht in ländlichen Regionen                            |
+| **Marktereignisse**            | Konkurrenz senkt Preise (Marktpreis sinkt), Strompreise steigen, Streaming-Boom (Datenbedarf ↑), Wirtschaftskrise |
+| **Politik / Regulierung**      | Neues Förderprogramm, **Frequenzauktion** für 5G (Pflicht, um 5G zu bauen), neue Auflagen                         |
 
 - Manche Ereignisse bieten eine **Entscheidung** an, z. B. „An der Frequenzauktion teilnehmen?“ mit Bieten.
 - Alle Ereignisse laufen über den seedbaren Zufallsgenerator (siehe Technik-Konzept).
@@ -262,17 +262,17 @@ Zufällige Ereignisse erscheinen als **Nachricht auf dem Tablet** oder als **Sch
 
 **Tablet-Apps** (Tagesgeschäft):
 
-| App              | Inhalt                                                           |
-| ---------------- | ---------------------------------------------------------------- |
-| **Netzausbau**   | Masten, Knoten, Kabel, Rechenzentren, Städte ausbauen            |
-| **Tarife**       | Mobilfunk- und Heiminternet-Tarife erstellen/bearbeiten          |
-| **Finanzen**     | Konto, Einnahmen/Ausgaben, Kredite, Förderung, Börse             |
-| **Kunden**       | Kundenzahlen, Zufriedenheit, Gründe für Kündigungen              |
-| **Marketing**    | Kampagnen starten                                                |
-| **Forschung**    | Technologiebaum                                                  |
-| **Partner**      | Partnerverträge                                                  |
-| **Ausland**      | Automatischer Ausbau von Ländern (ab Europa)                     |
-| **Nachrichten**  | Ereignisse und Meldungen                                         |
+| App             | Inhalt                                                  |
+| --------------- | ------------------------------------------------------- |
+| **Netzausbau**  | Masten, Knoten, Kabel, Rechenzentren, Städte ausbauen   |
+| **Tarife**      | Mobilfunk- und Heiminternet-Tarife erstellen/bearbeiten |
+| **Finanzen**    | Konto, Einnahmen/Ausgaben, Kredite, Förderung, Börse    |
+| **Kunden**      | Kundenzahlen, Zufriedenheit, Gründe für Kündigungen     |
+| **Marketing**   | Kampagnen starten                                       |
+| **Forschung**   | Technologiebaum                                         |
+| **Partner**     | Partnerverträge                                         |
+| **Ausland**     | Automatischer Ausbau von Ländern (ab Europa)            |
+| **Nachrichten** | Ereignisse und Meldungen                                |
 
 **Papier-Elemente** (offizielle Dinge): Monats- und Jahresberichte, Partnerverträge, Kreditverträge,
 Förderbescheide, Frequenzauktion, Siegesurkunde.

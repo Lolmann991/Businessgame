@@ -10,22 +10,22 @@ Ein Browser-Wirtschaftsspiel über ein **Telekommunikationsunternehmen**, spielb
 Zentrales Element ist ein **stilisierter 3D-Planet** (Erde) als Spielkarte. Darüber liegt eine
 **UI im Mix-Stil aus Tablet und Papier**.
 
-| Bereich              | Entscheidung                                                         |
-| -------------------- | -------------------------------------------------------------------- |
-| Sprache              | **TypeScript** (strict)                                              |
-| UI-Framework         | **React**                                                            |
-| Build-Tool           | **Vite**                                                             |
-| 3D                   | **React Three Fiber** (Three.js) + `@react-three/drei`               |
-| Styling              | **Tailwind CSS**                                                     |
-| State                | **Zustand** + Spiellogik als reines TypeScript                       |
-| Geodaten             | **Natural Earth** (gemeinfrei), mitgeliefert als TopoJSON/GeoJSON    |
-| Speichern            | Lokal im Browser, mehrere Speicherplätze, Export/Import als Datei    |
-| Zielgeräte           | **Desktop zuerst** (Maus + Tastatur)                                 |
-| Spielsprache         | **Deutsch**, über i18n übersetzbar                                   |
-| Codequalität         | **ESLint + Prettier**, **Vitest** für Unit-Tests                     |
-| Assets               | **Icon-Bibliothek** (Lucide) + **per Code erzeugte** Grafiken/Modelle |
-| Sound                | vorerst **keiner**                                                   |
-| Deployment           | GitHub Pages: **Deploy from a branch → `main` / Ordner `/docs`**     |
+| Bereich      | Entscheidung                                                          |
+| ------------ | --------------------------------------------------------------------- |
+| Sprache      | **TypeScript** (strict)                                               |
+| UI-Framework | **React**                                                             |
+| Build-Tool   | **Vite**                                                              |
+| 3D           | **React Three Fiber** (Three.js) + `@react-three/drei`                |
+| Styling      | **Tailwind CSS**                                                      |
+| State        | **Zustand** + Spiellogik als reines TypeScript                        |
+| Geodaten     | **Natural Earth** (gemeinfrei), mitgeliefert als TopoJSON/GeoJSON     |
+| Speichern    | Lokal im Browser, mehrere Speicherplätze, Export/Import als Datei     |
+| Zielgeräte   | **Desktop zuerst** (Maus + Tastatur)                                  |
+| Spielsprache | **Deutsch**, über i18n übersetzbar                                    |
+| Codequalität | **ESLint + Prettier**, **Vitest** für Unit-Tests                      |
+| Assets       | **Icon-Bibliothek** (Lucide) + **per Code erzeugte** Grafiken/Modelle |
+| Sound        | vorerst **keiner**                                                    |
+| Deployment   | GitHub Pages: **Deploy from a branch → `main` / Ordner `/docs`**      |
 
 ## 2. Darstellung
 
