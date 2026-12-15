@@ -302,6 +302,6 @@ Auslastung, Bevölkerungsdichte.
 - Konkrete Zahlen für Preise, Kosten, Reichweiten und Zufriedenheitsformel (Balancing)
 - Wie lange soll ein komplettes Spiel ungefähr dauern?
 - Tutorial: geführter Einstieg in Niedersachsen?
-- Firmenname/Logo vom Spieler wählbar?
+- Logo vom Spieler wählbar? (Firmenname ist seit Meilenstein 8 frei wählbar.)
 - Schwierigkeitsgrade?
 - Spielname

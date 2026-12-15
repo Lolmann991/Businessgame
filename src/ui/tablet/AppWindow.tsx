@@ -4,6 +4,7 @@ import { useUiStore } from '../../store/uiStore'
 import { FinanceApp } from './apps/FinanceApp'
 import { MessagesApp } from './apps/MessagesApp'
 import { NetworkApp } from './apps/NetworkApp'
+import { SavesApp } from './apps/SavesApp'
 import { CustomersApp } from './apps/CustomersApp'
 import { TariffsApp } from './apps/TariffsApp'
 
@@ -34,6 +35,7 @@ export function AppWindow() {
           {openApp === 'messages' && <MessagesApp />}
           {openApp === 'tariffs' && <TariffsApp />}
           {openApp === 'customers' && <CustomersApp />}
+          {openApp === 'saves' && <SavesApp />}
         </div>
       </div>
     </div>

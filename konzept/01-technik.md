@@ -238,13 +238,40 @@ bussinessgame/
 
 ## 5. Speichern & Laden
 
-- **Automatisches Speichern** im Browser. Spielstände kommen in **IndexedDB** (z. B. über `idb-keyval`),
+- **Automatisches Speichern** im Browser. Spielstände kommen in **IndexedDB** (über `idb-keyval`),
   Einstellungen in `localStorage`.
 - **Mehrere Speicherplätze** mit Name, Datum, Spielzeit und Firmenname.
 - **Export/Import** eines Spielstands als `.json`-Datei, z. B. für den Wechsel auf ein anderes Gerät.
 - Jeder Spielstand hat eine **Versionsnummer** (`saveVersion`). Bei Änderungen am Datenformat gibt es
   **Migrationsfunktionen**, damit alte Spielstände nicht kaputtgehen.
 - Es gibt keinen Server, keine Accounts und keine Online-Speicherung.
+
+### 5.1 Umsetzung (Stand Meilenstein 8)
+
+- **Code:** `src/save/` (ohne React, getestet in `src/save/__tests__/`). Die Oberfläche steuert `src/store/saveStore.ts`;
+  `src/store/useAutosave.ts` löst das automatische Speichern aus.
+  - `format.ts`: Datei = `{ format: 'bussinessgame-save', meta, state }`. `readSave()` prüft die Datei, migriert sie
+    und berechnet die Kurzinfo neu. Fehler: `invalidJson`, `notASave`, `tooNew` (neuere Spielversion), `corrupt`.
+  - `migrations.ts`: `SAVE_VERSION` steht in `src/game/state.ts` (aktuell 2). `MIGRATIONS[n]` macht aus Version n
+    die Version n+1, z. B. 1 → 2: Firmenname ergänzt. Danach prüft `isGameState()` die Struktur grob.
+  - `storage.ts`: Schnittstelle `SaveBackend`. Im Browser IndexedDB mit zwei Ablagen (Kurzinfos und Spielstände
+    getrennt, damit die Liste schnell lädt). In Tests oder ohne IndexedDB (privates Fenster): Arbeitsspeicher, mit
+    Hinweis in der Oberfläche.
+  - `manager.ts`: Speichern, Überschreiben, Laden, Import, Autosave.
+- **Speicherplätze:** bis zu 20 eigene Plätze. Dazu ein automatischer Platz je Spiel (`auto-<gameId>`); die letzten
+  3 Spiele bleiben erhalten. Die Spielkennung `gameId` bleibt über alle Spielstände eines Spiels gleich.
+- **Automatisch gespeichert** wird nach jedem Monatsabschluss und beim Verstecken oder Verlassen des Tabs. Das ist
+  in den Spielständen abschaltbar. **Strg+S** speichert sofort. Nicht gespeichert wird vor dem ersten Spieltag und
+  nach der Insolvenz.
+- **Spielzeit:** Echtzeit, in der der Tab sichtbar ist und ein Spiel läuft. Sie steht in der Kurzinfo, nicht im
+  `GameState`, weil die Spiellogik keine Systemuhr kennt.
+- **Begrüßung:** Mit Spielstand gibt es „Weiterspielen“ (neuester Spielstand) oder ein neues Spiel. Für ein neues
+  Spiel wählt man einen Firmennamen; er ist fiktiv, Vorschläge kommen aus `src/game/data/company.ts`.
+- **Regeln für den Spielstand:**
+  - `GameState` bleibt reines JSON: keine `Infinity`/`NaN` (JSON macht daraus `null`), keine Klassen, keine `Map`.
+  - Ein Test prüft, dass Export und Import den Spielstand nicht verändern und dass das Spiel danach genauso
+    weiterläuft.
+  - Abgeleitete Netzwerte werden nach dem Laden mit `recomputeNetwork()` neu berechnet.
 
 ## 6. Plattform & Sprache
 

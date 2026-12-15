@@ -6,7 +6,9 @@ interface SettingsStore {
   showReports: boolean
   /** Spiel anhalten, wenn ein Monatsbericht erscheint */
   pauseOnReport: boolean
-  set: (patch: Partial<Pick<SettingsStore, 'showReports' | 'pauseOnReport'>>) => void
+  /** Nach jedem Monatsabschluss und beim Verlassen des Tabs automatisch speichern */
+  autosave: boolean
+  set: (patch: Partial<Pick<SettingsStore, 'showReports' | 'pauseOnReport' | 'autosave'>>) => void
 }
 
 /** Einstellungen, gespeichert im localStorage (siehe Technik-Konzept, Abschnitt 5). */
@@ -15,6 +17,7 @@ export const useSettingsStore = create<SettingsStore>()(
     (set) => ({
       showReports: true,
       pauseOnReport: false,
+      autosave: true,
       set: (patch) => set(patch),
     }),
     { name: 'bussinessgame-settings', version: 1 },

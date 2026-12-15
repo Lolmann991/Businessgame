@@ -18,3 +18,5 @@
 - Zufriedenheit/Kündigungen für beide Sparten in `src/game/customers/` (`satisfaction.ts`, `flow.ts`), Werte in `src/game/data/customers.ts`; Marktpreise je Land über `GameState.market` (`priceIndexFor`), nicht fest im Code.
 - Heiminternet in `src/game/home/` (Tarife, Preise, Nachfrage) und `src/game/network/homeBuild.ts` (Ortsnetz-Ausbau), Werte in `src/game/data/home.ts`.
 - Die Rechenzentrum-Kapazität teilen sich Mobilfunk und Heiminternet: `dataCenterShare()` wird einmal täglich in `updateCustomers()` (`src/game/tick.ts`) aus beiden Sparten berechnet.
+- Spielstände in `src/save/` (Format, Prüfung, Migrationen, IndexedDB), gesteuert von `src/store/saveStore.ts`. Bei jeder Änderung an `GameState`: `SAVE_VERSION` in `src/game/state.ts` erhöhen und in `src/save/migrations.ts` eine Migration von der Vorversion ergänzen (mit Test).
+- `GameState` muss reines JSON bleiben: keine `Infinity`/`NaN`, keine `Map`/`Set`/Klassen, keine Funktionen.

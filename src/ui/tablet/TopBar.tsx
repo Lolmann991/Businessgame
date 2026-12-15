@@ -1,9 +1,20 @@
-import { AlertTriangle, CalendarDays, Pause, Play, TrendingDown, TrendingUp, Wallet } from 'lucide-react'
+import {
+  AlertTriangle,
+  CalendarDays,
+  Pause,
+  Play,
+  Save,
+  TrendingDown,
+  TrendingUp,
+  Wallet,
+} from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { dayToDate } from '../../game/calendar'
 import { SPEEDS } from '../../game/data/balancing'
 import { ledgerTotals } from '../../game/finance'
 import { useGameStore } from '../../store/gameStore'
+import { useSaveStore } from '../../store/saveStore'
+import { useUiStore } from '../../store/uiStore'
 import { formatDate, formatMoney, formatMoneySigned } from '../common/format'
 
 /** Obere Leiste im Tablet-Look: Datum, Kontostand, Tempo. */
@@ -17,13 +28,22 @@ export function TopBar() {
   const speed = useGameStore((s) => s.speed)
   const setSpeed = useGameStore((s) => s.setSpeed)
   const togglePause = useGameStore((s) => s.togglePause)
+  // Vor dem ersten Spielstart (Begrüßung) gibt es noch keine Firma
+  const companyName = useGameStore((s) => s.game.companyName)
+  const started = useSaveStore((s) => s.gameId !== null)
+  const savesOpen = useUiStore((s) => s.openApp === 'saves')
+  const toggleApp = useUiStore((s) => s.toggleApp)
 
   return (
     <div className="tablet pointer-events-auto">
       <div className="tablet-screen flex items-center gap-6 px-5 py-2.5">
-        <div className="mr-2">
-          <div className="text-sm font-bold tracking-wide text-signal">{t('app.title')}</div>
-          <div className="text-[10px] uppercase tracking-widest text-slate-400">{t('app.subtitle')}</div>
+        <div className="mr-2 max-w-56">
+          <div className="truncate text-sm font-bold tracking-wide text-signal">
+            {started ? companyName : t('app.title')}
+          </div>
+          <div className="text-[10px] uppercase tracking-widest text-slate-400">
+            {started ? `${t('app.title')} · ${t('app.subtitle')}` : t('app.subtitle')}
+          </div>
         </div>
 
         <div className="flex items-center gap-2" title={t('hud.date')}>
@@ -52,7 +72,20 @@ export function TopBar() {
           <span className="tabular-nums">{formatMoneySigned(monthNet)}</span>
         </div>
 
-        <div className={`ml-auto flex items-center gap-1 ${running ? '' : 'pointer-events-none opacity-40'}`}>
+        <button
+          type="button"
+          onClick={() => toggleApp('saves')}
+          aria-pressed={savesOpen}
+          title={t('saves.button')}
+          className={`ml-auto flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs ${
+            savesOpen ? 'bg-signal/20 text-signal' : 'text-slate-300 hover:bg-white/10'
+          }`}
+        >
+          <Save className="size-4" />
+          {t('apps.saves')}
+        </button>
+
+        <div className={`flex items-center gap-1 ${running ? '' : 'pointer-events-none opacity-40'}`}>
           <button
             type="button"
             onClick={togglePause}

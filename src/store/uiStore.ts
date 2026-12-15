@@ -20,12 +20,14 @@ export const APP_IDS = [
   'partners',
   'abroad',
   'messages',
+  'saves',
 ] as const
 export type AppId = (typeof APP_IDS)[number]
 
 /** Papier-Dokument, das gerade auf dem „Schreibtisch“ liegt. */
 export type PaperDocument =
-  { kind: 'welcome' } | { kind: 'report'; index: number } | { kind: 'gameOver' } | null
+  /** welcome: Begrüßung mit neuem Spiel / Weiterspielen; returnable = es läuft schon ein Spiel (Abbrechen möglich) */
+  { kind: 'welcome'; returnable?: boolean } | { kind: 'report'; index: number } | { kind: 'gameOver' } | null
 
 /** Aktives Bauwerkzeug. Beim Kabel merkt es sich den ersten angeklickten Anschluss. */
 export type Tool =

@@ -16,8 +16,18 @@
     "title": "Aktennotiz",
     "body": "Willkommen in der Geschäftsführung! Unser Startgebiet ist Niedersachsen. Startkapital: {{money}}.",
     "body2": "Jeden Monat wird abgerechnet. Den Monatsbericht bekommst du hier auf den Tisch, alle Zahlen findest du in der Finanz-App.",
-    "hint": "Leertaste = Pause · 1/2/3 = Tempo",
-    "close": "Los geht's"
+    "hint": "Leertaste = Pause · 1/2/3 = Tempo · Strg+S = Speichern",
+    "close": "Los geht's",
+    "companyName": "Name deiner Firma",
+    "suggest": "Anderen Namen vorschlagen",
+    "unsavedWarning": "Achtung: Nicht gespeicherter Fortschritt des laufenden Spiels geht verloren.",
+    "startNew": "Neues Spiel starten",
+    "back": "Zurück zum Spiel",
+    "continue": "Weiterspielen",
+    "savedAt": "gespeichert am {{time}}",
+    "allSaves": "Alle Spielstände ansehen",
+    "welcomeBack": "Willkommen zurück in der Geschäftsführung!",
+    "orNew": "Oder ein neues Spiel beginnen:"
   },
   "info": {
     "title": "Kartenauskunft",
@@ -97,7 +107,8 @@
     "abroad": "Ausland",
     "messages": "Nachrichten",
     "locked": "Folgt in Meilenstein {{milestone}}",
-    "close": "Schließen"
+    "close": "Schließen",
+    "saves": "Spielstände"
   },
   "finance": {
     "balance": "Kontostand",
@@ -433,5 +444,52 @@
     "adoption": "Haushalte mit Vertrag",
     "tipTooFast": "Dein Netz schafft nur {{line}} Mbit/s – dieser Tarif ist dort nicht buchbar.",
     "note": "Effektiv = Grundgebühr + Router + Einrichtung auf 24 Monate verteilt, ohne Kombi-Rabatt."
+  },
+  "duration": {
+    "underMinute": "unter 1 Min.",
+    "minutes": "{{m}} Min.",
+    "hours": "{{h}} Std. {{m}} Min."
+  },
+  "saves": {
+    "button": "Spielstände: speichern, laden, exportieren (Strg+S = schnell speichern)",
+    "current": "Aktuelles Spiel",
+    "playTime": "Spielzeit {{time}}",
+    "lastSaved": "Zuletzt gespeichert: {{time}}",
+    "neverSaved": "Noch nicht gespeichert",
+    "slotName": "Name des Spielstands",
+    "save": "Speichern",
+    "noGame": "Starte zuerst ein Spiel oder lade einen Spielstand.",
+    "autosave": "Automatisch speichern (jeden Monat und beim Verlassen der Seite)",
+    "exportCurrent": "Als Datei exportieren",
+    "newGame": "Neues Spiel",
+    "list": "Gespeicherte Spiele ({{count}})",
+    "empty": "Noch keine Spielstände.",
+    "loading": "Spielstände werden geladen …",
+    "import": "Datei importieren",
+    "slots": "{{count}} von {{max}} eigenen Plätzen belegt",
+    "help": "Spielstände liegen nur in diesem Browser. Für ein anderes Gerät: exportieren und dort importieren. Automatische Spielstände gibt es für die letzten 3 Spiele.",
+    "auto": "Auto",
+    "thisGame": "dieses Spiel",
+    "load": "Laden",
+    "confirmLoad": "Wirklich laden?",
+    "overwrite": "Überschreiben",
+    "confirmOverwrite": "Wirklich überschreiben?",
+    "export": "Export",
+    "delete": "Löschen",
+    "confirmDelete": "Wirklich löschen?",
+    "saved": "Gespeichert: {{name}}",
+    "loaded": "Geladen: {{name}}",
+    "imported": "Importiert: {{name}}",
+    "quickSaved": "Spiel gespeichert.",
+    "notPersistent": "Dein Browser erlaubt hier kein dauerhaftes Speichern (z. B. im privaten Fenster). Spielstände gehen beim Neuladen verloren – nutze den Export.",
+    "error": {
+      "invalidJson": "Die Datei ist keine gültige JSON-Datei.",
+      "notASave": "Das ist kein Spielstand von Bussinessgame.",
+      "tooNew": "Dieser Spielstand stammt aus einer neueren Spielversion. Bitte die Seite neu laden.",
+      "corrupt": "Der Spielstand ist beschädigt und kann nicht geladen werden.",
+      "tooMany": "Alle {{max}} Plätze sind belegt. Lösche oder überschreibe einen Spielstand.",
+      "storage": "Speichern fehlgeschlagen. Vielleicht ist der Speicher des Browsers voll.",
+      "noGame": "Es läuft noch kein Spiel."
+    }
   }
 }

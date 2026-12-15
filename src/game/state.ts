@@ -1,4 +1,5 @@
 import { BALANCING } from './data/balancing'
+import { cleanCompanyName, DEFAULT_COMPANY_NAME } from './data/company'
 import { IMAGE } from './data/customers'
 import type { Ledger } from './finance'
 import { createMarketState, type MarketState } from './market'
@@ -9,11 +10,19 @@ import { createNetworkState, type NetworkState } from './network/types'
 import { createRng, type RngState } from './rng'
 
 /**
+ * Version des Spielstand-Formats. Bei jeder Änderung an GameState erhöhen und in
+ * `src/save/migrations.ts` eine Migration von der Vorversion ergänzen.
+ */
+export const SAVE_VERSION = 2
+
+/**
  * Der komplette Spielzustand. Muss JSON-serialisierbar bleiben (für Speichern/Export).
  */
 export interface GameState {
   /** Version des Datenformats, für Migrationen beim Laden. */
-  saveVersion: 1
+  saveVersion: number
+  /** Vom Spieler gewählter (fiktiver) Firmenname */
+  companyName: string
   seed: number
   rng: RngState
   /** Vergangene Spieltage seit Spielstart. */
@@ -67,9 +76,10 @@ export interface SegmentReport {
   satisfaction: number | null
 }
 
-export function createInitialState(seed: number): GameState {
+export function createInitialState(seed: number, companyName = DEFAULT_COMPANY_NAME): GameState {
   return {
-    saveVersion: 1,
+    saveVersion: SAVE_VERSION,
+    companyName: cleanCompanyName(companyName),
     seed,
     rng: createRng(seed),
     day: 0,

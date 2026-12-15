@@ -52,7 +52,10 @@ interface GameStore {
   setSpeed: (speed: Speed) => void
   togglePause: () => void
   advance: (days: number) => void
-  newGame: (seed: number) => void
+  /** Neues Spiel (setzt den Spielstand zurück, Spielkennung vergibt saveStore) */
+  startGame: (seed: number, companyName: string) => void
+  /** Geladenen und geprüften Spielstand übernehmen */
+  loadGame: (game: GameState) => void
   place: (kind: PlaceKind, at: { lat: number; lon: number }) => ActionResult
   connect: (a: EntityRef, b: EntityRef) => ActionResult
   demolish: (ref: EntityRef) => void
@@ -91,21 +94,18 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     set({ game })
     reactToChanges(before, game)
   },
-  newGame: (seed) => {
+  startGame: (seed, companyName) => {
+    const game = createInitialState(seed, companyName)
+    set((s) => ({ game: { ...game, network: recomputeNetwork(game.network, s.world) }, speed: 0 }))
+    resetUi(0)
+  },
+  loadGame: (game) => {
     set((s) => ({
-      game: {
-        ...createInitialState(seed),
-        network: recomputeNetwork(createInitialState(seed).network, s.world),
-      },
+      // Ohne Weltdaten (Karte lädt noch) rechnet setWorld das Netz nach, sobald die Städte da sind
+      game: s.world.cities.length ? { ...game, network: recomputeNetwork(game.network, s.world) } : game,
       speed: 0,
     }))
-    useUiStore.setState({
-      document: { kind: 'welcome' },
-      openApp: null,
-      selection: null,
-      tool: null,
-      lastReadMessageId: 0,
-    })
+    resetUi(game.nextMessageId - 1)
   },
   place: (kind, at) => {
     const game = get().game
@@ -155,6 +155,11 @@ function applyTariff(
   if (!r.ok) return r
   useGameStore.setState({ game: r.state })
   return { ok: true, id: r.id }
+}
+
+/** Nach Spielstart oder Laden: Fenster, Auswahl und Werkzeug zurücksetzen. */
+function resetUi(lastReadMessageId: number) {
+  useUiStore.setState({ document: null, openApp: null, selection: null, tool: null, lastReadMessageId })
 }
 
 /** UI-Reaktionen auf Spielereignisse: Monatsbericht zeigen, bei Insolvenz anhalten. */
