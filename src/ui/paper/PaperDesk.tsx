@@ -5,7 +5,7 @@ import { BALANCING } from '../../game/data/balancing'
 import { useGameStore } from '../../store/gameStore'
 import { useSettingsStore } from '../../store/settingsStore'
 import { useUiStore } from '../../store/uiStore'
-import { formatDate, formatMoney, formatMonth } from '../common/format'
+import { formatDate, formatMoney, formatMonth, formatNumber, formatPercent } from '../common/format'
 import { LedgerTable } from '../tablet/apps/FinanceApp'
 
 /** Zeigt das aktuelle Papier-Dokument rechts oben (Begrüßung, Monatsbericht, Insolvenz). */
@@ -86,6 +86,24 @@ function MonthlyReportSheet({ index }: { index: number }) {
         <span>{t('report.balance')}</span>
         <span className={`tabular-nums ${red ? 'text-stamp' : ''}`}>{formatMoney(report.balance)}</span>
       </div>
+
+      {report.customers.total + report.customers.lost >= 1 && (
+        <div className="mt-2 text-sm">
+          <div className="flex justify-between">
+            <span>{t('report.customers')}</span>
+            <span className="tabular-nums">
+              {formatNumber(report.customers.total)} (+{formatNumber(report.customers.gained)} / −
+              {formatNumber(report.customers.lost)})
+            </span>
+          </div>
+          {report.customers.satisfaction !== null && (
+            <div className="flex justify-between">
+              <span>{t('report.satisfaction')}</span>
+              <span className="tabular-nums">{formatPercent(report.customers.satisfaction)}</span>
+            </div>
+          )}
+        </div>
+      )}
 
       {report.monthsInRed > 0 && (
         <p className="mt-2 font-hand text-sm leading-6 text-stamp">

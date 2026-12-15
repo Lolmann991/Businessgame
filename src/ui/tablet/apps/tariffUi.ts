@@ -1,5 +1,7 @@
 import type { TFunction } from 'i18next'
 import type { MastGeneration } from '../../../game/data/network'
+import { START_STATE_ID } from '../../../game/data/regions'
+import { priceIndexFor } from '../../../game/market'
 import type { MobileTariffSpec } from '../../../game/mobile/types'
 import { useGameStore } from '../../../store/gameStore'
 
@@ -12,6 +14,11 @@ export function useNetworkGeneration(): MastGeneration {
       best = Math.max(best, order.indexOf(g))
     return order[best]!
   })
+}
+
+/** Preisindex des Heimatmarkts (Startland) für die Tarif-Bewertung. */
+export function useHomePriceIndex(): number {
+  return useGameStore((s) => priceIndexFor(s.game.market, START_STATE_ID.slice(0, 2)))
 }
 
 /** Farbe für „Preis im Vergleich zum Marktwert“. */

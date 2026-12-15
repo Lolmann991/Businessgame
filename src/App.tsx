@@ -8,6 +8,7 @@ import { PaperDesk } from './ui/paper/PaperDesk'
 import { AppDock } from './ui/tablet/AppDock'
 import { AppWindow } from './ui/tablet/AppWindow'
 import { InfoPanel } from './ui/tablet/InfoPanel'
+import { MapViewSwitch } from './ui/tablet/MapViewSwitch'
 import { ToolHint } from './ui/tablet/ToolHint'
 import { TopBar } from './ui/tablet/TopBar'
 
@@ -46,7 +47,9 @@ export default function App() {
             <ToolHint />
             <AppDock />
           </div>
-          <div />
+          <div className="mb-5">
+            <MapViewSwitch />
+          </div>
         </div>
         <div className="absolute right-4 bottom-1">
           <Credits />

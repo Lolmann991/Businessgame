@@ -26,7 +26,7 @@ const APPS: AppDef[] = [
   { id: 'network', icon: RadioTower },
   { id: 'tariffs', icon: Tags },
   { id: 'finance', icon: BadgeEuro },
-  { id: 'customers', icon: Users, milestone: 6 },
+  { id: 'customers', icon: Users },
   { id: 'marketing', icon: Megaphone, milestone: 12 },
   { id: 'research', icon: FlaskConical, milestone: 9 },
   { id: 'partners', icon: Handshake, milestone: 12 },

@@ -144,11 +144,16 @@ describe('Topologie und Abdeckung', () => {
 })
 
 describe('Kunden und Einnahmen', () => {
-  it('Kunden wachsen bis zur Mast-Kapazität', () => {
+  it('Kunden wachsen bis etwas über die Mast-Kapazität, dann bremst die Überlastung', () => {
     let { s } = hannoverNetwork()
     s = advanceDays(s, DATA_CENTER.buildDays + 200, world)
     // Nachfrage (500.000 × rund 25 %) ist viel größer als ein 2G-Mast schafft
-    expect(totalMobileCustomers(s.mobile)).toBe(MASTS['2G'].capacity)
+    const n = totalMobileCustomers(s.mobile)
+    expect(n).toBeGreaterThan(MASTS['2G'].capacity)
+    expect(n).toBeLessThan(MASTS['2G'].capacity * 1.15)
+    const city = Object.values(s.mobile.cities)[0]!
+    expect(city.utilization).toBeGreaterThan(1)
+    expect(city.satisfaction.congestion).toBeLessThan(0.9)
   })
 
   it('bucht Tarif-Einnahmen und Wartung im Monatsbericht', () => {

@@ -1,15 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { DEMAND, START_TARIFF, TARIFF_OPTIONS } from '../data/tariffs'
 import type { City } from '../geo'
-import {
-  cityMobileCustomers,
-  attraction,
-  effectiveGeneration,
-  marketValue,
-  mobileRevenue,
-  offerFor,
-  updateMobileCustomers,
-} from '../mobile/demand'
+import { createMarketState } from '../market'
+import { cityMobileCustomers, mobileRevenue, updateMobileCustomers } from '../mobile/demand'
+import { attraction, effectiveGeneration, marketValue, offerFor } from '../mobile/pricing'
 import {
   createTariff,
   deleteTariff,
@@ -18,7 +12,12 @@ import {
   updateTariff,
   validateTariff,
 } from '../mobile/tariffs'
-import type { MobileState, MobileTariff, MobileTariffSpec } from '../mobile/types'
+import {
+  createMobileState,
+  type MobileState,
+  type MobileTariff,
+  type MobileTariffSpec,
+} from '../mobile/types'
 import { emptyDerived, type NetworkDerived } from '../network/types'
 import { createInitialState } from '../state'
 import type { GameWorld } from '../world'
@@ -97,14 +96,14 @@ describe('Kunden je Tarif', () => {
     dataCenterCapacity: 100_000,
   }
   const run = (m: MobileState, days: number) => {
-    for (let i = 0; i < days; i++) m = updateMobileCustomers(m, net, world)
+    for (let i = 0; i < days; i++) m = updateMobileCustomers(m, ctx(net))
     return m
   }
+  const ctx = (n: NetworkDerived) => ({ net: n, world, market: createMarketState(), image: 0.5 })
   const mobile = (tariffs: MobileTariff[]): MobileState => ({
+    ...createMobileState(),
     tariffs,
     nextTariffId: 9,
-    customers: {},
-    customerDays: {},
   })
 
   it('günstiger Tarif gewinnt mehr Kunden', () => {
@@ -136,21 +135,23 @@ describe('Kunden je Tarif', () => {
     expect(tariffCustomers(m, 2)).toBeGreaterThan(10_000)
   })
 
-  it('ein neuer Tarif überschreitet nie die Kapazität der Stadt', () => {
+  it('Überlastung bremst die Kunden kurz über der Kapazität, auch mit neuem Tarif', () => {
     const small: NetworkDerived = { ...net, cityCapacity: { 7: 1_500 } }
     let m = mobile([tariff(1)])
-    for (let i = 0; i < 200; i++) m = updateMobileCustomers(m, small, world)
-    expect(cityMobileCustomers(m, 7)).toBeLessThanOrEqual(1_500)
+    for (let i = 0; i < 200; i++) m = updateMobileCustomers(m, ctx(small))
+    expect(cityMobileCustomers(m, 7)).toBeGreaterThan(1_350)
+    expect(cityMobileCustomers(m, 7)).toBeLessThanOrEqual(1_500 * 1.15)
+    expect(m.cities[7]!.satisfaction.congestion).toBeLessThan(1)
     m = { ...m, tariffs: [...m.tariffs, tariff(2, { kind: 'prepaid', termMonths: 1, price: 6 })] }
     for (let i = 0; i < 200; i++) {
-      m = updateMobileCustomers(m, small, world)
-      expect(cityMobileCustomers(m, 7)).toBeLessThanOrEqual(1_500)
+      m = updateMobileCustomers(m, ctx(small))
+      expect(cityMobileCustomers(m, 7)).toBeLessThanOrEqual(1_500 * 1.15)
     }
     expect(tariffCustomers(m, 2)).toBeGreaterThan(tariffCustomers(m, 1))
   })
 
   it('Prepaid bringt pro Kunde weniger ein', () => {
-    const base = { nextTariffId: 3, customers: {}, customerDays: { 1: 3_000, 2: 3_000 } }
+    const base = { ...createMobileState(), customerDays: { 1: 3_000, 2: 3_000 } }
     const r = mobileRevenue(
       {
         ...base,

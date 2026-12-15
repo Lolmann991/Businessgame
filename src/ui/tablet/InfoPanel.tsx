@@ -10,6 +10,7 @@ import { useUiStore } from '../../store/uiStore'
 import { useGameStore } from '../../store/gameStore'
 import { formatNumber, formatPercent } from '../common/format'
 import { EntityInfo, InfoRow, InfoTitle } from './EntityInfo'
+import { ProblemTags, SatisfactionValue, UtilizationValue } from './apps/CustomerParts'
 
 const CONTINENT_KEYS: Record<string, string> = {
   Europe: 'europe',
@@ -69,6 +70,22 @@ export function InfoPanel() {
             label={t('info.mobileCustomers')}
             value={formatNumber(cityMobileCustomers(mobile, city.id))}
           />
+          {mobile.cities[city.id] && (
+            <>
+              <InfoRow
+                label={t('info.satisfaction')}
+                value={<SatisfactionValue value={mobile.cities[city.id]!.satisfaction.total} />}
+              />
+              <InfoRow
+                label={t('info.utilization')}
+                value={<UtilizationValue value={mobile.cities[city.id]!.utilization} />}
+              />
+              <InfoRow
+                label={t('info.problems')}
+                value={<ProblemTags satisfaction={mobile.cities[city.id]!.satisfaction} />}
+              />
+            </>
+          )}
           <Status
             unlocked={city.state === START_STATE_ID}
             text={city.state === START_STATE_ID ? t('info.unlocked') : t('info.lockedGermany')}

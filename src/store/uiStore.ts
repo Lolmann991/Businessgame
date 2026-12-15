@@ -31,6 +31,10 @@ export type PaperDocument =
 export type Tool =
   { kind: 'mast' } | { kind: 'node' } | { kind: 'dataCenter' } | { kind: 'cable'; from?: EntityRef } | null
 
+/** Globus-Ansicht (konzept/02-spielfunktionen.md, Abschnitt 11) */
+export const MAP_VIEWS = ['coverage', 'satisfaction', 'load'] as const
+export type MapView = (typeof MAP_VIEWS)[number]
+
 export interface Toast {
   id: number
   kind: 'info' | 'error' | 'success'
@@ -52,6 +56,8 @@ interface UiStore {
   setTool: (tool: Tool) => void
   toast: Toast | null
   showToast: (kind: Toast['kind'], text: string) => void
+  mapView: MapView
+  setMapView: (view: MapView) => void
 }
 
 let toastId = 0
@@ -75,4 +81,6 @@ export const useUiStore = create<UiStore>()((set) => ({
     set({ toast: { id: ++toastId, kind, text } })
     toastTimer = setTimeout(() => set({ toast: null }), 3500)
   },
+  mapView: 'coverage',
+  setMapView: (mapView) => set({ mapView }),
 }))
