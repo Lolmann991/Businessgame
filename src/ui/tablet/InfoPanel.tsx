@@ -118,7 +118,7 @@ export function InfoPanel() {
   }
 
   return (
-    <div className="tablet pointer-events-auto w-80">
+    <div className="tablet pointer-events-auto w-72">
       <div className="tablet-screen px-4 py-3">
         <div className="mb-2 flex items-center justify-between text-[10px] tracking-widest text-slate-500 uppercase">
           <span>{t('info.title')}</span>

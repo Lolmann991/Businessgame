@@ -8,18 +8,16 @@
     "date": "Datum",
     "pause": "Pause",
     "play": "Weiter",
-    "speed": "Tempo {{speed}}×"
+    "speed": "Tempo {{speed}}×",
+    "monthNet": "Saldo laufender Monat",
+    "inRed": "Konto im Minus – Insolvenz droht!"
   },
   "memo": {
     "title": "Aktennotiz",
     "body": "Willkommen in der Geschäftsführung! Unser Startgebiet ist Niedersachsen. Startkapital: {{money}}.",
-    "hint": "Leertaste = Pause · 1/2/3 = Tempo"
-  },
-  "report": {
-    "lastMonth": "Letzte Abrechnung",
-    "income": "Einnahmen",
-    "expenses": "Ausgaben",
-    "none": "Noch keine Abrechnung"
+    "body2": "Jeden Monat wird abgerechnet. Den Monatsbericht bekommst du hier auf den Tisch, alle Zahlen findest du in der Finanz-App.",
+    "hint": "Leertaste = Pause · 1/2/3 = Tempo",
+    "close": "Los geht's"
   },
   "info": {
     "title": "Kartenauskunft",
@@ -53,5 +51,72 @@
   "credits": {
     "map": "Kartendaten:",
     "cities": "Städte:"
+  },
+  "report": {
+    "title": "Monatsbericht",
+    "income": "Einnahmen",
+    "expenses": "Ausgaben",
+    "net": "Monatssaldo",
+    "balance": "Kontostand zum Monatsende",
+    "noEntries": "Keine Buchungen",
+    "stampOk": "Geprüft",
+    "stampRed": "Im Minus",
+    "warning": "Achtung: Das Konto ist im {{months}}. Monat in Folge im Minus. Nach {{max}} Monaten droht die Insolvenz!",
+    "file": "Abheften",
+    "pauseOnReport": "Spiel bei Monatsbericht anhalten",
+    "showReports": "Monatsbericht anzeigen"
+  },
+  "category": {
+    "mobileTariffs": "Mobilfunktarife",
+    "homeTariffs": "Internettarife",
+    "subsidies": "Fördermittel",
+    "construction": "Bau",
+    "maintenance": "Wartung & Betrieb",
+    "administration": "Verwaltung & Personal",
+    "marketing": "Marketing",
+    "research": "Forschung",
+    "interest": "Zinsen"
+  },
+  "apps": {
+    "network": "Netzausbau",
+    "tariffs": "Tarife",
+    "finance": "Finanzen",
+    "customers": "Kunden",
+    "marketing": "Marketing",
+    "research": "Forschung",
+    "partners": "Partner",
+    "abroad": "Ausland",
+    "messages": "Nachrichten",
+    "locked": "Folgt in Meilenstein {{milestone}}",
+    "close": "Schließen"
+  },
+  "finance": {
+    "balance": "Kontostand",
+    "currentMonth": "Laufender Monat",
+    "history": "Verlauf (letzte 12 Monate)",
+    "noHistory": "Noch kein Monat abgeschlossen.",
+    "reports": "Monatsberichte",
+    "open": "Ansehen",
+    "legendIncome": "Einnahmen",
+    "legendExpenses": "Ausgaben",
+    "legendBalance": "Kontostand",
+    "redWarning": "Konto im Minus seit {{months}} von {{max}} Monaten"
+  },
+  "messagesApp": {
+    "empty": "Noch keine Nachrichten.",
+    "markRead": "Alle gelesen"
+  },
+  "messages": {
+    "monthClosed": "Monatsabschluss {{monthName}}: Saldo {{netText}}.",
+    "inRed": "Konto im Minus ({{months}}/{{max}} Monate). Bei {{max}} Monaten in Folge droht die Insolvenz.",
+    "bankrupt": "Insolvenz! Das Unternehmen ist zahlungsunfähig.",
+    "test": "Test"
+  },
+  "gameOver": {
+    "title": "Insolvenzbescheid",
+    "body": "Das Konto war {{months}} Monate in Folge im Minus. Das Unternehmen ist zahlungsunfähig und wird abgewickelt.",
+    "stats": "Durchgehalten bis {{date}} · {{months}} Monate",
+    "stamp": "Insolvent",
+    "newGame": "Neues Spiel"
   }
 }

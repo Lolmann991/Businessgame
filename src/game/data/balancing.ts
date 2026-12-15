@@ -7,10 +7,14 @@ export const BALANCING = {
   startYear: 2027,
   /** Startkapital in Euro. */
   startMoney: 1_000_000,
-  /** Fixe Bürokosten pro Monat in Euro (vorläufig, bis echte Kosten existieren). */
-  monthlyOfficeCost: 5_000,
+  /** Fixe Verwaltungskosten (Büro, Personal) pro Monat in Euro. */
+  monthlyAdministrationCost: 5_000,
   /** Echte Millisekunden pro Spieltag bei Tempo 1×. */
   msPerDayAtSpeed1: 1000,
+  /** So viele Monatsabschlüsse in Folge im Minus führen zur Insolvenz. */
+  bankruptcyMonthsInRed: 3,
+  /** So viele Nachrichten werden höchstens aufbewahrt. */
+  maxMessages: 100,
 } as const
 
 /** Erlaubte Tempostufen. 0 = Pause. */

@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 export function Credits() {
   const { t } = useTranslation()
   return (
-    <div className="pointer-events-auto text-[10px] text-slate-500">
+    <div className="pointer-events-auto text-[10px] whitespace-nowrap text-slate-500">
       {t('credits.map')}{' '}
       <a
         className="underline hover:text-slate-300"
