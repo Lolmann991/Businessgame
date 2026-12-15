@@ -1,4 +1,4 @@
-import { DATA_CENTER, MASTS } from '../data/network'
+import { DATA_CENTER, MASTS, type MastGeneration } from '../data/network'
 import type { GameWorld } from '../world'
 import { coverCity } from './coverage'
 import type { EntityRef, NetworkDerived, NetworkState } from './types'
@@ -60,6 +60,9 @@ export function recomputeNetwork(net: NetworkState, world: GameWorld): NetworkSt
 
   const cityCoverage: Record<number, number> = {}
   const cityCapacity: Record<number, number> = {}
+  const cityGeneration: Record<number, MastGeneration> = {}
+  const generationOf = new Map(online.map((m) => [m.id, m.generation]))
+  const GEN_ORDER: MastGeneration[] = ['2G', '3G', '4G', '5G']
   let reachablePopulation = 0
 
   // Zuerst: welcher Mast deckt wie viele Einwohner in welcher Stadt ab?
@@ -69,6 +72,10 @@ export function recomputeNetwork(net: NetworkState, world: GameWorld): NetworkSt
     if (cov.fraction <= 0) continue
     cityCoverage[city.id] = cov.fraction
     reachablePopulation += city.population * cov.fraction
+    let best = 0
+    for (const mastId of cov.perMast.keys())
+      best = Math.max(best, GEN_ORDER.indexOf(generationOf.get(mastId) ?? '2G'))
+    cityGeneration[city.id] = GEN_ORDER[best]!
     for (const [mastId, part] of cov.perMast) {
       const list = mastShares.get(mastId) ?? []
       list.push({ cityId: city.id, people: city.population * part })
@@ -89,6 +96,7 @@ export function recomputeNetwork(net: NetworkState, world: GameWorld): NetworkSt
     onlineMasts: [...topo.onlineMasts].sort((a, b) => a - b),
     cityCoverage,
     cityCapacity,
+    cityGeneration,
     reachablePopulation: Math.round(reachablePopulation),
     dataCenterCapacity: topo.activeDataCenters.size * DATA_CENTER.capacity,
   }

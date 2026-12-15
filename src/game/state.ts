@@ -1,6 +1,7 @@
 import { BALANCING } from './data/balancing'
 import type { Ledger } from './finance'
 import type { GameMessage } from './messages'
+import { createMobileState, type MobileState } from './mobile/types'
 import { createNetworkState, type NetworkState } from './network/types'
 import { createRng, type RngState } from './rng'
 
@@ -27,6 +28,8 @@ export interface GameState {
   nextMessageId: number
   /** Mobilfunknetz: Masten, Knoten, Rechenzentren, Kabel, Kunden */
   network: NetworkState
+  /** Mobilfunktarife und Kunden */
+  mobile: MobileState
 }
 
 export interface MonthlyReport {
@@ -57,5 +60,6 @@ export function createInitialState(seed: number): GameState {
     messages: [],
     nextMessageId: 1,
     network: createNetworkState(),
+    mobile: createMobileState(),
   }
 }

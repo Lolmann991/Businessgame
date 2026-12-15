@@ -9,6 +9,14 @@ import {
   demolishCable,
   type BuildError,
 } from '../game/network/build'
+import {
+  createTariff,
+  deleteTariff,
+  setTariffStatus,
+  updateTariff,
+  type TariffError,
+} from '../game/mobile/tariffs'
+import type { MobileTariff, MobileTariffSpec } from '../game/mobile/types'
 import { recomputeNetwork } from '../game/network/topology'
 import type { EntityRef } from '../game/network/types'
 import { createInitialState, type GameState } from '../game/state'
@@ -19,6 +27,7 @@ import { useUiStore } from './uiStore'
 
 export type PlaceKind = 'mast' | 'node' | 'dataCenter'
 export type ActionResult = { ok: true; id?: number } | { ok: false; reason: BuildError }
+export type TariffActionResult = { ok: true; id: number } | { ok: false; errors: TariffError[] }
 
 interface GameStore {
   game: GameState
@@ -36,6 +45,10 @@ interface GameStore {
   connect: (a: EntityRef, b: EntityRef) => ActionResult
   demolish: (ref: EntityRef) => void
   demolishCable: (id: number) => void
+  createTariff: (spec: MobileTariffSpec) => TariffActionResult
+  updateTariff: (id: number, spec: MobileTariffSpec) => TariffActionResult
+  setTariffStatus: (id: number, status: MobileTariff['status']) => TariffActionResult
+  deleteTariff: (id: number) => TariffActionResult
 }
 
 export const useGameStore = create<GameStore>()((set, get) => ({
@@ -95,7 +108,19 @@ export const useGameStore = create<GameStore>()((set, get) => ({
   },
   demolish: (ref) => set((s) => ({ game: demolish(s.game, ref, s.world) })),
   demolishCable: (id) => set((s) => ({ game: demolishCable(s.game, id, s.world) })),
+  createTariff: (spec) => applyTariff(createTariff(get().game, spec)),
+  updateTariff: (id, spec) => applyTariff(updateTariff(get().game, id, spec)),
+  setTariffStatus: (id, status) => applyTariff(setTariffStatus(get().game, id, status)),
+  deleteTariff: (id) => applyTariff(deleteTariff(get().game, id)),
 }))
+
+function applyTariff(
+  r: { ok: true; state: GameState; id: number } | { ok: false; errors: TariffError[] },
+): TariffActionResult {
+  if (!r.ok) return r
+  useGameStore.setState({ game: r.state })
+  return { ok: true, id: r.id }
+}
 
 /** UI-Reaktionen auf Spielereignisse: Monatsbericht zeigen, bei Insolvenz anhalten. */
 function reactToChanges(before: GameState, after: GameState) {

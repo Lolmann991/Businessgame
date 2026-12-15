@@ -38,6 +38,8 @@ export interface NetworkDerived {
   cityCoverage: Record<number, number>
   /** Kundenkapazität der Masten je Stadt-ID */
   cityCapacity: Record<number, number>
+  /** Beste Netzgeneration, die eine Stadt erreicht */
+  cityGeneration: Record<number, MastGeneration>
   /** Einwohner im Funkbereich */
   reachablePopulation: number
   /** Summe Kapazität der Rechenzentren mit Online-Masten */
@@ -50,10 +52,6 @@ export interface NetworkState {
   nodes: NetNode[]
   dataCenters: DataCenter[]
   cables: Cable[]
-  /** Mobilfunkkunden je Stadt-ID */
-  customers: Record<number, number>
-  /** Summe Kunden × Tage im laufenden Monat (für anteilige Abrechnung) */
-  customerDays: number
   derived: NetworkDerived
 }
 
@@ -62,6 +60,7 @@ export function emptyDerived(): NetworkDerived {
     onlineMasts: [],
     cityCoverage: {},
     cityCapacity: {},
+    cityGeneration: {},
     reachablePopulation: 0,
     dataCenterCapacity: 0,
   }
@@ -74,8 +73,6 @@ export function createNetworkState(): NetworkState {
     nodes: [],
     dataCenters: [],
     cables: [],
-    customers: {},
-    customerDays: 0,
     derived: emptyDerived(),
   }
 }

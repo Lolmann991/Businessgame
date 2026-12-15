@@ -2,7 +2,8 @@ import { dayToDate, isFirstOfMonth } from './calendar'
 import { BALANCING } from './data/balancing'
 import { book, ledgerTotals, type LedgerCategory } from './finance'
 import { addMessage } from './messages'
-import { maintenanceCost, mobileRevenue, progressConstruction, updateCustomers } from './network/economy'
+import { mobileRevenue, updateMobileCustomers } from './mobile/demand'
+import { maintenanceCost, progressConstruction } from './network/economy'
 import { recomputeNetwork } from './network/topology'
 import type { GameState, MonthlyReport } from './state'
 import type { GameWorld } from './world'
@@ -24,7 +25,11 @@ export function advanceDay(state: GameState, world: GameWorld): GameState {
     }
   }
 
-  next = { ...next, network: updateCustomers(next.network, world), day: next.day + 1 }
+  next = {
+    ...next,
+    mobile: updateMobileCustomers(next.mobile, next.network.derived, world),
+    day: next.day + 1,
+  }
   if (isFirstOfMonth(next.day)) next = closeMonth(next)
   return next
 }
@@ -49,7 +54,7 @@ export interface MonthlyItem {
 export function monthlyItems(state: GameState): MonthlyItem[] {
   const daysInMonth = dayToDate(state.day - 1).day
   return [
-    { category: 'mobileTariffs', amount: mobileRevenue(state.network, daysInMonth) },
+    { category: 'mobileTariffs', amount: mobileRevenue(state.mobile, daysInMonth) },
     { category: 'maintenance', amount: -maintenanceCost(state.network) },
     { category: 'administration', amount: -BALANCING.monthlyAdministrationCost },
   ]
@@ -79,7 +84,7 @@ export function closeMonth(state: GameState): GameState {
     ledger: {},
     reports: [...next.reports, report],
     monthsInRed,
-    network: { ...next.network, customerDays: 0 },
+    mobile: { ...next.mobile, customerDays: {} },
   }
   next = addMessage(next, totals.net >= 0 ? 'success' : 'info', 'monthClosed', {
     year: prev.year,

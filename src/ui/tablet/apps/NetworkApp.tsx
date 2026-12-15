@@ -1,10 +1,21 @@
-import { Cable, CheckCircle2, Circle, RadioTower, Server, Waypoints, type LucideIcon } from 'lucide-react'
+import {
+  Cable,
+  CheckCircle2,
+  Circle,
+  RadioTower,
+  Server,
+  Tags,
+  Waypoints,
+  type LucideIcon,
+} from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { CABLE, DATA_CENTER, MASTS, MOBILE_BASE_TARIFF, NODE } from '../../../game/data/network'
-import { estimatedMonthlyRevenue, maintenanceCost, totalCustomers } from '../../../game/network/economy'
+import { CABLE, DATA_CENTER, MASTS, NODE } from '../../../game/data/network'
+import { estimatedMobileRevenue, totalMobileCustomers } from '../../../game/mobile/demand'
+import { activeTariffs } from '../../../game/mobile/tariffs'
+import { maintenanceCost } from '../../../game/network/economy'
 import { useGameStore } from '../../../store/gameStore'
 import { useUiStore, type Tool } from '../../../store/uiStore'
-import { formatMoney, formatNumber, formatPrice } from '../../common/format'
+import { formatMoney, formatNumber } from '../../common/format'
 
 type ToolKind = NonNullable<Tool>['kind']
 
@@ -19,13 +30,15 @@ const TOOLS: { kind: ToolKind; icon: LucideIcon; cost: () => string }[] = [
 export function NetworkApp() {
   const { t } = useTranslation()
   const net = useGameStore((s) => s.game.network)
+  const mobile = useGameStore((s) => s.game.mobile)
+  const openApp = useUiStore((s) => s.setOpenApp)
   const tool = useUiStore((s) => s.tool)
   const setTool = useUiStore((s) => s.setTool)
 
   const built = <T extends { buildDaysLeft: number }>(l: T[]) => l.filter((x) => x.buildDaysLeft <= 0).length
   const online = net.derived.onlineMasts.length
   const offline = built(net.masts) - online
-  const customers = totalCustomers(net)
+  const customers = totalMobileCustomers(mobile)
   const mastCapacity = net.masts
     .filter((m) => net.derived.onlineMasts.includes(m.id))
     .reduce((s, m) => s + MASTS[m.generation].capacity, 0)
@@ -111,10 +124,16 @@ export function NetworkApp() {
 
       <section>
         <h3 className="mb-1 text-xs tracking-widest text-slate-500 uppercase">{t('network.tariff')}</h3>
-        <Stat label={t('network.baseTariff')} value={formatPrice(MOBILE_BASE_TARIFF.price)} />
-        <Stat label={t('network.estRevenue')} value={formatMoney(estimatedMonthlyRevenue(net))} />
+        <Stat label={t('network.activeTariffs')} value={formatNumber(activeTariffs(mobile).length)} />
+        <Stat label={t('network.estRevenue')} value={formatMoney(estimatedMobileRevenue(mobile))} />
         <Stat label={t('network.maintenance')} value={formatMoney(maintenanceCost(net))} />
-        <p className="mt-1 text-[11px] text-slate-500">{t('network.tariffNote')}</p>
+        <button
+          type="button"
+          onClick={() => openApp('tariffs')}
+          className="mt-2 flex items-center gap-1.5 text-xs text-signal hover:underline"
+        >
+          <Tags className="size-3.5" /> {t('network.openTariffs')}
+        </button>
       </section>
     </div>
   )

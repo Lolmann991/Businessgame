@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { START_STATE_ID, START_VIEW } from '../../game/data/regions'
 import { householdsOf, summarizeState } from '../../game/geo'
+import { cityMobileCustomers } from '../../game/mobile/demand'
 import { globeView } from '../../globe/globeView'
 import { useGeoStore } from '../../store/geoStore'
 import { useUiStore } from '../../store/uiStore'
@@ -40,6 +41,7 @@ export function InfoPanel() {
   const error = useGeoStore((s) => s.error)
   const selection = useUiStore((s) => s.selection)
   const network = useGameStore((s) => s.game.network)
+  const mobile = useGameStore((s) => s.game.mobile)
 
   let content: ReactNode = <p className="text-sm text-slate-400">{t('info.hint')}</p>
 
@@ -63,7 +65,10 @@ export function InfoPanel() {
             label={t('info.mobileCoverage')}
             value={formatPercent(network.derived.cityCoverage[city.id] ?? 0)}
           />
-          <InfoRow label={t('info.mobileCustomers')} value={formatNumber(network.customers[city.id] ?? 0)} />
+          <InfoRow
+            label={t('info.mobileCustomers')}
+            value={formatNumber(cityMobileCustomers(mobile, city.id))}
+          />
           <Status
             unlocked={city.state === START_STATE_ID}
             text={city.state === START_STATE_ID ? t('info.unlocked') : t('info.lockedGermany')}
