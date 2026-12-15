@@ -67,3 +67,17 @@ export function formatMonthShort(year: number, month: number): string {
 export function formatNumber(value: number): string {
   return integer.format(value)
 }
+
+const price = new Intl.NumberFormat(LOCALE, { style: 'currency', currency: 'EUR', minimumFractionDigits: 2 })
+
+/** Preis mit Cent, z. B. „9,99 €“. */
+export function formatPrice(value: number): string {
+  return price.format(value)
+}
+
+const percent = new Intl.NumberFormat(LOCALE, { style: 'percent', maximumFractionDigits: 0 })
+
+/** 0.42 → „42 %“ */
+export function formatPercent(fraction: number): string {
+  return percent.format(fraction)
+}

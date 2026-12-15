@@ -1,7 +1,11 @@
 import { useMemo } from 'react'
 import type { ThreeEvent } from '@react-three/fiber'
 import { CanvasTexture, SRGBColorSpace } from 'three'
+import { START_STATE_ID } from '../game/data/regions'
+import { useGameStore } from '../store/gameStore'
+import { useHoverStore } from '../store/hoverStore'
 import { useUiStore } from '../store/uiStore'
+import { useBuildErrorText } from './useBuildErrorText'
 import { vector3ToLatLon } from './coords'
 import type { GeoData } from './geoData'
 import { drawGermanyTexture, drawWorldTexture, GERMANY_BOX } from './mapTexture'
@@ -21,6 +25,10 @@ function makeTexture(canvas: HTMLCanvasElement): CanvasTexture {
 /** Der Planet: Kugel mit Welt-Textur plus hochauflösendes Detailstück für Deutschland. */
 export function Earth({ data }: { data: GeoData }) {
   const select = useUiStore((s) => s.select)
+  const tool = useUiStore((s) => s.tool)
+  const showToast = useUiStore((s) => s.showToast)
+  const place = useGameStore((s) => s.place)
+  const errorText = useBuildErrorText()
   const worldTexture = useMemo(() => makeTexture(drawWorldTexture(data)), [data])
   const germanyTexture = useMemo(() => makeTexture(drawGermanyTexture(data)), [data])
   const box = GERMANY_BOX
@@ -29,12 +37,37 @@ export function Earth({ data }: { data: GeoData }) {
     if (e.delta > DRAG_THRESHOLD_PX) return
     e.stopPropagation()
     const { lat, lon } = vector3ToLatLon(e.point)
-    select(pickRegion(data, lat, lon))
+    const region = pickRegion(data, lat, lon)
+    if (!tool) {
+      select(region)
+      return
+    }
+    if (tool.kind === 'cable') {
+      showToast('info', errorText('needEntity'))
+      return
+    }
+    // Bauen nur in freigeschalteten Regionen (zurzeit: Startregion)
+    if (region?.kind !== 'state' || region.id !== START_STATE_ID) {
+      showToast('error', errorText('outsideRegion'))
+      return
+    }
+    const r = place(tool.kind, { lat, lon })
+    if (!r.ok) showToast('error', errorText(r.reason))
+    else if (r.id !== undefined) select({ kind: tool.kind, id: r.id })
+  }
+
+  const onPointerMove = (e: ThreeEvent<PointerEvent>) => {
+    if (!tool) return
+    useHoverStore.setState({ point: vector3ToLatLon(e.point) })
   }
 
   return (
     <group>
-      <mesh onClick={onClick}>
+      <mesh
+        onClick={onClick}
+        onPointerMove={onPointerMove}
+        onPointerOut={() => useHoverStore.setState({ point: null })}
+      >
         <sphereGeometry args={[1, 128, 64]} />
         <meshStandardMaterial map={worldTexture} roughness={0.95} metalness={0} />
       </mesh>

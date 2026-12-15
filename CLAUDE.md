@@ -11,3 +11,6 @@
 - Neue regelmäßige Monatsposten (Wartung, Tarife, Zinsen …) in `monthlyItems()` in `src/game/tick.ts` ergänzen.
 - Spielnachrichten über `addMessage()` mit i18n-Schlüssel unter `messages.` anlegen.
 - Im Dev-Server (`npm run dev`) sind die Stores als `window.__stores` erreichbar (für Browser-Tests).
+- Netzlogik in `src/game/network/`; statische Städte kommen als `GameWorld`-Parameter (nicht im Spielstand).
+- Nach jeder Netzänderung `recomputeNetwork()` aufrufen (Abdeckung, Online-Status, Kapazitäten).
+- Vite `base` ist `./` (relativ) – keine absoluten Pfade wie `/bussinessgame/...` im Code verwenden, sondern `import.meta.env.BASE_URL`.

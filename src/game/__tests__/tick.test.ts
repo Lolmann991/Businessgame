@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest'
 import { dayToDate } from '../calendar'
 import { BALANCING } from '../data/balancing'
 import { createInitialState, type GameState } from '../state'
-import { advanceDay, advanceDays } from '../tick'
+import { advanceDay, advanceDays as advance } from '../tick'
+import { EMPTY_WORLD } from '../world'
+
+const advanceDays = (s: GameState, n: number) => advance(s, n, EMPTY_WORLD)
 
 const cost = BALANCING.monthlyAdministrationCost
 
@@ -26,7 +29,7 @@ describe('Spielschleife', () => {
 
   it('verändert den alten Zustand nicht', () => {
     const s = createInitialState(1)
-    advanceDay(s)
+    advanceDay(s, EMPTY_WORLD)
     expect(s.day).toBe(0)
   })
 
@@ -65,7 +68,7 @@ describe('Insolvenz', () => {
     expect(s.status).toBe('bankrupt')
     expect(s.reports).toHaveLength(BALANCING.bankruptcyMonthsInRed)
     expect(s.messages.at(-1)?.key).toBe('bankrupt')
-    expect(advanceDay(s)).toBe(s)
+    expect(advanceDay(s, EMPTY_WORLD)).toBe(s)
   })
 
   it('setzt den Zähler zurück, wenn das Konto wieder im Plus ist', () => {

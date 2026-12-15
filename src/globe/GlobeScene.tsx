@@ -12,6 +12,7 @@ import { latLonToVector3 } from './coords'
 import { Earth } from './Earth'
 import { GlobeLabels } from './GlobeLabels'
 import { globeView } from './globeView'
+import { NetworkLayer } from './NetworkLayer'
 
 const startPosition = latLonToVector3(START_VIEW.lat, START_VIEW.lon, 2.6).toArray()
 
@@ -19,6 +20,8 @@ const startPosition = latLonToVector3(START_VIEW.lat, START_VIEW.lon, 2.6).toArr
 export default function GlobeScene() {
   const data = useGeoStore((s) => s.data)
   const select = useUiStore((s) => s.select)
+  const setTool = useUiStore((s) => s.setTool)
+  const hasTool = useUiStore((s) => s.tool !== null)
 
   // Beim ersten Laden auf die Startregion zufliegen
   useEffect(() => {
@@ -31,6 +34,13 @@ export default function GlobeScene() {
         camera={{ position: startPosition, fov: 40, near: 0.001, far: 200 }}
         dpr={[1, 2]}
         onPointerMissed={() => select(null)}
+        onContextMenu={(e) => {
+          // Rechtsklick bricht das Bauwerkzeug ab
+          if (!hasTool) return
+          e.preventDefault()
+          setTool(null)
+        }}
+        style={{ cursor: hasTool ? 'crosshair' : undefined }}
       >
         <color attach="background" args={['#05070d']} />
         <ambientLight intensity={0.85} />
@@ -41,6 +51,7 @@ export default function GlobeScene() {
             <Earth data={data} />
             <Borders data={data} />
             <CityMarkers cities={data.cities} />
+            <NetworkLayer />
           </>
         )}
         <Atmosphere />

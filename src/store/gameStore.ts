@@ -1,25 +1,50 @@
 import { create } from 'zustand'
 import type { Speed } from '../game/data/balancing'
+import {
+  buildCable,
+  buildDataCenter,
+  buildMast,
+  buildNode,
+  demolish,
+  demolishCable,
+  type BuildError,
+} from '../game/network/build'
+import { recomputeNetwork } from '../game/network/topology'
+import type { EntityRef } from '../game/network/types'
 import { createInitialState, type GameState } from '../game/state'
 import { advanceDays } from '../game/tick'
+import { EMPTY_WORLD, type GameWorld } from '../game/world'
 import { useSettingsStore } from './settingsStore'
 import { useUiStore } from './uiStore'
 
+export type PlaceKind = 'mast' | 'node' | 'dataCenter'
+export type ActionResult = { ok: true; id?: number } | { ok: false; reason: BuildError }
+
 interface GameStore {
   game: GameState
+  /** Statische Weltdaten (Städte); erst nach dem Laden der Geodaten gefüllt */
+  world: GameWorld
   speed: Speed
   /** Tempo vor der letzten Pause, für die Leertaste. */
   lastSpeed: Exclude<Speed, 0>
+  setWorld: (world: GameWorld) => void
   setSpeed: (speed: Speed) => void
   togglePause: () => void
   advance: (days: number) => void
   newGame: (seed: number) => void
+  place: (kind: PlaceKind, at: { lat: number; lon: number }) => ActionResult
+  connect: (a: EntityRef, b: EntityRef) => ActionResult
+  demolish: (ref: EntityRef) => void
+  demolishCable: (id: number) => void
 }
 
 export const useGameStore = create<GameStore>()((set, get) => ({
   game: createInitialState(1),
+  world: EMPTY_WORLD,
   speed: 0,
   lastSpeed: 1,
+  setWorld: (world) =>
+    set((s) => ({ world, game: { ...s.game, network: recomputeNetwork(s.game.network, world) } })),
   setSpeed: (speed) => {
     if (get().game.status !== 'running') return
     set((s) => ({ speed, lastSpeed: speed === 0 ? s.lastSpeed : speed }))
@@ -29,20 +54,47 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     setSpeed(speed === 0 ? lastSpeed : 0)
   },
   advance: (days) => {
-    const before = get().game
-    const game = advanceDays(before, days)
+    const { game: before, world } = get()
+    const game = advanceDays(before, days, world)
     set({ game })
     reactToChanges(before, game)
   },
   newGame: (seed) => {
-    set({ game: createInitialState(seed), speed: 0 })
+    set((s) => ({
+      game: {
+        ...createInitialState(seed),
+        network: recomputeNetwork(createInitialState(seed).network, s.world),
+      },
+      speed: 0,
+    }))
     useUiStore.setState({
       document: { kind: 'welcome' },
       openApp: null,
       selection: null,
+      tool: null,
       lastReadMessageId: 0,
     })
   },
+  place: (kind, at) => {
+    const game = get().game
+    const r =
+      kind === 'mast'
+        ? buildMast(game, at)
+        : kind === 'node'
+          ? buildNode(game, at)
+          : buildDataCenter(game, at)
+    if (!r.ok) return r
+    set({ game: r.state })
+    return { ok: true, id: r.id }
+  },
+  connect: (a, b) => {
+    const r = buildCable(get().game, a, b)
+    if (!r.ok) return r
+    set({ game: r.state })
+    return { ok: true, id: r.id }
+  },
+  demolish: (ref) => set((s) => ({ game: demolish(s.game, ref, s.world) })),
+  demolishCable: (id) => set((s) => ({ game: demolishCable(s.game, id, s.world) })),
 }))
 
 /** UI-Reaktionen auf Spielereignisse: Monatsbericht zeigen, bei Insolvenz anhalten. */

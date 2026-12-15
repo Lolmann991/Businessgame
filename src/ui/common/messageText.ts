@@ -9,5 +9,6 @@ export function messageText(t: TFunction, m: GameMessage): string {
   if (typeof p.year === 'number' && typeof p.month === 'number')
     extra.monthName = formatMonth(p.year, p.month)
   if (typeof p.net === 'number') extra.netText = formatMoneySigned(p.net)
+  if (typeof p.entity === 'string') extra.entityName = t(`entity.${p.entity}`)
   return t(`messages.${m.key}`, { ...p, ...extra })
 }

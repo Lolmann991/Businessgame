@@ -2,21 +2,37 @@ import { dayToDate, isFirstOfMonth } from './calendar'
 import { BALANCING } from './data/balancing'
 import { book, ledgerTotals, type LedgerCategory } from './finance'
 import { addMessage } from './messages'
+import { maintenanceCost, mobileRevenue, progressConstruction, updateCustomers } from './network/economy'
+import { recomputeNetwork } from './network/topology'
 import type { GameState, MonthlyReport } from './state'
+import type { GameWorld } from './world'
 
-/** Rückt das Spiel um einen Tag vor. Reine Funktion: gibt einen neuen Zustand zurück. */
-export function advanceDay(state: GameState): GameState {
+/**
+ * Rückt das Spiel um einen Tag vor. Reine Funktion: gibt einen neuen Zustand zurück.
+ * Reihenfolge: Bau → Kunden (für den abgelaufenen Tag) → Datum → ggf. Monatsabschluss.
+ */
+export function advanceDay(state: GameState, world: GameWorld): GameState {
   if (state.status !== 'running') return state
-  const day = state.day + 1
-  let next: GameState = { ...state, day }
-  if (isFirstOfMonth(day)) next = closeMonth(next)
+  let next = state
+
+  const { network, completed } = progressConstruction(next.network)
+  next = { ...next, network }
+  if (completed.length > 0) {
+    next = { ...next, network: recomputeNetwork(next.network, world) }
+    for (const c of completed) {
+      if (c.kind !== 'cable') next = addMessage(next, 'success', 'buildDone', { entity: c.kind })
+    }
+  }
+
+  next = { ...next, network: updateCustomers(next.network, world), day: next.day + 1 }
+  if (isFirstOfMonth(next.day)) next = closeMonth(next)
   return next
 }
 
 /** Rückt das Spiel um mehrere Tage vor (stoppt bei Insolvenz). */
-export function advanceDays(state: GameState, days: number): GameState {
+export function advanceDays(state: GameState, days: number, world: GameWorld): GameState {
   let next = state
-  for (let i = 0; i < days && next.status === 'running'; i++) next = advanceDay(next)
+  for (let i = 0; i < days && next.status === 'running'; i++) next = advanceDay(next, world)
   return next
 }
 
@@ -27,11 +43,16 @@ export interface MonthlyItem {
 }
 
 /**
- * Alle regelmäßigen Monatsposten. Hier docken spätere Systeme an
- * (Tarife, Wartung von Masten und Rechenzentren, Kreditzinsen, Partner …).
+ * Alle regelmäßigen Monatsposten. Hier docken spätere Systeme an (Internettarife, Kreditzinsen, Partner …).
+ * Wird am 1. des Folgemonats für den abgelaufenen Monat aufgerufen.
  */
-export function monthlyItems(_state: GameState): MonthlyItem[] {
-  return [{ category: 'administration', amount: -BALANCING.monthlyAdministrationCost }]
+export function monthlyItems(state: GameState): MonthlyItem[] {
+  const daysInMonth = dayToDate(state.day - 1).day
+  return [
+    { category: 'mobileTariffs', amount: mobileRevenue(state.network, daysInMonth) },
+    { category: 'maintenance', amount: -maintenanceCost(state.network) },
+    { category: 'administration', amount: -BALANCING.monthlyAdministrationCost },
+  ]
 }
 
 /**
@@ -53,7 +74,13 @@ export function closeMonth(state: GameState): GameState {
     balance: next.money,
     monthsInRed,
   }
-  next = { ...next, ledger: {}, reports: [...next.reports, report], monthsInRed }
+  next = {
+    ...next,
+    ledger: {},
+    reports: [...next.reports, report],
+    monthsInRed,
+    network: { ...next.network, customerDays: 0 },
+  }
   next = addMessage(next, totals.net >= 0 ? 'success' : 'info', 'monthClosed', {
     year: prev.year,
     month: prev.month,

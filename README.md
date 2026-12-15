@@ -11,7 +11,10 @@ mit einer UI im Tablet- und Papier-Look. Das Spiel läuft über GitHub Pages.
 ## Spielen
 
 Online: https://lolmann991.github.io/bussinessgame/
-(GitHub → Settings → Pages → „Deploy from a branch“ → `main` / `/docs`)
+
+GitHub → Settings → Pages → „Deploy from a branch“ → Branch `main`, Ordner **`/docs`** (empfohlen).
+Steht der Ordner auf `/ (root)`, leitet die Quell-`index.html` automatisch zum fertigen Spiel in `docs/` weiter
+(Adresse dann `…/bussinessgame/docs/`).
 
 ## Entwicklung
 
@@ -38,4 +41,5 @@ npm run dev
 - [x] Meilenstein 1: Grundgerüst (Vite, React, TypeScript, Tailwind, Zustand, i18n, Vitest, ESLint/Prettier, GitHub Pages)
 - [x] Meilenstein 2: 3D-Globus mit Ländern, Bundesländern und Städten, Niedersachsen als Startregion, Klick-Infos
 - [x] Meilenstein 3: Spielschleife, Buchhaltung mit Kategorien, Monatsberichte, Finanz- und Nachrichten-App, Insolvenz
-- [ ] Meilenstein 4: Mobilfunk-Kern (Mast, Funkkreis, Umleitknoten, Kabel, Rechenzentrum, erstes Geld)
+- [x] Meilenstein 4: Mobilfunk-Kern (Funkmast, Funkkreis, Umleitknoten, Kabel, Rechenzentrum, Kunden, erste Einnahmen)
+- [ ] Meilenstein 5: Tarif-Editor für Mobilfunk

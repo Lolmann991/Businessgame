@@ -23,7 +23,7 @@ interface AppDef {
 
 /** Reihenfolge und Verfügbarkeit (siehe konzept/02-spielfunktionen.md, Abschnitte 11 und 12). */
 const APPS: AppDef[] = [
-  { id: 'network', icon: RadioTower, milestone: 4 },
+  { id: 'network', icon: RadioTower },
   { id: 'tariffs', icon: Tags, milestone: 5 },
   { id: 'finance', icon: BadgeEuro },
   { id: 'customers', icon: Users, milestone: 6 },

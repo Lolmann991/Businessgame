@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { BALANCING } from '../game/data/balancing'
 import { useGameStore } from './gameStore'
+import { useUiStore } from './uiStore'
 
 /** Höchstens so viele Tage werden pro Frame nachgeholt (z. B. nach einem Ruckler). */
 const MAX_DAYS_PER_FRAME = 4
@@ -12,9 +13,11 @@ const MAX_DAYS_PER_FRAME = 4
  */
 export function useGameLoop(): void {
   const speed = useGameStore((s) => s.speed)
+  // Ohne Weltdaten (Städte) läuft die Zeit noch nicht
+  const ready = useGameStore((s) => s.world.cities.length > 0)
 
   useEffect(() => {
-    if (speed === 0) return
+    if (speed === 0 || !ready) return
     const msPerDay = BALANCING.msPerDayAtSpeed1 / speed
     let frame = 0
     let last = performance.now()
@@ -31,10 +34,10 @@ export function useGameLoop(): void {
     }
     frame = requestAnimationFrame(loop)
     return () => cancelAnimationFrame(frame)
-  }, [speed])
+  }, [speed, ready])
 }
 
-/** Leertaste = Pause/Weiter, Tasten 1–3 = Tempo. */
+/** Leertaste = Pause/Weiter, Tasten 1–3 = Tempo, Esc = Bauwerkzeug abbrechen. */
 export function useGameHotkeys(): void {
   const togglePause = useGameStore((s) => s.togglePause)
   const setSpeed = useGameStore((s) => s.setSpeed)
@@ -42,7 +45,9 @@ export function useGameHotkeys(): void {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return
-      if (e.code === 'Space') {
+      if (e.key === 'Escape') {
+        useUiStore.getState().setTool(null)
+      } else if (e.code === 'Space') {
         e.preventDefault()
         togglePause()
       } else if (e.key === '1') setSpeed(1)

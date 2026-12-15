@@ -6,7 +6,9 @@ import { householdsOf, summarizeState } from '../../game/geo'
 import { globeView } from '../../globe/globeView'
 import { useGeoStore } from '../../store/geoStore'
 import { useUiStore } from '../../store/uiStore'
-import { formatNumber } from '../common/format'
+import { useGameStore } from '../../store/gameStore'
+import { formatNumber, formatPercent } from '../common/format'
+import { EntityInfo, InfoRow, InfoTitle } from './EntityInfo'
 
 const CONTINENT_KEYS: Record<string, string> = {
   Europe: 'europe',
@@ -16,15 +18,6 @@ const CONTINENT_KEYS: Record<string, string> = {
   'South America': 'southAmerica',
   Oceania: 'oceania',
   Antarctica: 'antarctica',
-}
-
-function Row({ label, value }: { label: string; value: ReactNode }) {
-  return (
-    <div className="flex justify-between gap-4 border-b border-white/5 py-1 text-sm">
-      <span className="text-slate-400">{label}</span>
-      <span className="text-right tabular-nums">{value}</span>
-    </div>
-  )
 }
 
 function Status({ unlocked, text }: { unlocked: boolean; text: string }) {
@@ -46,6 +39,7 @@ export function InfoPanel() {
   const data = useGeoStore((s) => s.data)
   const error = useGeoStore((s) => s.error)
   const selection = useUiStore((s) => s.selection)
+  const network = useGameStore((s) => s.game.network)
 
   let content: ReactNode = <p className="text-sm text-slate-400">{t('info.hint')}</p>
 
@@ -53,16 +47,23 @@ export function InfoPanel() {
     content = <p className="text-sm text-red-400">{error}</p>
   } else if (!data) {
     content = <p className="text-sm text-slate-400">{t('info.loading')}</p>
+  } else if (selection?.kind === 'mast' || selection?.kind === 'node' || selection?.kind === 'dataCenter') {
+    content = <EntityInfo kind={selection.kind} id={selection.id} />
   } else if (selection?.kind === 'city') {
     const city = data.cities.find((c) => c.id === selection.id)
     const state = data.states.find((s) => s.properties.id === city?.state)
     if (city) {
       content = (
         <>
-          <Title icon={<Building2 className="size-4" />} kind={t('info.city')} name={city.name} />
-          <Row label={t('info.state')} value={state?.properties.name ?? '–'} />
-          <Row label={t('info.population')} value={formatNumber(city.population)} />
-          <Row label={t('info.households')} value={formatNumber(householdsOf(city))} />
+          <InfoTitle icon={<Building2 className="size-4" />} kind={t('info.city')} name={city.name} />
+          <InfoRow label={t('info.state')} value={state?.properties.name ?? '–'} />
+          <InfoRow label={t('info.population')} value={formatNumber(city.population)} />
+          <InfoRow label={t('info.households')} value={formatNumber(householdsOf(city))} />
+          <InfoRow
+            label={t('info.mobileCoverage')}
+            value={formatPercent(network.derived.cityCoverage[city.id] ?? 0)}
+          />
+          <InfoRow label={t('info.mobileCustomers')} value={formatNumber(network.customers[city.id] ?? 0)} />
           <Status
             unlocked={city.state === START_STATE_ID}
             text={city.state === START_STATE_ID ? t('info.unlocked') : t('info.lockedGermany')}
@@ -84,10 +85,14 @@ export function InfoPanel() {
       const unlocked = state.properties.id === START_STATE_ID
       content = (
         <>
-          <Title icon={<MapPin className="size-4" />} kind={t('info.state')} name={state.properties.name} />
-          <Row label={t('info.cities')} value={formatNumber(summary.cityCount)} />
-          <Row label={t('info.cityPopulation')} value={formatNumber(summary.cityPopulation)} />
-          <Row label={t('info.largestCity')} value={summary.largestCity?.name ?? '–'} />
+          <InfoTitle
+            icon={<MapPin className="size-4" />}
+            kind={t('info.state')}
+            name={state.properties.name}
+          />
+          <InfoRow label={t('info.cities')} value={formatNumber(summary.cityCount)} />
+          <InfoRow label={t('info.cityPopulation')} value={formatNumber(summary.cityPopulation)} />
+          <InfoRow label={t('info.largestCity')} value={summary.largestCity?.name ?? '–'} />
           <Status unlocked={unlocked} text={unlocked ? t('info.unlocked') : t('info.lockedGermany')} />
         </>
       )
@@ -104,13 +109,13 @@ export function InfoPanel() {
             : t('info.lockedWorld')
       content = (
         <>
-          <Title
+          <InfoTitle
             icon={<Globe2 className="size-4" />}
             kind={t('info.country')}
             name={country.properties.name}
           />
-          <Row label={t('info.continent')} value={continentKey ? t(`continent.${continentKey}`) : '–'} />
-          <Row label={t('info.population')} value={formatNumber(country.properties.population)} />
+          <InfoRow label={t('info.continent')} value={continentKey ? t(`continent.${continentKey}`) : '–'} />
+          <InfoRow label={t('info.population')} value={formatNumber(country.properties.population)} />
           <Status unlocked={false} text={phase} />
         </>
       )
@@ -132,18 +137,6 @@ export function InfoPanel() {
         </div>
         {content}
       </div>
-    </div>
-  )
-}
-
-function Title({ icon, kind, name }: { icon: ReactNode; kind: string; name: string }) {
-  return (
-    <div className="mb-2">
-      <div className="flex items-center gap-1.5 text-xs text-signal">
-        {icon}
-        {kind}
-      </div>
-      <div className="text-lg leading-tight font-semibold">{name}</div>
     </div>
   )
 }
