@@ -15,4 +15,6 @@
 - Nach jeder Netzänderung `recomputeNetwork()` aufrufen (Abdeckung, Online-Status, Kapazitäten).
 - Vite `base` ist `./` (relativ) – keine absoluten Pfade wie `/bussinessgame/...` im Code verwenden, sondern `import.meta.env.BASE_URL`.
 - Tarif- und Kundenlogik in `src/game/mobile/` (Marktwert, Nachfrage, Kunden je Stadt und Tarif); Tarifwerte in `src/game/data/tariffs.ts`.
-- Zufriedenheit/Kündigungen in `src/game/mobile/satisfaction.ts`, Werte in `src/game/data/customers.ts`; Marktpreise je Land über `GameState.market` (`priceIndexFor`), nicht fest im Code.
+- Zufriedenheit/Kündigungen für beide Sparten in `src/game/customers/` (`satisfaction.ts`, `flow.ts`), Werte in `src/game/data/customers.ts`; Marktpreise je Land über `GameState.market` (`priceIndexFor`), nicht fest im Code.
+- Heiminternet in `src/game/home/` (Tarife, Preise, Nachfrage) und `src/game/network/homeBuild.ts` (Ortsnetz-Ausbau), Werte in `src/game/data/home.ts`.
+- Die Rechenzentrum-Kapazität teilen sich Mobilfunk und Heiminternet: `dataCenterShare()` wird einmal täglich in `updateCustomers()` (`src/game/tick.ts`) aus beiden Sparten berechnet.

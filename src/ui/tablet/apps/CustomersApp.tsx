@@ -2,27 +2,38 @@ import { useMemo, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { REFERENCE_OFFERS } from '../../../game/data/market'
 import { START_STATE_ID } from '../../../game/data/regions'
-import {
-  cityMobileCustomers,
-  monthLost,
-  overallSatisfaction,
-  totalMobileCustomers,
-} from '../../../game/mobile/demand'
+import { cityCustomers, totalCustomers } from '../../../game/customers/types'
+import { HOME_TECH, HOME_TECH_ORDER } from '../../../game/data/home'
+import { homeMarketValue } from '../../../game/home/pricing'
+import { monthLost, overallSatisfaction } from '../../../game/mobile/demand'
 import { marketValue } from '../../../game/mobile/pricing'
-import { CHURN_REASONS } from '../../../game/mobile/satisfaction'
+import { CHURN_REASONS } from '../../../game/customers/satisfaction'
 import { globeView } from '../../../globe/globeView'
 import { useGameStore } from '../../../store/gameStore'
-import { useUiStore } from '../../../store/uiStore'
+import { useUiStore, type Segment } from '../../../store/uiStore'
 import { formatMonthShort, formatNumber, formatPercent, formatPrice } from '../../common/format'
 import { ProblemTags, SatisfactionValue, ScoreBar, UtilizationValue } from './CustomerParts'
+import { SegmentContent, SegmentTabs } from './TariffParts'
 import { tariffSummary, useHomePriceIndex, useNetworkGeneration } from './tariffUi'
 
 const CITY_LIMIT = 25
 
-/** Kunden-App: Kundenzahlen, Zufriedenheit, Kündigungsgründe, Städte und Marktpreise. */
+/** Kunden-App: Kundenzahlen, Zufriedenheit, Kündigungsgründe, Städte und Marktpreise je Sparte. */
 export function CustomersApp() {
+  return (
+    <div className="space-y-4">
+      <SegmentTabs />
+      <SegmentContent
+        mobile={<SegmentCustomers segment="mobile" />}
+        home={<SegmentCustomers segment="home" />}
+      />
+    </div>
+  )
+}
+
+function SegmentCustomers({ segment }: { segment: Segment }) {
   const { t } = useTranslation()
-  const mobile = useGameStore((s) => s.game.mobile)
+  const data = useGameStore((s) => (segment === 'mobile' ? s.game.mobile : s.game.home))
   const image = useGameStore((s) => s.game.image)
   const reports = useGameStore((s) => s.game.reports)
   const cities = useGameStore((s) => s.world.cities)
@@ -31,21 +42,24 @@ export function CustomersApp() {
   const gen = useNetworkGeneration()
   const [showAll, setShowAll] = useState(false)
 
-  const total = totalMobileCustomers(mobile)
-  const sat = overallSatisfaction(mobile)
-  const lost = monthLost(mobile)
+  const total = totalCustomers(data.customers)
+  const sat = overallSatisfaction(data)
+  const lost = monthLost(data)
   const rows = useMemo(() => {
     const byId = new Map(cities.map((c) => [c.id, c]))
-    return Object.entries(mobile.cities)
+    return Object.entries(data.cities)
       .map(([id, status]) => ({
         city: byId.get(Number(id))!,
         status,
-        customers: cityMobileCustomers(mobile, Number(id)),
+        customers: cityCustomers(data.customers, Number(id)),
       }))
       .filter((r) => r.city)
       .sort((a, b) => b.customers - a.customers || b.city.population - a.city.population)
-  }, [mobile, cities])
-  const history = reports.slice(-6).reverse()
+  }, [data, cities])
+  const history = reports
+    .slice(-6)
+    .reverse()
+    .map((r) => ({ ...r, seg: segment === 'mobile' ? r.customers : r.homeCustomers }))
 
   return (
     <div className="space-y-5">
@@ -64,7 +78,7 @@ export function CustomersApp() {
           label={t('customers.thisMonth')}
           value={
             <>
-              <span className="text-emerald-300">+{formatNumber(mobile.month.gained)}</span>{' '}
+              <span className="text-emerald-300">+{formatNumber(data.month.gained)}</span>{' '}
               <span className="text-red-300">−{formatNumber(lost)}</span>
             </>
           }
@@ -85,10 +99,10 @@ export function CustomersApp() {
         {lost < 1 ? (
           <p className="text-sm text-slate-400">{t('customers.noChurn')}</p>
         ) : (
-          CHURN_REASONS.filter((r) => (mobile.month.lost[r] ?? 0) >= 1)
-            .sort((a, b) => (mobile.month.lost[b] ?? 0) - (mobile.month.lost[a] ?? 0))
+          CHURN_REASONS.filter((r) => (data.month.lost[r] ?? 0) >= 1)
+            .sort((a, b) => (data.month.lost[b] ?? 0) - (data.month.lost[a] ?? 0))
             .map((r) => {
-              const n = mobile.month.lost[r] ?? 0
+              const n = data.month.lost[r] ?? 0
               return (
                 <Row key={r} label={t(`churnReason.${r}`)}>
                   {formatNumber(n)} <span className="text-slate-500">({formatPercent(n / lost)})</span>
@@ -96,16 +110,18 @@ export function CustomersApp() {
               )
             })
         )}
-        {mobile.month.switched >= 1 && (
+        {data.month.switched >= 1 && (
           <Row label={t('customers.switched')}>
-            <span className="text-slate-400">{formatNumber(mobile.month.switched)}</span>
+            <span className="text-slate-400">{formatNumber(data.month.switched)}</span>
           </Row>
         )}
       </Section>
 
       <Section title={t('customers.cities', { count: rows.length })}>
         {rows.length === 0 ? (
-          <p className="text-sm text-slate-400">{t('customers.noCities')}</p>
+          <p className="text-sm text-slate-400">
+            {t(segment === 'mobile' ? 'customers.noCities' : 'customers.noHomeCities')}
+          </p>
         ) : (
           <ul className="divide-y divide-white/5">
             {(showAll ? rows : rows.slice(0, CITY_LIMIT)).map(({ city, status, customers }) => (
@@ -146,25 +162,43 @@ export function CustomersApp() {
       </Section>
 
       <Section title={t('customers.market', { country: t(`country.${START_STATE_ID.slice(0, 2)}`) })}>
-        {REFERENCE_OFFERS.map(({ key, spec }) => {
-          const offer = { ...spec, name: '', price: 0 }
-          return (
-            <div key={key} className="flex justify-between gap-3 border-b border-white/5 py-1 text-sm">
-              <span>
-                <span className="block">{t(`marketOffer.${key}`)}</span>
-                <span className="block text-[11px] text-slate-500">{tariffSummary(t, offer)}</span>
-              </span>
-              <span className="shrink-0 text-right tabular-nums">
-                {formatPrice(marketValue(offer, spec.maxGeneration, index))}
-                <span className="block text-[11px] text-slate-500">
-                  {t('customers.onYourNet', { gen, price: formatPrice(marketValue(offer, gen, index)) })}
+        {segment === 'home' &&
+          HOME_TECH_ORDER.map((tech) => {
+            const spec = { speedMbit: HOME_TECH[tech].speedMbit, phone: true, tv: false }
+            return (
+              <div key={tech} className="flex justify-between gap-3 border-b border-white/5 py-1 text-sm">
+                <span>
+                  <span className="block">{t(`homeTech.${tech}`)}</span>
+                  <span className="block text-[11px] text-slate-500">
+                    {t('customers.homeOffer', { speed: spec.speedMbit })}
+                  </span>
                 </span>
-              </span>
-            </div>
-          )
-        })}
+                <span className="shrink-0 tabular-nums">{formatPrice(homeMarketValue(spec, index))}</span>
+              </div>
+            )
+          })}
+        {segment === 'mobile' &&
+          REFERENCE_OFFERS.map(({ key, spec }) => {
+            const offer = { ...spec, name: '', price: 0 }
+            return (
+              <div key={key} className="flex justify-between gap-3 border-b border-white/5 py-1 text-sm">
+                <span>
+                  <span className="block">{t(`marketOffer.${key}`)}</span>
+                  <span className="block text-[11px] text-slate-500">{tariffSummary(t, offer)}</span>
+                </span>
+                <span className="shrink-0 text-right tabular-nums">
+                  {formatPrice(marketValue(offer, spec.maxGeneration, index))}
+                  <span className="block text-[11px] text-slate-500">
+                    {t('customers.onYourNet', { gen, price: formatPrice(marketValue(offer, gen, index)) })}
+                  </span>
+                </span>
+              </div>
+            )
+          })}
         <p className="mt-1 text-[11px] text-slate-500">
-          {t('customers.marketHelp', { index: formatPercent(index) })}
+          {t(segment === 'mobile' ? 'customers.marketHelp' : 'customers.homeMarketHelp', {
+            index: formatPercent(index),
+          })}
         </p>
       </Section>
 
@@ -184,15 +218,11 @@ export function CustomersApp() {
               {history.map((r) => (
                 <tr key={`${r.year}-${r.month}`} className="border-t border-white/5">
                   <td className="py-0.5">{formatMonthShort(r.year, r.month)}</td>
-                  <td className="text-right">{formatNumber(r.customers.total)}</td>
-                  <td className="text-right text-emerald-300">+{formatNumber(r.customers.gained)}</td>
-                  <td className="text-right text-red-300">−{formatNumber(r.customers.lost)}</td>
+                  <td className="text-right">{formatNumber(r.seg.total)}</td>
+                  <td className="text-right text-emerald-300">+{formatNumber(r.seg.gained)}</td>
+                  <td className="text-right text-red-300">−{formatNumber(r.seg.lost)}</td>
                   <td className="text-right">
-                    {r.customers.satisfaction === null ? (
-                      '–'
-                    ) : (
-                      <SatisfactionValue value={r.customers.satisfaction} />
-                    )}
+                    {r.seg.satisfaction === null ? '–' : <SatisfactionValue value={r.seg.satisfaction} />}
                   </td>
                 </tr>
               ))}

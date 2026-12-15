@@ -8,6 +8,7 @@ export const LEDGER_CATEGORIES = [
   'subsidies',
   'construction',
   'maintenance',
+  'lineRental',
   'administration',
   'marketing',
   'research',

@@ -10,6 +10,8 @@ import {
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { CABLE, DATA_CENTER, MASTS, NODE } from '../../../game/data/network'
+import { estimatedHomeRevenue, totalHomeCustomers } from '../../../game/home/demand'
+import { activeHomeTariffs } from '../../../game/home/tariffs'
 import { estimatedMobileRevenue, totalMobileCustomers } from '../../../game/mobile/demand'
 import { activeTariffs } from '../../../game/mobile/tariffs'
 import { maintenanceCost } from '../../../game/network/economy'
@@ -31,6 +33,7 @@ export function NetworkApp() {
   const { t } = useTranslation()
   const net = useGameStore((s) => s.game.network)
   const mobile = useGameStore((s) => s.game.mobile)
+  const home = useGameStore((s) => s.game.home)
   const openApp = useUiStore((s) => s.setOpenApp)
   const tool = useUiStore((s) => s.tool)
   const setTool = useUiStore((s) => s.setTool)
@@ -42,6 +45,9 @@ export function NetworkApp() {
   const mastCapacity = net.masts
     .filter((m) => net.derived.onlineMasts.includes(m.id))
     .reduce((s, m) => s + MASTS[m.generation].capacity, 0)
+
+  const onlineHomes = net.homes.filter((h) => net.derived.onlineHomes.includes(h.id))
+  const households = onlineHomes.reduce((sum, h) => sum + h.households * h.degree, 0)
 
   const steps = [
     { done: net.dataCenters.length > 0, text: t('network.step1') },
@@ -123,9 +129,31 @@ export function NetworkApp() {
       </section>
 
       <section>
+        <h3 className="mb-1 text-xs tracking-widest text-slate-500 uppercase">{t('network.home')}</h3>
+        <Stat
+          label={t('network.homeAreas')}
+          value={`${onlineHomes.length} ${t('network.online')} / ${net.homes.length}`}
+        />
+        {net.homes.length > onlineHomes.length && built(net.homes) > onlineHomes.length && (
+          <Stat
+            label={t('network.offlineHomes')}
+            value={formatNumber(built(net.homes) - onlineHomes.length)}
+            warn
+          />
+        )}
+        <Stat label={t('network.households')} value={formatNumber(households)} />
+        <Stat label={t('network.homeCustomers')} value={formatNumber(totalHomeCustomers(home))} />
+        <p className="mt-1.5 text-[11px] text-slate-500">{t('network.homeHelp')}</p>
+      </section>
+
+      <section>
         <h3 className="mb-1 text-xs tracking-widest text-slate-500 uppercase">{t('network.tariff')}</h3>
         <Stat label={t('network.activeTariffs')} value={formatNumber(activeTariffs(mobile).length)} />
-        <Stat label={t('network.estRevenue')} value={formatMoney(estimatedMobileRevenue(mobile))} />
+        <Stat label={t('network.activeHomeTariffs')} value={formatNumber(activeHomeTariffs(home).length)} />
+        <Stat
+          label={t('network.estRevenue')}
+          value={formatMoney(estimatedMobileRevenue(mobile) + estimatedHomeRevenue(home))}
+        />
         <Stat label={t('network.maintenance')} value={formatMoney(maintenanceCost(net))} />
         <button
           type="button"

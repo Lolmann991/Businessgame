@@ -71,7 +71,8 @@
     "pauseOnReport": "Spiel bei Monatsbericht anhalten",
     "showReports": "Monatsbericht anzeigen",
     "customers": "Mobilfunkkunden",
-    "satisfaction": "Zufriedenheit"
+    "satisfaction": "Zufriedenheit",
+    "homeCustomers": "Internetkunden"
   },
   "category": {
     "mobileTariffs": "Mobilfunktarife",
@@ -82,7 +83,8 @@
     "administration": "Verwaltung & Personal",
     "marketing": "Marketing",
     "research": "Forschung",
-    "interest": "Zinsen"
+    "interest": "Zinsen",
+    "lineRental": "Leitungsmiete"
   },
   "apps": {
     "network": "Netzausbau",
@@ -120,7 +122,11 @@
     "test": "Test",
     "buildDone": "{{entityName}} fertiggestellt.",
     "overloaded": "Netz überlastet: {{count}} Stadt/Städte über der Kapazität, am stärksten {{city}} ({{percent}} %). Baue weitere Masten oder Rechenzentren.",
-    "unhappy": "Kunden unzufrieden ({{percent}} %). Hauptgrund: {{reasonText}}."
+    "unhappy": "Kunden unzufrieden ({{percent}} %). Hauptgrund: {{reasonText}}.",
+    "homeDone": "Ortsnetz {{city}} fertig. Mit Kabel angeschlossen gewinnt es Internetkunden.",
+    "homeUpgradeDone": "Ortsnetz {{city}} aufgerüstet: {{techName}}, {{percent}} % der Haushalte.",
+    "dataCenterUpgradeDone": "Rechenzentrum auf Stufe {{level}} ausgebaut.",
+    "dataCenterFull": "Rechenzentren voll ausgelastet ({{percent}} %). Das Netz wird langsamer – Rechenzentrum ausbauen oder ein weiteres bauen."
   },
   "gameOver": {
     "title": "Insolvenzbescheid",
@@ -133,7 +139,8 @@
     "mast": "Funkmast",
     "node": "Umleitknoten",
     "dataCenter": "Rechenzentrum",
-    "cable": "Kabel"
+    "cable": "Kabel",
+    "home": "Ortsnetz"
   },
   "tool": {
     "mast": "Funkmast 2G",
@@ -143,7 +150,7 @@
   },
   "toolHint": {
     "place": "{{entity}} platzieren ({{cost}}): Klick auf die Karte in Niedersachsen",
-    "cableFrom": "Kabel: Klicke auf einen Mast oder Umleitknoten",
+    "cableFrom": "Kabel: Klicke auf einen Mast, ein Ortsnetz oder einen Umleitknoten",
     "cableTo": "Kabel von {{from}}: Klicke auf das Ziel · ca. {{km}} km · {{cost}}",
     "cancel": "Esc / Rechtsklick = abbrechen"
   },
@@ -151,13 +158,19 @@
     "noMoney": "Nicht genug Geld.",
     "unavailable": "Diese Technik ist noch nicht erforscht.",
     "notFound": "Anlage nicht gefunden.",
-    "invalidCable": "Kabel gehen nur von Mast zu Umleitknoten oder von Umleitknoten zu Rechenzentrum.",
+    "invalidCable": "Kabel gehen von Mast oder Ortsnetz zu einem Umleitknoten, von Umleitknoten zu einem Rechenzentrum oder vom Ortsnetz direkt zum Rechenzentrum.",
     "duplicateCable": "Diese Verbindung gibt es schon.",
     "mastHasUplink": "Dieser Mast ist schon an einen Umleitknoten angeschlossen.",
     "nodeHasUplink": "Dieser Umleitknoten ist schon an ein Rechenzentrum angeschlossen.",
-    "nodeFull": "Dieser Umleitknoten ist voll ({{max}} Masten).",
+    "nodeFull": "Dieser Umleitknoten ist voll ({{max}} Anschlüsse).",
     "outsideRegion": "Bauen ist nur in der Startregion Niedersachsen möglich.",
-    "needEntity": "Klicke für ein Kabel auf einen Mast, Umleitknoten oder ein Rechenzentrum."
+    "needEntity": "Klicke für ein Kabel auf einen Mast, ein Ortsnetz, einen Umleitknoten oder ein Rechenzentrum.",
+    "homeHasUplink": "Dieses Ortsnetz ist schon angeschlossen.",
+    "maxLevel": "Höchste Ausbaustufe erreicht. Für mehr Kapazität ein weiteres Rechenzentrum bauen.",
+    "stillBuilding": "Die Anlage ist noch im Bau.",
+    "upgradeRunning": "Es läuft schon ein Ausbau.",
+    "alreadyBuilt": "Diese Stadt hat schon ein Ortsnetz.",
+    "notAnUpgrade": "Das wäre kein Fortschritt: bessere Technik oder höheren Ausbaugrad wählen."
   },
   "linkStatus": {
     "building": "Im Bau – noch {{days}} Tage",
@@ -178,11 +191,17 @@
     "customers": "Kunden / Kapazität",
     "level": "Ausbaustufe",
     "demolish": "Abreißen",
-    "confirmDemolish": "Wirklich abreißen? (keine Erstattung)"
+    "confirmDemolish": "Wirklich abreißen? (keine Erstattung)",
+    "connectedLinks": "Angeschlossen (Masten/Ortsnetze)",
+    "ports": "Ports (Kunden)",
+    "allCustomers": "Kunden aller Rechenzentren / Kapazität",
+    "upgradeRunning": "Ausbau auf Stufe {{level}} läuft – noch {{days}} Tage",
+    "upgradeTo": "Stufe {{level}}: {{capacity}} Ports",
+    "upgrade": "Ausbauen"
   },
   "network": {
     "build": "Bauen",
-    "toolHelp": "Werkzeug wählen, dann auf die Karte klicken. Kabel: erst Mast bzw. Knoten anklicken, dann das Ziel.",
+    "toolHelp": "Werkzeug wählen, dann auf die Karte klicken. Kabel: erst Mast, Ortsnetz oder Knoten anklicken, dann das Ziel.",
     "guide": "Erste Schritte",
     "step1": "Rechenzentrum in Niedersachsen bauen",
     "step2": "Umleitknoten in der Nähe einer Stadt bauen",
@@ -204,7 +223,14 @@
     "estRevenue": "Einnahmen pro Monat (Schätzung)",
     "maintenance": "Wartung pro Monat",
     "activeTariffs": "Aktive Mobilfunktarife",
-    "openTariffs": "Tarife verwalten"
+    "openTariffs": "Tarife verwalten",
+    "home": "Heiminternet",
+    "homeAreas": "Ortsnetze",
+    "offlineHomes": "Ortsnetze offline",
+    "households": "Angeschlossene Haushalte",
+    "homeCustomers": "Internetkunden",
+    "homeHelp": "Stadt anklicken → Heiminternet ausbauen, dann Kabel vom Ortsnetz zu einem Umleitknoten oder Rechenzentrum ziehen.",
+    "activeHomeTariffs": "Aktive Internettarife"
   },
   "tariffs": {
     "summary": "{{count}} von {{max}} Tarifen aktiv",
@@ -238,7 +264,9 @@
     "priceInvalid": "Der Preis muss zwischen 0 und 200 € liegen.",
     "tooMany": "Höchstens {{max}} Tarife können gleichzeitig aktiv sein.",
     "notFound": "Diesen Tarif gibt es nicht mehr.",
-    "hasCustomers": "Tarife mit Kunden können nicht gelöscht werden – stelle ihn zuerst ein."
+    "hasCustomers": "Tarife mit Kunden können nicht gelöscht werden – stelle ihn zuerst ein.",
+    "feeInvalid": "Gebühren und Rabatt liegen außerhalb der erlaubten Grenzen.",
+    "speedInvalid": "Diese Geschwindigkeit gibt es nicht."
   },
   "tariffEditor": {
     "back": "Zurück zur Übersicht",
@@ -297,7 +325,10 @@
     "history": "Verlauf",
     "month": "Monat",
     "gained": "Neu",
-    "lost": "Gekündigt"
+    "lost": "Gekündigt",
+    "homeOffer": "{{speed}} Mbit/s mit Telefon-Flat",
+    "noHomeCities": "Noch keine Ortsnetze online. Stadt anklicken → Heiminternet ausbauen.",
+    "homeMarketHelp": "Monatspreis der Konkurrenz inklusive Router. Deine Kunden vergleichen mit dem, was ihre Leitung schafft. Preisniveau: {{index}}."
   },
   "problem": {
     "none": "Keine Probleme",
@@ -336,8 +367,10 @@
         "ok": "80–95 %",
         "bad": "über 95 %"
       },
-      "none": "kein Netz"
-    }
+      "none": "kein Netz",
+      "building": "im Bau"
+    },
+    "internet": "Internet"
   },
   "marketOffer": {
     "voice": "Telefon-Tarif",
@@ -347,5 +380,58 @@
   },
   "country": {
     "DE": "Deutschland"
+  },
+  "segment": {
+    "mobile": "Mobilfunk",
+    "home": "Heiminternet"
+  },
+  "homeTech": {
+    "dsl": "DSL",
+    "vdsl": "VDSL",
+    "cable": "Kabel",
+    "fiber": "Glasfaser"
+  },
+  "home": {
+    "title": "Heiminternet",
+    "buildTitle": "Heiminternet ausbauen",
+    "upgradeTitle": "Heiminternet aufrüsten",
+    "technology": "Technik",
+    "degree": "Ausbaugrad (Haushalte)",
+    "days": "{{days}} Tage",
+    "locked": "Noch nicht erforscht",
+    "build": "Ausbauen",
+    "upgrade": "Aufrüsten",
+    "buildStarted": "Ausbau gestartet. Ziehe danach ein Kabel vom Ortsnetz zu einem Umleitknoten oder Rechenzentrum.",
+    "upgradeStarted": "Aufrüstung gestartet. Bis sie fertig ist, läuft das Ortsnetz mit dem alten Stand weiter.",
+    "connected": "Angeschlossene Haushalte",
+    "customers": "Internetkunden",
+    "lineCost": "Leitungsmiete pro Monat",
+    "perCustomer": "Kunde",
+    "upgradeRunning": "Aufrüstung auf {{tech}} ({{percent}} %) läuft – noch {{days}} Tage",
+    "showArea": "Ortsnetz anzeigen"
+  },
+  "homeTariffs": {
+    "phone": "Telefon-Flat",
+    "tv": "TV",
+    "router": "Router {{price}}",
+    "setup": "Einrichtung {{price}}",
+    "combo": "Kombi −{{price}}",
+    "tooFast": "zu schnell fürs Netz",
+    "vsMarket": "gesamt {{total}} · Markt {{value}}",
+    "help": "Deine schnellste Leitung: {{line}} Mbit/s. Schnellere Tarife kann niemand buchen. Kombi-Rabatt gilt für Haushalte mit eigenem Mobilfunktarif.",
+    "newTitle": "Neuer Internettarif",
+    "editTitle": "Internettarif bearbeiten",
+    "namePlaceholder": "z. B. Glasfaser 1000",
+    "price": "Grundgebühr",
+    "routerFee": "Routermiete",
+    "setupFee": "Einrichtung (einmalig)",
+    "comboDiscount": "Kombi-Rabatt",
+    "speed": "Geschwindigkeit",
+    "extras": "Extras",
+    "analysis": "Bewertung (Leitung {{line}} Mbit/s)",
+    "total": "Effektiv pro Monat",
+    "adoption": "Haushalte mit Vertrag",
+    "tipTooFast": "Dein Netz schafft nur {{line}} Mbit/s – dieser Tarif ist dort nicht buchbar.",
+    "note": "Effektiv = Grundgebühr + Router + Einrichtung auf 24 Monate verteilt, ohne Kombi-Rabatt."
   }
 }

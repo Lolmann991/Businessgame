@@ -62,17 +62,38 @@ export const NODE = {
   cost: 50_000,
   buildDays: 7,
   maintenance: 300,
-  /** Max. angeschlossene Masten pro Umleitknoten */
-  maxMasts: 6,
+  /** Max. angeschlossene Masten und Ortsnetze pro Umleitknoten */
+  maxLinks: 6,
 } as const
+
+export interface DataCenterLevel {
+  /** Max. Kundenanschlüsse (Ports/Patchpanels) für Mobilfunk und Heiminternet zusammen */
+  capacity: number
+  /** Monatliche Kosten für Strom und Wartung */
+  maintenance: number
+  /** Kosten und Dauer des Ausbaus auf diese Stufe (Stufe 1 = Neubau) */
+  cost: number
+  buildDays: number
+}
 
 export const DATA_CENTER = {
   cost: 350_000,
   buildDays: 30,
-  maintenance: 6_000,
-  /** Max. Kunden (Ports/Patchpanels) auf Stufe 1. Ausbaustufen folgen in Meilenstein 7. */
-  capacity: 25_000,
+  /** Stufe 1–5 (Index 0–4) */
+  levels: [
+    { capacity: 25_000, maintenance: 6_000, cost: 350_000, buildDays: 30 },
+    { capacity: 60_000, maintenance: 10_000, cost: 300_000, buildDays: 20 },
+    { capacity: 125_000, maintenance: 16_000, cost: 600_000, buildDays: 25 },
+    { capacity: 250_000, maintenance: 26_000, cost: 1_200_000, buildDays: 30 },
+    { capacity: 500_000, maintenance: 42_000, cost: 2_400_000, buildDays: 40 },
+  ] as readonly DataCenterLevel[],
 } as const
+
+export const MAX_DATA_CENTER_LEVEL = DATA_CENTER.levels.length
+
+export function dataCenterLevel(level: number): DataCenterLevel {
+  return DATA_CENTER.levels[Math.min(Math.max(level, 1), MAX_DATA_CENTER_LEVEL) - 1]!
+}
 
 export const CABLE = {
   costPerKm: 1_500,

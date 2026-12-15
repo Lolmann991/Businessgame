@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { SATISFACTION } from '../../../game/data/customers'
-import { problemsOf, type Satisfaction, type SatisfactionFactor } from '../../../game/mobile/satisfaction'
+import { problemsOf, type Satisfaction, type SatisfactionFactor } from '../../../game/customers/satisfaction'
 import { formatPercent } from '../../common/format'
 import { factorLevel, LEVEL_BG, LEVEL_TEXT, satisfactionLevel, utilizationLevel } from '../../common/levels'
 

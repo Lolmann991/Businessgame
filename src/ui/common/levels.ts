@@ -1,4 +1,6 @@
+import type { CityStatus } from '../../game/customers/types'
 import { SATISFACTION } from '../../game/data/customers'
+import type { HomeTech } from '../../game/data/home'
 
 export type Level = 'good' | 'ok' | 'bad'
 
@@ -36,4 +38,25 @@ export function factorLevel(value: number, problemBelow: number): Level {
   if (value < SATISFACTION.ok) return 'bad'
   if (value < problemBelow || value < SATISFACTION.good) return 'ok'
   return 'good'
+}
+
+/** Globus-Farben der Heiminternet-Techniken (Ansicht „Internet“) */
+export const HOME_TECH_HEX: Record<HomeTech, string> = {
+  dsl: '#f59e0b',
+  vdsl: '#facc15',
+  cable: '#38bdf8',
+  fiber: '#c084fc',
+}
+export const HOME_BUILDING_HEX = '#94a3b8'
+
+/** Schlechterer von zwei Stadtzuständen (Mobilfunk und Heiminternet). */
+export function worstStatus(
+  a: CityStatus | undefined,
+  b: CityStatus | undefined,
+): { sat: number; util: number } | null {
+  if (!a && !b) return null
+  return {
+    sat: Math.min(a?.satisfaction.total ?? 1, b?.satisfaction.total ?? 1),
+    util: Math.max(a?.utilization ?? 0, b?.utilization ?? 0),
+  }
 }

@@ -1,54 +1,33 @@
 import { useState, type ReactNode } from 'react'
-import { RadioTower, Server, Trash2, Waypoints } from 'lucide-react'
+import { House, RadioTower, Server, Trash2, Waypoints } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { DATA_CENTER, MASTS, NODE } from '../../game/data/network'
-import { totalMobileCustomers } from '../../game/mobile/demand'
+import { MASTS, NODE } from '../../game/data/network'
 import { coverCity } from '../../game/network/coverage'
 import { linkStatus } from '../../game/network/topology'
-import type { EntityKind } from '../../game/network/types'
+import { entitiesOf, type EntityKind } from '../../game/network/types'
 import { useGameStore } from '../../store/gameStore'
 import { useUiStore } from '../../store/uiStore'
 import { formatMoney, formatNumber } from '../common/format'
-
-export function InfoRow({ label, value }: { label: string; value: ReactNode }) {
-  return (
-    <div className="flex justify-between gap-4 border-b border-white/5 py-1 text-sm">
-      <span className="text-slate-400">{label}</span>
-      <span className="text-right tabular-nums">{value}</span>
-    </div>
-  )
-}
-
-export function InfoTitle({ icon, kind, name }: { icon: ReactNode; kind: string; name: string }) {
-  return (
-    <div className="mb-2">
-      <div className="flex items-center gap-1.5 text-xs text-signal">
-        {icon}
-        {kind}
-      </div>
-      <div className="text-lg leading-tight font-semibold">{name}</div>
-    </div>
-  )
-}
+import { DataCenterRows, HomeAreaRows, HomeBuildForm } from './HomePanel'
+import { InfoRow, InfoTitle } from './InfoRow'
 
 const ICONS: Record<EntityKind, ReactNode> = {
   mast: <RadioTower className="size-4" />,
   node: <Waypoints className="size-4" />,
   dataCenter: <Server className="size-4" />,
+  home: <House className="size-4" />,
 }
 
 /** Infos zu einem Mast, Knoten oder Rechenzentrum inkl. Verbindungsstatus und Abriss. */
 export function EntityInfo({ kind, id }: { kind: EntityKind; id: number }) {
   const { t } = useTranslation()
   const net = useGameStore((s) => s.game.network)
-  const mobile = useGameStore((s) => s.game.mobile)
   const cities = useGameStore((s) => s.world.cities)
   const demolish = useGameStore((s) => s.demolish)
   const select = useUiStore((s) => s.select)
   const [confirm, setConfirm] = useState(false)
 
-  const list = kind === 'mast' ? net.masts : kind === 'node' ? net.nodes : net.dataCenters
-  const entity = list.find((e) => e.id === id)
+  const entity = entitiesOf(net, kind).find((e) => e.id === id)
   if (!entity) return <p className="text-sm text-slate-400">{t('info.hint')}</p>
 
   const status = linkStatus(net, { kind, id })
@@ -76,26 +55,30 @@ export function EntityInfo({ kind, id }: { kind: EntityKind; id: number }) {
     const connected = net.cables.filter((c) => c.to.kind === 'node' && c.to.id === id).length
     rows = (
       <>
-        <InfoRow label={t('entityInfo.connectedMasts')} value={`${connected} / ${NODE.maxMasts}`} />
+        <InfoRow label={t('entityInfo.connectedLinks')} value={`${connected} / ${NODE.maxLinks}`} />
         <InfoRow label={t('entityInfo.maintenance')} value={formatMoney(NODE.maintenance)} />
       </>
     )
-  } else {
+  } else if (kind === 'home') {
+    const area = net.homes.find((h) => h.id === id)!
     rows = (
       <>
-        <InfoRow
-          label={t('entityInfo.customers')}
-          value={`${formatNumber(totalMobileCustomers(mobile))} / ${formatNumber(net.derived.dataCenterCapacity || DATA_CENTER.capacity)}`}
-        />
-        <InfoRow label={t('entityInfo.level')} value="1" />
-        <InfoRow label={t('entityInfo.maintenance')} value={formatMoney(DATA_CENTER.maintenance)} />
+        <HomeAreaRows area={area} />
+        <HomeBuildForm cityId={area.cityId} key={`${area.technology}-${area.degree}`} />
       </>
     )
+  } else {
+    rows = <DataCenterRows dc={net.dataCenters.find((d) => d.id === id)!} />
   }
+
+  const name =
+    kind === 'home'
+      ? (cities.find((c) => c.id === net.homes.find((h) => h.id === id)?.cityId)?.name ?? `#${id}`)
+      : `${t(`entity.${kind}`)} #${id}`
 
   return (
     <>
-      <InfoTitle icon={ICONS[kind]} kind={t(`entity.${kind}`)} name={`${t(`entity.${kind}`)} #${id}`} />
+      <InfoTitle icon={ICONS[kind]} kind={t(`entity.${kind}`)} name={name} />
       {rows}
       <div
         className={`mt-3 rounded-lg px-2.5 py-1.5 text-xs ${

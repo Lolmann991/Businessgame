@@ -94,7 +94,7 @@ describe('Kabel', () => {
     const net0 = hannoverNetwork()
     const refs = net0.refs
     let s = net0.s
-    for (let i = 1; i < NODE.maxMasts; i++) {
+    for (let i = 1; i < NODE.maxLinks; i++) {
       const m = ok(buildMast(s, { lat: 52.3 + i * 0.01, lon: 9.7 }))
       s = ok(buildCable(m.state, { kind: 'mast', id: m.id }, refs.node)).state
     }

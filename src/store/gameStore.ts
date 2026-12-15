@@ -7,8 +7,19 @@ import {
   buildNode,
   demolish,
   demolishCable,
+  upgradeDataCenter,
   type BuildError,
 } from '../game/network/build'
+import { buildHome } from '../game/network/homeBuild'
+import type { HomeTech } from '../game/data/home'
+import {
+  createHomeTariff,
+  deleteHomeTariff,
+  setHomeTariffStatus,
+  updateHomeTariff,
+  type HomeTariffError,
+} from '../game/home/tariffs'
+import type { HomeTariff, HomeTariffSpec } from '../game/home/types'
 import {
   createTariff,
   deleteTariff,
@@ -27,7 +38,8 @@ import { useUiStore } from './uiStore'
 
 export type PlaceKind = 'mast' | 'node' | 'dataCenter'
 export type ActionResult = { ok: true; id?: number } | { ok: false; reason: BuildError }
-export type TariffActionResult = { ok: true; id: number } | { ok: false; errors: TariffError[] }
+export type TariffActionResult =
+  { ok: true; id: number } | { ok: false; errors: (TariffError | HomeTariffError)[] }
 
 interface GameStore {
   game: GameState
@@ -49,6 +61,13 @@ interface GameStore {
   updateTariff: (id: number, spec: MobileTariffSpec) => TariffActionResult
   setTariffStatus: (id: number, status: MobileTariff['status']) => TariffActionResult
   deleteTariff: (id: number) => TariffActionResult
+  /** Heiminternet: Ortsnetz einer Stadt bauen oder erweitern */
+  buildHome: (cityId: number, technology: HomeTech, degree: number) => ActionResult
+  upgradeDataCenter: (id: number) => ActionResult
+  createHomeTariff: (spec: HomeTariffSpec) => TariffActionResult
+  updateHomeTariff: (id: number, spec: HomeTariffSpec) => TariffActionResult
+  setHomeTariffStatus: (id: number, status: HomeTariff['status']) => TariffActionResult
+  deleteHomeTariff: (id: number) => TariffActionResult
 }
 
 export const useGameStore = create<GameStore>()((set, get) => ({
@@ -112,10 +131,26 @@ export const useGameStore = create<GameStore>()((set, get) => ({
   updateTariff: (id, spec) => applyTariff(updateTariff(get().game, id, spec)),
   setTariffStatus: (id, status) => applyTariff(setTariffStatus(get().game, id, status)),
   deleteTariff: (id) => applyTariff(deleteTariff(get().game, id)),
+  buildHome: (cityId, technology, degree) => {
+    const r = buildHome(get().game, get().world, cityId, technology, degree)
+    if (!r.ok) return r
+    set({ game: r.state })
+    return { ok: true, id: r.id }
+  },
+  upgradeDataCenter: (id) => {
+    const r = upgradeDataCenter(get().game, id)
+    if (!r.ok) return r
+    set({ game: r.state })
+    return { ok: true, id: r.id }
+  },
+  createHomeTariff: (spec) => applyTariff(createHomeTariff(get().game, spec)),
+  updateHomeTariff: (id, spec) => applyTariff(updateHomeTariff(get().game, id, spec)),
+  setHomeTariffStatus: (id, status) => applyTariff(setHomeTariffStatus(get().game, id, status)),
+  deleteHomeTariff: (id) => applyTariff(deleteHomeTariff(get().game, id)),
 }))
 
 function applyTariff(
-  r: { ok: true; state: GameState; id: number } | { ok: false; errors: TariffError[] },
+  r: { ok: true; state: GameState; id: number } | { ok: false; errors: (TariffError | HomeTariffError)[] },
 ): TariffActionResult {
   if (!r.ok) return r
   useGameStore.setState({ game: r.state })

@@ -6,5 +6,5 @@ import type { BuildError } from '../game/network/build'
 /** Übersetzt Baufehler in einen Hinweistext. */
 export function useBuildErrorText(): (reason: BuildError | 'outsideRegion' | 'needEntity') => string {
   const { t } = useTranslation()
-  return useCallback((reason) => t(`buildError.${reason}`, { max: NODE.maxMasts }), [t])
+  return useCallback((reason) => t(`buildError.${reason}`, { max: NODE.maxLinks }), [t])
 }

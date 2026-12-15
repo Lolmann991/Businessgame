@@ -1,7 +1,7 @@
-import { DATA_CENTER, MASTS, type MastGeneration } from '../data/network'
+import { dataCenterLevel, MASTS, type MastGeneration } from '../data/network'
 import type { GameWorld } from '../world'
 import { coverCity } from './coverage'
-import type { EntityRef, NetworkDerived, NetworkState } from './types'
+import { entitiesOf, type EntityRef, type NetworkDerived, type NetworkState } from './types'
 
 const done = (b: { buildDaysLeft: number }) => b.buildDaysLeft <= 0
 
@@ -10,47 +10,54 @@ export function refKey(ref: EntityRef): string {
 }
 
 export interface Topology {
-  /** Mast-ID → Knoten-ID (nur fertige Kabel und Gebäude) */
-  mastUplink: Map<number, number>
-  /** Knoten-ID → Rechenzentrum-ID */
+  /** Knoten-ID → Rechenzentrum-ID (nur fertige Kabel und Gebäude) */
   nodeUplink: Map<number, number>
   onlineMasts: Set<number>
-  /** Rechenzentren, über die mindestens ein Mast online ist */
+  onlineHomes: Set<number>
+  /** Rechenzentren, über die mindestens ein Mast oder Ortsnetz online ist */
   activeDataCenters: Set<number>
 }
 
-/** Wer ist mit wem verbunden? Ein Mast ist online, wenn Mast → Knoten → Rechenzentrum komplett fertig ist. */
+/**
+ * Wer ist mit wem verbunden? Ein Mast ist online bei Mast → Knoten → Rechenzentrum,
+ * ein Ortsnetz bei Ortsnetz → Rechenzentrum oder Ortsnetz → Knoten → Rechenzentrum (alles fertig gebaut).
+ */
 export function computeTopology(net: NetworkState): Topology {
-  const masts = new Map(net.masts.filter(done).map((m) => [m.id, m]))
-  const nodes = new Map(net.nodes.filter(done).map((n) => [n.id, n]))
-  const dcs = new Map(net.dataCenters.filter(done).map((d) => [d.id, d]))
-  const mastUplink = new Map<number, number>()
+  const masts = new Set(net.masts.filter(done).map((m) => m.id))
+  const homes = new Set(net.homes.filter(done).map((h) => h.id))
+  const nodes = new Set(net.nodes.filter(done).map((n) => n.id))
+  const dcs = new Set(net.dataCenters.filter(done).map((d) => d.id))
   const nodeUplink = new Map<number, number>()
+  const leafUplinks: { kind: 'mast' | 'home'; id: number; to: EntityRef }[] = []
 
   for (const c of net.cables) {
     if (!done(c)) continue
-    if (c.from.kind === 'mast' && c.to.kind === 'node' && masts.has(c.from.id) && nodes.has(c.to.id)) {
-      mastUplink.set(c.from.id, c.to.id)
-    } else if (
-      c.from.kind === 'node' &&
-      c.to.kind === 'dataCenter' &&
-      nodes.has(c.from.id) &&
-      dcs.has(c.to.id)
-    ) {
-      nodeUplink.set(c.from.id, c.to.id)
+    if (c.from.kind === 'node' && c.to.kind === 'dataCenter') {
+      if (nodes.has(c.from.id) && dcs.has(c.to.id)) nodeUplink.set(c.from.id, c.to.id)
+    } else if (c.from.kind === 'mast' && masts.has(c.from.id)) {
+      leafUplinks.push({ kind: 'mast', id: c.from.id, to: c.to })
+    } else if (c.from.kind === 'home' && homes.has(c.from.id)) {
+      leafUplinks.push({ kind: 'home', id: c.from.id, to: c.to })
     }
   }
 
   const onlineMasts = new Set<number>()
+  const onlineHomes = new Set<number>()
   const activeDataCenters = new Set<number>()
-  for (const [mastId, nodeId] of mastUplink) {
-    const dc = nodeUplink.get(nodeId)
-    if (dc !== undefined) {
-      onlineMasts.add(mastId)
-      activeDataCenters.add(dc)
-    }
+  for (const leaf of leafUplinks) {
+    const dc =
+      leaf.to.kind === 'dataCenter'
+        ? dcs.has(leaf.to.id)
+          ? leaf.to.id
+          : undefined
+        : leaf.to.kind === 'node' && nodes.has(leaf.to.id)
+          ? nodeUplink.get(leaf.to.id)
+          : undefined
+    if (dc === undefined) continue
+    ;(leaf.kind === 'mast' ? onlineMasts : onlineHomes).add(leaf.id)
+    activeDataCenters.add(dc)
   }
-  return { mastUplink, nodeUplink, onlineMasts, activeDataCenters }
+  return { nodeUplink, onlineMasts, onlineHomes, activeDataCenters }
 }
 
 /** Berechnet Abdeckung und Kapazitäten neu. Aufrufen nach jeder Änderung am Netz. */
@@ -98,7 +105,10 @@ export function recomputeNetwork(net: NetworkState, world: GameWorld): NetworkSt
     cityCapacity,
     cityGeneration,
     reachablePopulation: Math.round(reachablePopulation),
-    dataCenterCapacity: topo.activeDataCenters.size * DATA_CENTER.capacity,
+    dataCenterCapacity: net.dataCenters
+      .filter((d) => topo.activeDataCenters.has(d.id))
+      .reduce((sum, d) => sum + dataCenterLevel(d.level).capacity, 0),
+    onlineHomes: [...topo.onlineHomes].sort((a, b) => a - b),
   }
   return { ...net, derived }
 }
@@ -107,22 +117,20 @@ export type LinkStatus =
   'building' | 'online' | 'noCable' | 'cableBuilding' | 'nodeBuilding' | 'nodeNoUplink' | 'dataCenterBuilding'
 
 /**
- * Warum ist ein Mast/Knoten (nicht) online? Folgt der Kette Mast → Knoten → Rechenzentrum
+ * Warum ist ein Mast/Knoten/Ortsnetz (nicht) online? Folgt der Kette nach oben bis zum Rechenzentrum
  * und meldet das erste fehlende Glied.
  */
 export function linkStatus(net: NetworkState, ref: EntityRef): LinkStatus {
   const sameRef = (a: EntityRef, b: EntityRef) => a.kind === b.kind && a.id === b.id
-  const building = (r: EntityRef) => {
-    const list = r.kind === 'mast' ? net.masts : r.kind === 'node' ? net.nodes : net.dataCenters
-    return (list.find((e) => e.id === r.id)?.buildDaysLeft ?? 0) > 0
-  }
+  const building = (r: EntityRef) =>
+    (entitiesOf(net, r.kind).find((e) => e.id === r.id)?.buildDaysLeft ?? 0) > 0
   if (building(ref)) return 'building'
   if (ref.kind === 'dataCenter') return 'online'
 
   const uplink = net.cables.find((c) => sameRef(c.from, ref))
-  if (!uplink) return ref.kind === 'mast' ? 'noCable' : 'nodeNoUplink'
+  if (!uplink) return ref.kind === 'node' ? 'nodeNoUplink' : 'noCable'
   if (uplink.buildDaysLeft > 0) return 'cableBuilding'
-  if (ref.kind === 'node') return building(uplink.to) ? 'dataCenterBuilding' : 'online'
+  if (uplink.to.kind === 'dataCenter') return building(uplink.to) ? 'dataCenterBuilding' : 'online'
 
   if (building(uplink.to)) return 'nodeBuilding'
   const nodeStatus = linkStatus(net, uplink.to)

@@ -1,5 +1,7 @@
 import type { TFunction } from 'i18next'
+import { HOME_TECH, HOME_TECH_ORDER } from '../../../game/data/home'
 import type { MastGeneration } from '../../../game/data/network'
+import type { HomeTariffSpec } from '../../../game/home/types'
 import { START_STATE_ID } from '../../../game/data/regions'
 import { priceIndexFor } from '../../../game/market'
 import type { MobileTariffSpec } from '../../../game/mobile/types'
@@ -38,4 +40,38 @@ export function tariffSummary(t: TFunction, s: MobileTariffSpec): string {
     t('tariffs.upTo', { gen: s.maxGeneration }),
     s.kind === 'prepaid' ? t('tariffs.noTerm') : t('tariffs.term', { n: s.termMonths }),
   ].join(' · ')
+}
+
+/**
+ * Schnellste Leitung im eigenen Heiminternet (Mbit/s). Ohne Ortsnetz: die schnellste verfügbare Technik,
+ * damit der Editor trotzdem eine Bewertung zeigen kann.
+ */
+export function useBestLineMbit(): number {
+  return useGameStore((s) => {
+    const online = new Set(s.game.network.derived.onlineHomes)
+    let best = 0
+    for (const h of s.game.network.homes)
+      if (online.has(h.id)) best = Math.max(best, HOME_TECH[h.technology].speedMbit)
+    if (best > 0) return best
+    for (const tech of HOME_TECH_ORDER)
+      if (HOME_TECH[tech].available) best = Math.max(best, HOME_TECH[tech].speedMbit)
+    return best
+  })
+}
+
+const euro = (x: number) => x.toFixed(2).replace('.', ',') + ' €'
+
+/** Kurzbeschreibung, z. B. „16 Mbit/s · Telefon · 24 Mon. · Router 4,99 €“ */
+export function homeTariffSummary(t: TFunction, s: HomeTariffSpec): string {
+  return [
+    `${s.speedMbit} Mbit/s`,
+    s.phone ? t('homeTariffs.phone') : null,
+    s.tv ? t('homeTariffs.tv') : null,
+    s.termMonths === 1 ? t('tariffs.noTerm') : t('tariffs.term', { n: s.termMonths }),
+    s.routerFee > 0 ? t('homeTariffs.router', { price: euro(s.routerFee) }) : null,
+    s.setupFee > 0 ? t('homeTariffs.setup', { price: euro(s.setupFee) }) : null,
+    s.comboDiscount > 0 ? t('homeTariffs.combo', { price: euro(s.comboDiscount) }) : null,
+  ]
+    .filter(Boolean)
+    .join(' · ')
 }

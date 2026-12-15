@@ -2,6 +2,7 @@ import { BALANCING } from './data/balancing'
 import { IMAGE } from './data/customers'
 import type { Ledger } from './finance'
 import { createMarketState, type MarketState } from './market'
+import { createHomeState, type HomeState } from './home/types'
 import type { GameMessage } from './messages'
 import { createMobileState, type MobileState } from './mobile/types'
 import { createNetworkState, type NetworkState } from './network/types'
@@ -32,6 +33,8 @@ export interface GameState {
   network: NetworkState
   /** Mobilfunktarife und Kunden */
   mobile: MobileState
+  /** Heiminternet-Tarife und Kunden (die Ortsnetze selbst liegen in network.homes) */
+  home: HomeState
   /** Marktpreise der passiven Konkurrenz je Land */
   market: MarketState
   /** Image der Firma (0–1), folgt langsam der Zufriedenheit; Marketing hebt es später an */
@@ -50,14 +53,18 @@ export interface MonthlyReport {
   balance: number
   /** Monate in Folge im Minus, nach diesem Abschluss */
   monthsInRed: number
-  /** Kundenbewegung im Monat */
-  customers: {
-    total: number
-    gained: number
-    lost: number
-    /** Durchschnittliche Zufriedenheit (0–1), null ohne Kunden */
-    satisfaction: number | null
-  }
+  /** Kundenbewegung im Monat: Mobilfunk */
+  customers: SegmentReport
+  /** Kundenbewegung im Monat: Heiminternet */
+  homeCustomers: SegmentReport
+}
+
+export interface SegmentReport {
+  total: number
+  gained: number
+  lost: number
+  /** Durchschnittliche Zufriedenheit (0–1), null ohne Kunden */
+  satisfaction: number | null
 }
 
 export function createInitialState(seed: number): GameState {
@@ -75,6 +82,7 @@ export function createInitialState(seed: number): GameState {
     nextMessageId: 1,
     network: createNetworkState(),
     mobile: createMobileState(),
+    home: createHomeState(),
     market: createMarketState(),
     image: IMAGE.start,
   }
