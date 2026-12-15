@@ -1,0 +1,63 @@
+import { Pause, Play, Wallet, CalendarDays } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
+import { dayToDate } from '../../game/calendar'
+import { SPEEDS } from '../../game/data/balancing'
+import { useGameStore } from '../../store/gameStore'
+import { formatDate, formatMoney } from '../common/format'
+
+/** Obere Leiste im Tablet-Look: Datum, Kontostand, Tempo. */
+export function TopBar() {
+  const { t } = useTranslation()
+  const day = useGameStore((s) => s.game.day)
+  const money = useGameStore((s) => s.game.money)
+  const speed = useGameStore((s) => s.speed)
+  const setSpeed = useGameStore((s) => s.setSpeed)
+  const togglePause = useGameStore((s) => s.togglePause)
+
+  return (
+    <div className="tablet pointer-events-auto">
+      <div className="tablet-screen flex items-center gap-6 px-5 py-2.5">
+        <div className="mr-2">
+          <div className="text-sm font-bold tracking-wide text-signal">{t('app.title')}</div>
+          <div className="text-[10px] uppercase tracking-widest text-slate-400">{t('app.subtitle')}</div>
+        </div>
+
+        <div className="flex items-center gap-2" title={t('hud.date')}>
+          <CalendarDays className="size-4 text-slate-400" />
+          <span className="tabular-nums">{formatDate(dayToDate(day))}</span>
+        </div>
+
+        <div className="flex items-center gap-2" title={t('hud.money')}>
+          <Wallet className="size-4 text-slate-400" />
+          <span className={`tabular-nums font-semibold ${money < 0 ? 'text-red-400' : 'text-emerald-300'}`}>
+            {formatMoney(money)}
+          </span>
+        </div>
+
+        <div className="ml-auto flex items-center gap-1">
+          <button
+            type="button"
+            onClick={togglePause}
+            className="rounded-lg p-1.5 hover:bg-white/10"
+            aria-label={speed === 0 ? t('hud.play') : t('hud.pause')}
+          >
+            {speed === 0 ? <Play className="size-4" /> : <Pause className="size-4" />}
+          </button>
+          {SPEEDS.filter((s) => s > 0).map((s) => (
+            <button
+              key={s}
+              type="button"
+              onClick={() => setSpeed(s)}
+              aria-label={t('hud.speed', { speed: s })}
+              className={`rounded-lg px-2 py-1 text-xs font-semibold ${
+                speed === s ? 'bg-signal text-tablet' : 'text-slate-300 hover:bg-white/10'
+              }`}
+            >
+              {s}×
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  )
+}
