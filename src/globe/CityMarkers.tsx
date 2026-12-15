@@ -5,6 +5,7 @@ import { START_STATE_ID } from '../game/data/regions'
 import type { City } from '../game/geo'
 import { useGameStore } from '../store/gameStore'
 import { useUiStore } from '../store/uiStore'
+import { LEVEL_HEX, satisfactionLevel, utilizationLevel, type Level } from '../ui/common/levels'
 import { latLonToVector3 } from './coords'
 import { globeView, LOD } from './globeView'
 
@@ -12,6 +13,11 @@ const COLOR_UNLOCKED = new Color('#ffcf4a')
 const COLOR_LOCKED = new Color('#8995a3')
 const COLOR_SELECTED = new Color('#ff5a4f')
 const COLOR_COVERED = new Color('#4ade80')
+const COLOR_SELECTED_VIEW = new Color('#ffffff')
+const COLOR_DIM = new Color('#5b6470')
+const LEVEL_COLORS = Object.fromEntries(
+  Object.entries(LEVEL_HEX).map(([k, v]) => [k, new Color(v)]),
+) as Record<Level, Color>
 
 /** Markergröße relativ zum Abstand Kamera–Oberfläche, damit Punkte auf dem Bildschirm etwa gleich groß bleiben. */
 function markerScale(city: City, distance: number): number {
@@ -26,6 +32,8 @@ export function CityMarkers({ cities }: { cities: City[] }) {
   const select = useUiStore((s) => s.select)
   const selection = useUiStore((s) => s.selection)
   const coverage = useGameStore((s) => s.game.network.derived.cityCoverage)
+  const status = useGameStore((s) => s.game.mobile.cities)
+  const view = useUiStore((s) => s.mapView)
   const lastDistance = useRef(0)
   const positions = useMemo(() => cities.map((c) => latLonToVector3(c.lat, c.lon, 1.0015)), [cities])
 
@@ -34,18 +42,32 @@ export function CityMarkers({ cities }: { cities: City[] }) {
     const mesh = ref.current
     if (!mesh) return
     cities.forEach((c, i) => {
-      const color =
-        selection?.kind === 'city' && selection.id === c.id
+      const selected = selection?.kind === 'city' && selection.id === c.id
+      let color: Color
+      if (view === 'coverage') {
+        color = selected
           ? COLOR_SELECTED
           : (coverage[c.id] ?? 0) >= 0.5
             ? COLOR_COVERED
             : c.state === START_STATE_ID
               ? COLOR_UNLOCKED
               : COLOR_LOCKED
+      } else {
+        const st = status[c.id]
+        color = selected
+          ? COLOR_SELECTED_VIEW
+          : !st
+            ? COLOR_DIM
+            : LEVEL_COLORS[
+                view === 'satisfaction'
+                  ? satisfactionLevel(st.satisfaction.total)
+                  : utilizationLevel(st.utilization)
+              ]
+      }
       mesh.setColorAt(i, color)
     })
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true
-  }, [cities, selection, coverage])
+  }, [cities, selection, coverage, status, view])
 
   // Größe an Zoomstufe anpassen
   useFrame(() => {

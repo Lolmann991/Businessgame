@@ -301,6 +301,8 @@ export function NetworkLayer() {
   const setTool = useUiStore((s) => s.setTool)
   const showToast = useUiStore((s) => s.showToast)
   const networkAppOpen = useUiStore((s) => s.openApp === 'network')
+  // In den Ansichten Zufriedenheit/Auslastung stören die Funkkreise die Stadtfarben
+  const showCoverage = useUiStore((s) => s.mapView === 'coverage' || s.tool !== null)
   const errorText = useBuildErrorText()
   const online = useMemo(() => new Set(net.derived.onlineMasts), [net.derived.onlineMasts])
 
@@ -341,7 +343,7 @@ export function NetworkLayer() {
 
   return (
     <group>
-      <Coverage net={net} emphasize={networkAppOpen || tool !== null} />
+      {showCoverage && <Coverage net={net} emphasize={networkAppOpen || tool !== null} />}
       <Cables net={net} />
       <Buildings
         kind="mast"

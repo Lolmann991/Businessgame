@@ -43,4 +43,5 @@ npm run dev
 - [x] Meilenstein 3: Spielschleife, Buchhaltung mit Kategorien, Monatsberichte, Finanz- und Nachrichten-App, Insolvenz
 - [x] Meilenstein 4: Mobilfunk-Kern (Funkmast, Funkkreis, Umleitknoten, Kabel, Rechenzentrum, Kunden, erste Einnahmen)
 - [x] Meilenstein 5: Tarif-Editor für Mobilfunk (eigene Tarife mit Preis, Daten, Minuten, SMS, Prepaid/Vertrag, Laufzeit, Netzgeneration; Marktanalyse)
-- [ ] Meilenstein 6: Kunden & Zufriedenheit
+- [x] Meilenstein 6: Kunden & Zufriedenheit (Zufriedenheit je Stadt mit Gründen, Überlastung, Image, Kündigungsgründe, Marktpreise, Kunden-App, Globus-Ansichten)
+- [ ] Meilenstein 7: Heiminternet

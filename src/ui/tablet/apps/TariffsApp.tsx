@@ -2,14 +2,15 @@ import { useState, type ReactNode } from 'react'
 import { Archive, ArchiveRestore, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { TARIFF_OPTIONS } from '../../../game/data/tariffs'
-import { estimatedMobileRevenue, marketValue, offerFor } from '../../../game/mobile/demand'
+import { estimatedMobileRevenue } from '../../../game/mobile/demand'
+import { marketValue, offerFor } from '../../../game/mobile/pricing'
 import { activeTariffs, tariffCustomers } from '../../../game/mobile/tariffs'
 import type { MobileTariff } from '../../../game/mobile/types'
 import { useGameStore } from '../../../store/gameStore'
 import { useUiStore } from '../../../store/uiStore'
 import { formatMoney, formatNumber, formatPercent, formatPrice } from '../../common/format'
 import { TariffEditor } from './TariffEditor'
-import { priceColor, tariffSummary, useNetworkGeneration } from './tariffUi'
+import { priceColor, tariffSummary, useHomePriceIndex, useNetworkGeneration } from './tariffUi'
 
 /** Tarife-App: Liste aller Mobilfunktarife, Anlegen, Bearbeiten, Einstellen, Löschen. */
 export function TariffsApp() {
@@ -19,13 +20,14 @@ export function TariffsApp() {
   const remove = useGameStore((s) => s.deleteTariff)
   const showToast = useUiStore((s) => s.showToast)
   const gen = useNetworkGeneration()
+  const index = useHomePriceIndex()
   const [editing, setEditing] = useState<MobileTariff | 'new' | null>(null)
 
   if (editing) {
     return <TariffEditor tariff={editing === 'new' ? null : editing} onClose={() => setEditing(null)} />
   }
 
-  const offer = offerFor(mobile.tariffs, gen)
+  const offer = offerFor(mobile.tariffs, gen, index)
   const canCreate = activeTariffs(mobile).length < TARIFF_OPTIONS.maxActive
   const sorted = [...mobile.tariffs].sort(
     (a, b) => Number(a.status !== 'active') - Number(b.status !== 'active'),
@@ -53,7 +55,7 @@ export function TariffsApp() {
       <ul className="space-y-2">
         {sorted.map((tar) => {
           const customers = tariffCustomers(mobile, tar.id)
-          const value = marketValue(tar, gen)
+          const value = marketValue(tar, gen, index)
           const ratio = tar.price / value
           const retired = tar.status !== 'active'
           return (

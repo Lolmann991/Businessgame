@@ -10,5 +10,6 @@ export function messageText(t: TFunction, m: GameMessage): string {
     extra.monthName = formatMonth(p.year, p.month)
   if (typeof p.net === 'number') extra.netText = formatMoneySigned(p.net)
   if (typeof p.entity === 'string') extra.entityName = t(`entity.${p.entity}`)
+  if (typeof p.reason === 'string') extra.reasonText = t(`problem.${p.reason}`)
   return t(`messages.${m.key}`, { ...p, ...extra })
 }

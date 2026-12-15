@@ -1,62 +1,35 @@
+import { IMAGE, SATISFACTION } from '../data/customers'
 import type { MastGeneration } from '../data/network'
-import { DEMAND, MARKET_VALUE } from '../data/tariffs'
+import { DEMAND } from '../data/tariffs'
 import type { City } from '../geo'
+import { countryOf, priceIndexFor, type MarketState } from '../market'
 import type { NetworkDerived } from '../network/types'
 import type { GameWorld } from '../world'
-import type { MobileState, MobileTariff, MobileTariffSpec } from './types'
+import { offerFor, type Offer } from './pricing'
+import {
+  averageSatisfaction,
+  churnRate,
+  churnReasonWeights,
+  congestionFactor,
+  satisfactionOf,
+  type ChurnReason,
+  type Satisfaction,
+} from './satisfaction'
+import type { MobileState, MobileTariff } from './types'
 
-const GEN_ORDER: MastGeneration[] = ['2G', '3G', '4G', '5G']
+/** Unter so vielen Kunden wird ein schrumpfender Tarif in einer Stadt ausgebucht */
+const MIN_CUSTOMERS = 0.5
 
-/** Was der Kunde tatsächlich bekommt: das Schwächere aus Tarif-Grenze und Netz vor Ort. */
-export function effectiveGeneration(tariffMax: MastGeneration, network: MastGeneration): MastGeneration {
-  return GEN_ORDER[Math.min(GEN_ORDER.indexOf(tariffMax), GEN_ORDER.indexOf(network))]!
-}
-
-const log2p = (x: number) => Math.log2(1 + x)
-
-/** Marktwert in €/Monat: so viel kostet ein vergleichbares Angebot der Konkurrenz bei diesem Netz. */
-export function marketValue(spec: MobileTariffSpec, network: MastGeneration): number {
-  const v = MARKET_VALUE
-  const minutes = spec.minutes === 'flat' ? v.minutesFlat : v.minutesPerLog2 * log2p(spec.minutes / 100)
-  const sms = spec.sms === 'flat' ? v.smsFlat : v.smsPerLog2 * log2p(spec.sms / 100)
-  const gb = spec.dataGb === 'unlimited' ? v.unlimitedAsGb : spec.dataGb
-  const data = v.dataPerLog2 * log2p(gb) * v.dataSpeedFactor[effectiveGeneration(spec.maxGeneration, network)]
-  return Math.round((v.base + minutes + sms + data) * 100) / 100
-}
-
-/** Attraktivität eines Tarifs (1 = so gut wie das Konkurrenzangebot zum Marktwert). */
-export function attraction(spec: MobileTariffSpec, network: MastGeneration): number {
-  const value = marketValue(spec, network)
-  const priceRatio = spec.price / value
-  let a = Math.exp(-DEMAND.priceElasticity * (priceRatio - 1))
-  if (spec.kind === 'prepaid') a *= DEMAND.prepaidAttraction
-  a *= DEMAND.termAttraction[spec.termMonths] ?? 1
-  return a
-}
-
-export interface Offer {
-  /** Anteil jedes aktiven Tarifs an den eigenen Kunden (Summe = 1) */
-  shares: Map<number, number>
-  /** Anteil der erreichbaren Einwohner, die Kunde werden wollen */
-  adoption: number
-}
-
-/** Wie gut kommt das gesamte Tarif-Angebot bei einer Netzgeneration an? (Logit-Wahl gegen die Konkurrenz) */
-export function offerFor(tariffs: readonly MobileTariff[], network: MastGeneration): Offer {
-  const active = tariffs.filter((t) => t.status === 'active')
-  const shares = new Map<number, number>()
-  if (active.length === 0) return { shares, adoption: 0 }
-  const a = active.map((t) => attraction(t, network))
-  const sum = a.reduce((s, x) => s + x, 0)
-  const max = Math.max(...a)
-  active.forEach((t, i) => shares.set(t.id, a[i]! / sum))
-  // Mehr Tarife = etwas mehr Auswahl, aber zehn gleiche Tarife verzehnfachen die Nachfrage nicht
-  const own = max + DEMAND.extraTariffWeight * (sum - max)
-  return { shares, adoption: (DEMAND.maxAdoption * own) / (own + DEMAND.competitorAttraction) }
+export interface DemandContext {
+  net: NetworkDerived
+  world: GameWorld
+  market: MarketState
+  /** Image der Firma (0–1) */
+  image: number
 }
 
 const cityIndex = new WeakMap<readonly City[], Map<number, City>>()
-function citiesById(world: GameWorld): Map<number, City> {
+export function citiesById(world: GameWorld): Map<number, City> {
   let map = cityIndex.get(world.cities)
   if (!map) {
     map = new Map(world.cities.map((c) => [c.id, c]))
@@ -65,94 +38,161 @@ function citiesById(world: GameWorld): Map<number, City> {
   return map
 }
 
-/** Zielkunden je Stadt (alle Tarife zusammen), begrenzt durch Mast- und Rechenzentrums-Kapazität. */
-export function cityTargets(mobile: MobileState, net: NetworkDerived, world: GameWorld): Map<number, number> {
-  const cities = citiesById(world)
-  const offers = new Map<MastGeneration, Offer>()
-  const offer = (g: MastGeneration) => {
-    let o = offers.get(g)
-    if (!o) offers.set(g, (o = offerFor(mobile.tariffs, g)))
+/** Neukunden-Faktor durch das Image (Image 0,5 → 1). */
+export function imageDemandFactor(image: number): number {
+  return IMAGE.demandMin + IMAGE.demandSpan * image
+}
+
+/** Auslastung: Kunden der Stadt / Kapazität vor Ort, oder das Rechenzentrum, falls es stärker ausgelastet ist. */
+export function utilizationOf(customers: number, capacity: number, dataCenterLoad: number): number {
+  const local = customers <= 0 ? 0 : capacity > 0 ? customers / capacity : Infinity
+  return Math.max(local, dataCenterLoad)
+}
+
+function offerCacheFor(mobile: MobileState) {
+  const offers = new Map<string, Offer>()
+  return (g: MastGeneration, index: number) => {
+    const key = `${g}|${index}`
+    let o = offers.get(key)
+    if (!o) offers.set(key, (o = offerFor(mobile.tariffs, g, index)))
     return o
   }
+}
+
+/**
+ * Zielkunden je Stadt (alle Tarife zusammen): Nachfrage × Image, begrenzt auf die Kapazität von Masten und
+ * Rechenzentren (plus etwas Überbuchung – dann wird das Netz langsamer, siehe Zufriedenheit).
+ */
+export function cityTargets(mobile: MobileState, ctx: DemandContext): Map<number, number> {
+  const { net, world, market } = ctx
+  const cities = citiesById(world)
+  const offer = offerCacheFor(mobile)
+  const imageFactor = imageDemandFactor(ctx.image)
   const targets = new Map<number, number>()
   let total = 0
   for (const [idText, coverage] of Object.entries(net.cityCoverage)) {
     const id = Number(idText)
     const city = cities.get(id)
-    if (!city) continue
-    const demand = city.population * coverage * offer(net.cityGeneration[id] ?? '2G').adoption
-    const t = Math.min(demand, net.cityCapacity[id] ?? 0)
+    if (!city || coverage <= 0) continue
+    const o = offer(net.cityGeneration[id] ?? '2G', priceIndexFor(market, countryOf(city)))
+    const demand = city.population * coverage * o.adoption * imageFactor
+    const t = Math.min(demand, (net.cityCapacity[id] ?? 0) * SATISFACTION.overbooking)
     targets.set(id, t)
     total += t
   }
-  if (total > net.dataCenterCapacity) {
-    const scale = net.dataCenterCapacity / total
+  const dcLimit = net.dataCenterCapacity * SATISFACTION.overbooking
+  if (total > dcLimit) {
+    const scale = total > 0 ? dcLimit / total : 0
     for (const [id, t] of targets) targets.set(id, t * scale)
   }
   return targets
 }
 
-function step(current: number, target: number, churnFactor: number): number {
-  if (target > current) {
-    return (
-      current + Math.min(target - current, Math.max(1, Math.round((target - current) * DEMAND.dailyGrowth)))
-    )
-  }
-  if (target < current) {
-    const rate = DEMAND.dailyChurn * churnFactor
-    return current - Math.min(current - target, Math.max(1, Math.round((current - target) * rate)))
-  }
-  return current
-}
-
-/** Ein Tag Kundenentwicklung je Stadt und Tarif. */
-export function updateMobileCustomers(
-  mobile: MobileState,
-  net: NetworkDerived,
-  world: GameWorld,
-): MobileState {
-  const targets = cityTargets(mobile, net, world)
-  const shareCache = new Map<MastGeneration, Map<number, number>>()
-  const shares = (g: MastGeneration) => {
-    let s = shareCache.get(g)
-    if (!s) shareCache.set(g, (s = offerFor(mobile.tariffs, g).shares))
-    return s
-  }
+/**
+ * Ein Tag Kundenentwicklung je Stadt und Tarif.
+ * Neukunden: Lücke zwischen Ziel und Bestand schließt sich langsam.
+ * Kündigungen: Grundrate nach Zufriedenheit plus Abwanderung, wenn ein Tarif mehr Kunden hat, als ihn wollen.
+ */
+export function updateMobileCustomers(mobile: MobileState, ctx: DemandContext): MobileState {
+  const { net, world, market, image } = ctx
+  const cities = citiesById(world)
+  const offerCache = offerCacheFor(mobile)
   const term = new Map(mobile.tariffs.map((t) => [t.id, DEMAND.termChurnFactor[t.termMonths] ?? 1]))
+  const totalBefore = totalMobileCustomers(mobile)
+  const dcLoad =
+    totalBefore <= 0 ? 0 : net.dataCenterCapacity > 0 ? totalBefore / net.dataCenterCapacity : Infinity
+  const targets = cityTargets(mobile, ctx)
 
   const customers: MobileState['customers'] = {}
-  const customerDays: MobileState['customerDays'] = { ...mobile.customerDays }
-  const cityIds = new Set([...Object.keys(mobile.customers).map(Number), ...targets.keys()])
+  const status: MobileState['cities'] = {}
+  const customerDays = { ...mobile.customerDays }
+  const month = { ...mobile.month, lost: { ...mobile.month.lost } }
+  const addLost = (reason: ChurnReason, n: number) => {
+    if (n > 0) month.lost[reason] = (month.lost[reason] ?? 0) + n
+  }
+
+  const cityIds = new Set([...Object.keys(mobile.customers), ...Object.keys(net.cityCoverage)].map(Number))
   for (const cityId of cityIds) {
-    const total = targets.get(cityId) ?? 0
-    const s = shares(net.cityGeneration[cityId] ?? '2G')
-    const noService = !(cityId in net.cityCoverage)
+    const city = cities.get(cityId)
+    if (!city) continue
+    const coverage = net.cityCoverage[cityId] ?? 0
+    const noService = coverage <= 0
+    const gen = net.cityGeneration[cityId] ?? '2G'
+    const index = priceIndexFor(market, countryOf(city))
+    const o = offerCache(gen, index)
     const before = mobile.customers[cityId] ?? {}
-    const after: Record<number, number> = {}
-    const growing: { id: number; current: number; wanted: number }[] = []
-    let used = 0
+    const cityBefore = Object.values(before).reduce((s, n) => s + n, 0)
+    const utilization = noService ? 0 : utilizationOf(cityBefore, net.cityCapacity[cityId] ?? 0, dcLoad)
+    const congestion = congestionFactor(utilization)
+    const want = noService ? 0 : (targets.get(cityId) ?? 0)
+
+    const rows: {
+      t: MobileTariff
+      current: number
+      loss: number
+      target: number
+      sat: Satisfaction
+      satLoss: number
+      moveLoss: number
+    }[] = []
     for (const t of mobile.tariffs) {
       const current = before[t.id] ?? 0
-      const target = Math.floor(total * (s.get(t.id) ?? 0))
-      if (current === 0 && target === 0) continue
-      const next = step(current, target, noService ? DEMAND.noServiceChurnFactor : (term.get(t.id) ?? 1))
-      if (next > current) growing.push({ id: t.id, current, wanted: next - current })
-      else if (next > 0) after[t.id] = next
-      used += Math.min(current, next)
+      const share = o.shares.get(t.id) ?? 0
+      if (current <= 0 && share <= 0) continue
+      const target = want * share
+      const sat = satisfactionOf(t, gen, index, congestion, image)
+      const termFactor = term.get(t.id) ?? 1
+      const satLoss = noService ? 0 : current * churnRate(sat.total) * termFactor
+      const moveFactor = noService ? DEMAND.noServiceChurnFactor : termFactor
+      const moveLoss = Math.max(0, current - target) * DEMAND.dailyChurn * moveFactor
+      const loss = Math.min(current, satLoss + moveLoss)
+      rows.push({ t, current, loss, target, sat, satLoss, moveLoss: loss - Math.min(loss, satLoss) })
     }
-    // Wachstum nur bis zur Kapazität: Wechsler füllen frei werdende Plätze.
-    const room = Math.max(0, total - used)
-    const wantedSum = growing.reduce((sum, g) => sum + g.wanted, 0)
-    const scale = wantedSum > room ? room / wantedSum : 1
-    for (const g of growing) {
-      const next = g.current + Math.floor(g.wanted * scale)
-      if (next > 0) after[g.id] = next
-    }
-    for (const [id, n] of Object.entries(after))
+
+    // 1. Wechsel: Wer einen Tarif verlässt, weil er nicht mehr passt, geht zuerst in eigene Tarife mit Bedarf
+    const moveSum = noService ? 0 : rows.reduce((s, r) => s + r.moveLoss, 0)
+    const gaps = rows.map((r) => Math.max(0, r.target - (r.current - r.loss)))
+    const gapSum = gaps.reduce((s, g) => s + g, 0)
+    const switched = Math.min(moveSum, gapSum)
+    const transferIn = gaps.map((g) => (gapSum > 0 ? (switched * g) / gapSum : 0))
+    // 2. Neukunden: Lücke zum Ziel schließt sich langsam, insgesamt nur bis zum Ziel der Stadt
+    const grows = rows.map((r, i) => Math.max(0, r.target - r.current - transferIn[i]!) * DEMAND.dailyGrowth)
+    const kept = rows.reduce((s, r, i) => s + r.current - r.loss + transferIn[i]!, 0)
+    const growSum = grows.reduce((s, g) => s + g, 0)
+    const scale = growSum > 0 ? Math.min(1, Math.max(0, want - kept) / growSum) : 0
+
+    const after: Record<number, number> = {}
+    const moveKeep = moveSum > 0 ? 1 - switched / moveSum : 1
+    month.switched += switched
+    rows.forEach((r, i) => {
+      const gain = grows[i]! * scale
+      month.gained += gain
+      const next = r.current - r.loss + transferIn[i]! + gain
+      if (next >= MIN_CUSTOMERS || gain > 0) after[r.t.id] = next
+      else if (next > 0) addLost(noService ? 'noService' : 'other', next)
+      // Kündigungsgründe (Wechsel zu eigenen Tarifen ausgenommen)
+      if (r.loss <= 0) return
+      if (noService) return addLost('noService', r.loss)
+      const lost = r.loss - r.moveLoss * (1 - moveKeep)
+      const w = churnReasonWeights(r.sat)
+      for (const reason of Object.keys(w) as ChurnReason[]) addLost(reason, lost * w[reason])
+    })
+
+    let cityTotal = 0
+    for (const [id, n] of Object.entries(after)) {
       customerDays[Number(id)] = (customerDays[Number(id)] ?? 0) + n
+      cityTotal += n
+    }
     if (Object.keys(after).length) customers[cityId] = after
+    if (!noService) {
+      // Zufriedenheit der Stadt: nach Kunden gewichtet, ohne Kunden nach erwarteten Anteilen
+      const weighted = averageSatisfaction(
+        rows.map((r) => [r.sat, cityTotal >= 1 ? (after[r.t.id] ?? 0) : (o.shares.get(r.t.id) ?? 0)]),
+      )
+      if (weighted) status[cityId] = { satisfaction: weighted, utilization }
+    }
   }
-  return { ...mobile, customers, customerDays }
+  return { ...mobile, customers, customerDays, cities: status, month }
 }
 
 export function revenueFactor(t: MobileTariff): number {
@@ -176,6 +216,21 @@ export function totalMobileCustomers(mobile: MobileState): number {
 
 export function cityMobileCustomers(mobile: MobileState, cityId: number): number {
   return Object.values(mobile.customers[cityId] ?? {}).reduce((s, n) => s + n, 0)
+}
+
+/** Durchschnittliche Zufriedenheit aller Kunden (nach Kunden je Stadt gewichtet). */
+export function overallSatisfaction(mobile: MobileState): Satisfaction | null {
+  return averageSatisfaction(
+    Object.entries(mobile.cities).map(([id, c]): [Satisfaction, number] => [
+      c.satisfaction,
+      cityMobileCustomers(mobile, Number(id)),
+    ]),
+  )
+}
+
+/** Summe der Kündigungen im laufenden Monat */
+export function monthLost(mobile: MobileState): number {
+  return Object.values(mobile.month.lost).reduce((s, n) => s + (n ?? 0), 0)
 }
 
 /** Schätzung für die Anzeige: Einnahmen pro Monat beim aktuellen Kundenstand (je Tarif oder gesamt). */

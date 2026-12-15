@@ -4,6 +4,7 @@ import { useUiStore } from '../../store/uiStore'
 import { FinanceApp } from './apps/FinanceApp'
 import { MessagesApp } from './apps/MessagesApp'
 import { NetworkApp } from './apps/NetworkApp'
+import { CustomersApp } from './apps/CustomersApp'
 import { TariffsApp } from './apps/TariffsApp'
 
 /** Geöffnete Tablet-App als Fenster links. */
@@ -32,6 +33,7 @@ export function AppWindow() {
           {openApp === 'finance' && <FinanceApp />}
           {openApp === 'messages' && <MessagesApp />}
           {openApp === 'tariffs' && <TariffsApp />}
+          {openApp === 'customers' && <CustomersApp />}
         </div>
       </div>
     </div>

@@ -3,13 +3,15 @@ import { ArrowLeft, Lightbulb } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { MASTS, type MastGeneration } from '../../../game/data/network'
 import { START_TARIFF, TARIFF_OPTIONS } from '../../../game/data/tariffs'
-import { attraction, marketValue, offerFor } from '../../../game/mobile/demand'
+import { attraction, marketValue, offerFor } from '../../../game/mobile/pricing'
+import { satisfactionOf } from '../../../game/mobile/satisfaction'
 import { validateTariff } from '../../../game/mobile/tariffs'
 import type { MobileTariff, MobileTariffSpec } from '../../../game/mobile/types'
 import { useGameStore } from '../../../store/gameStore'
 import { useUiStore } from '../../../store/uiStore'
 import { formatPercent, formatPrice } from '../../common/format'
-import { priceColor, useNetworkGeneration } from './tariffUi'
+import { LEVEL_TEXT, satisfactionLevel } from '../../common/levels'
+import { priceColor, useHomePriceIndex, useNetworkGeneration } from './tariffUi'
 
 /** Formular zum Anlegen/Bearbeiten eines Mobilfunktarifs mit Live-Bewertung. */
 export function TariffEditor({ tariff, onClose }: { tariff: MobileTariff | null; onClose: () => void }) {
@@ -19,6 +21,8 @@ export function TariffEditor({ tariff, onClose }: { tariff: MobileTariff | null;
   const update = useGameStore((s) => s.updateTariff)
   const showToast = useUiStore((s) => s.showToast)
   const gen = useNetworkGeneration()
+  const index = useHomePriceIndex()
+  const image = useGameStore((s) => s.game.image)
   const [draft, setDraft] = useState<MobileTariffSpec>(() => {
     if (!tariff) return { ...START_TARIFF, name: '', termMonths: 12 }
     const { id: _id, status: _status, ...spec } = tariff
@@ -28,13 +32,14 @@ export function TariffEditor({ tariff, onClose }: { tariff: MobileTariff | null;
   const set = (patch: Partial<MobileTariffSpec>) => setDraft((d) => ({ ...d, ...patch }))
 
   const errors = validateTariff(draft)
-  const value = marketValue(draft, gen)
+  const value = marketValue(draft, gen, index)
   const ratio = draft.price / value
-  const attr = attraction(draft, gen)
+  const attr = attraction(draft, gen, index)
   // Bewertung im Vergleich zu den übrigen aktiven Tarifen
   const others = tariffs.filter((x) => x.id !== tariff?.id)
-  const preview = offerFor([...others, { ...draft, id: -1, status: 'active' }], gen)
-  const without = offerFor(others, gen)
+  const preview = offerFor([...others, { ...draft, id: -1, status: 'active' }], gen, index)
+  const without = offerFor(others, gen, index)
+  const sat = satisfactionOf(draft, gen, index, 1, image)
 
   const tips: string[] = []
   if (gen === '2G' && draft.dataGb !== 0 && (draft.dataGb === 'unlimited' || draft.dataGb > 1))
@@ -195,6 +200,10 @@ export function TariffEditor({ tariff, onClose }: { tariff: MobileTariff | null;
         <Line
           label={t('tariffEditor.adoption')}
           value={`${formatPercent(without.adoption)} → ${formatPercent(preview.adoption)}`}
+        />
+        <Line
+          label={t('tariffEditor.satisfaction')}
+          value={<span className={LEVEL_TEXT[satisfactionLevel(sat.total)]}>{formatPercent(sat.total)}</span>}
         />
         {tips.length > 0 && (
           <ul className="mt-2 space-y-1">

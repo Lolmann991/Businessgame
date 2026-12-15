@@ -158,7 +158,8 @@ bussinessgame/
 
 ### 4.3 Mobilfunktarife und Nachfrage (Stand Meilenstein 5)
 
-- Logik in `src/game/mobile/` (rein, getestet), Werte in `src/game/data/tariffs.ts`. Spielstand: `GameState.mobile`
+- Logik in `src/game/mobile/` (rein, getestet): `pricing.ts` (Marktwert, Attraktivität, Nachfrage), `demand.ts`
+  (Kundenentwicklung), `satisfaction.ts` (Zufriedenheit). Werte in `src/game/data/tariffs.ts`. Spielstand: `GameState.mobile`
   (Tarife sowie Kunden je Stadt und Tarif).
 - **Marktwert** eines Tarifs: Grundwert plus logarithmischer Wert für Minuten, SMS und Daten. Daten zählen nur so viel,
   wie die nutzbare Netzgeneration hergibt: das Minimum aus Tarif-Grenze und Netz der Stadt (2G nur 10 %).
@@ -166,10 +167,31 @@ bussinessgame/
   Attraktivität 1.
 - **Nachfrage** (Logit): eigene Attraktivität = bester Tarif + 25 % der übrigen. Der Marktanteil ist
   0,6 · eigen / (eigen + 1). Die Kunden verteilen sich im Verhältnis der Attraktivität auf die Tarife.
-- **Kunden je Stadt und Tarif** bewegen sich täglich zum Ziel. Kündigungen werden durch lange Laufzeiten gebremst.
-  Wachstum ist auf die freie Kapazität begrenzt, sodass Wechsler frei werdende Plätze füllen.
-  Eingestellte Tarife werben keine Neukunden mehr.
+- **Kunden je Stadt und Tarif** bewegen sich täglich zum Ziel (Details in 4.4). Eingestellte Tarife werben keine
+  Neukunden mehr; ihre Kunden wechseln zu eigenen Tarifen mit Bedarf.
 - **Einnahmen** = Kundentage × Preis / Tage im Monat; Prepaid bringt 75 % des Preises.
+
+### 4.4 Kunden und Zufriedenheit (Stand Meilenstein 6)
+
+- **Marktpreis:** `GameState.market.priceIndex` je Land (Deutschland = 1) skaliert den Marktwert aller Tarife.
+  Ereignisse können ihn später ändern. Werte: `src/game/data/market.ts`.
+- **Ziel je Stadt** = Einwohner × Abdeckung × Nachfrage × Image-Faktor, begrenzt auf 105 % der Kapazität von Masten
+  (Stadtanteil) und Rechenzentren. Kunden nähern sich dem Ziel mit 4 % der Lücke pro Tag.
+- **Zufriedenheit je Stadt und Tarif** (0–1) = 45 % Preisnote + 40 % Netznote + 15 % Image:
+  - Preisnote aus Preis / Marktpreis (1 bis 70 %, darunter linear).
+  - Netznote = Technik × Auslastung. Technik: Datenhunger des Tarifs gegen die Netzgeneration. Auslastung: ab 95 %
+    sinkt die Note, bei 125 % ist sie 0.
+  - Die Stadtnote ist nach Kunden gewichtet und wird täglich in `mobile.cities` gespeichert (mit Auslastung).
+- **Kündigungen** pro Tag = Kunden × (0,03 % + 1,2 % × (1 − Zufriedenheit)²) × Laufzeit-Faktor, dazu Abwanderung,
+  wenn ein Tarif mehr Kunden hat als sein Ziel. Wer einen eigenen Tarif verlässt, wechselt zuerst in eigene Tarife
+  mit Bedarf. Diese Wechsel zählen nicht als Kündigung.
+- **Monatsstatistik** (`mobile.month`): Neukunden, Kündigungen je Grund (nach Fehlbetrag der Teilnoten verteilt),
+  Wechsel. Sie geht in den Monatsbericht (`report.customers`) und wird danach zurückgesetzt.
+- **Image** (`GameState.image`, Start 0,5) nähert sich monatlich um 20 % der Zufriedenheit an. Es beeinflusst Neukunden
+  (Faktor 0,75–1,25) und die Zufriedenheit. Marketing (Meilenstein 12) hebt es an.
+- **Warnungen zum Monatsende:** überlastete Städte (Auslastung > 100 %) und Zufriedenheit unter 50 %.
+- **Kunden werden als Kommazahl geführt** (gleichmäßige Raten); die Anzeige rundet. Unter 0,5 Kunden fällt ein
+  schrumpfender Tarif in einer Stadt weg.
 
 ## 5. Speichern & Laden
 

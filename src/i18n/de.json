@@ -39,7 +39,10 @@
     "flyTo": "Hinfliegen",
     "toStart": "Startregion",
     "mobileCoverage": "Mobilfunk-Abdeckung",
-    "mobileCustomers": "Mobilfunkkunden"
+    "mobileCustomers": "Mobilfunkkunden",
+    "satisfaction": "Zufriedenheit",
+    "utilization": "Auslastung",
+    "problems": "Gründe"
   },
   "continent": {
     "europe": "Europa",
@@ -66,7 +69,9 @@
     "warning": "Achtung: Das Konto ist im {{months}}. Monat in Folge im Minus. Nach {{max}} Monaten droht die Insolvenz!",
     "file": "Abheften",
     "pauseOnReport": "Spiel bei Monatsbericht anhalten",
-    "showReports": "Monatsbericht anzeigen"
+    "showReports": "Monatsbericht anzeigen",
+    "customers": "Mobilfunkkunden",
+    "satisfaction": "Zufriedenheit"
   },
   "category": {
     "mobileTariffs": "Mobilfunktarife",
@@ -113,7 +118,9 @@
     "inRed": "Konto im Minus ({{months}}/{{max}} Monate). Bei {{max}} Monaten in Folge droht die Insolvenz.",
     "bankrupt": "Insolvenz! Das Unternehmen ist zahlungsunfähig.",
     "test": "Test",
-    "buildDone": "{{entityName}} fertiggestellt."
+    "buildDone": "{{entityName}} fertiggestellt.",
+    "overloaded": "Netz überlastet: {{count}} Stadt/Städte über der Kapazität, am stärksten {{city}} ({{percent}} %). Baue weitere Masten oder Rechenzentren.",
+    "unhappy": "Kunden unzufrieden ({{percent}} %). Hauptgrund: {{reasonText}}."
   },
   "gameOver": {
     "title": "Insolvenzbescheid",
@@ -192,7 +199,7 @@
     "reachable": "Einwohner im Funkbereich",
     "customers": "Mobilfunkkunden",
     "capacity": "Kapazität Masten / Rechenzentren",
-    "capacityHint": "Kunden sind begrenzt durch die Kapazität der Masten in einer Stadt und der Rechenzentren insgesamt.",
+    "capacityHint": "Masten und Rechenzentren nehmen bis etwa 105 % ihrer Kapazität Kunden an. Ab 95 % Auslastung wird das Netz langsamer und die Kunden werden unzufrieden.",
     "tariff": "Tarife & Kosten",
     "estRevenue": "Einnahmen pro Monat (Schätzung)",
     "maintenance": "Wartung pro Monat",
@@ -265,6 +272,80 @@
     "create": "Tarif anbieten",
     "created": "Tarif „{{name}}“ wird jetzt angeboten.",
     "saved": "Tarif „{{name}}“ gespeichert.",
-    "note": "Prepaid lockt mehr Kunden ohne Laufzeit, bringt aber nur 75 % der Einnahmen. Lange Laufzeiten senken die Kündigungen. Änderungen gelten sofort auch für Bestandskunden."
+    "note": "Prepaid lockt mehr Kunden ohne Laufzeit, bringt aber nur 75 % der Einnahmen. Lange Laufzeiten senken die Kündigungen. Änderungen gelten sofort auch für Bestandskunden.",
+    "satisfaction": "Erwartete Zufriedenheit (ohne Überlastung)"
+  },
+  "customers": {
+    "total": "Kunden",
+    "satisfaction": "Zufriedenheit",
+    "satisfactionShort": "Zufr.",
+    "image": "Image",
+    "imageHint": "Das Image folgt langsam der Zufriedenheit deiner Kunden (Mundpropaganda) und bringt mehr oder weniger Neukunden. Marketing kommt später.",
+    "thisMonth": "Diesen Monat",
+    "breakdown": "Zufriedenheit im Detail",
+    "breakdownHelp": "Preis zählt 45 %, Netz (Technik × Auslastung) 40 %, Image 15 %. Unzufriedene Kunden kündigen öfter – lange Laufzeiten bremsen das.",
+    "churn": "Kündigungen diesen Monat",
+    "noChurn": "Noch keine Kündigungen in diesem Monat.",
+    "switched": "Wechsel zwischen deinen Tarifen",
+    "cities": "Städte ({{count}})",
+    "noCities": "Noch keine versorgten Städte. Baue zuerst ein Netz in der Netzausbau-App.",
+    "load": "Last",
+    "showAll": "{{count}} weitere anzeigen",
+    "market": "Marktpreise der Konkurrenz ({{country}})",
+    "onYourNet": "in deinem {{gen}}-Netz wert: {{price}}",
+    "marketHelp": "Die Konkurrenz hat überall ein volles Netz. Für deine Kunden zählt aber dein Netz: Viel Datenvolumen ist im 2G-Netz wenig wert. Preisniveau: {{index}}.",
+    "history": "Verlauf",
+    "month": "Monat",
+    "gained": "Neu",
+    "lost": "Gekündigt"
+  },
+  "problem": {
+    "none": "Keine Probleme",
+    "price": "Zu teuer",
+    "speed": "Internet zu langsam",
+    "congestion": "Netz überlastet",
+    "image": "Schlechtes Image"
+  },
+  "problemFactor": {
+    "price": "Preis",
+    "speed": "Technik",
+    "congestion": "Auslastung",
+    "image": "Image"
+  },
+  "churnReason": {
+    "price": "Zu teuer",
+    "speed": "Internet zu langsam",
+    "congestion": "Netz überlastet",
+    "image": "Schlechtes Image",
+    "noService": "Kein Netz mehr",
+    "other": "Sonstiges (Umzug, Konkurrenz)"
+  },
+  "mapView": {
+    "title": "Globus-Ansicht",
+    "coverage": "Abdeckung",
+    "satisfaction": "Zufriedenheit",
+    "load": "Auslastung",
+    "legend": {
+      "satisfaction": {
+        "good": "ab 75 %",
+        "ok": "50–75 %",
+        "bad": "unter 50 %"
+      },
+      "load": {
+        "good": "bis 80 %",
+        "ok": "80–95 %",
+        "bad": "über 95 %"
+      },
+      "none": "kein Netz"
+    }
+  },
+  "marketOffer": {
+    "voice": "Telefon-Tarif",
+    "starter": "Einsteiger",
+    "smart": "Smart (20 GB)",
+    "unlimited": "Unbegrenzt"
+  },
+  "country": {
+    "DE": "Deutschland"
   }
 }
