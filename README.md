@@ -25,13 +25,13 @@ npm install
 npm run dev
 ```
 
-| Befehl           | Zweck                                             |
-| ---------------- | ------------------------------------------------- |
-| `npm run dev`    | Entwicklungsserver mit Live-Reload                |
-| `npm run build`  | Typprüfung + Build nach `docs/` (mit committen!)  |
-| `npm run lint`   | ESLint                                            |
-| `npm run format` | Prettier                                          |
-| `npm run test`   | Vitest (Spiellogik)                               |
+| Befehl           | Zweck                                            |
+| ---------------- | ------------------------------------------------ |
+| `npm run dev`    | Entwicklungsserver mit Live-Reload               |
+| `npm run build`  | Typprüfung + Build nach `docs/` (mit committen!) |
+| `npm run lint`   | ESLint                                           |
+| `npm run format` | Prettier                                         |
+| `npm run test`   | Vitest (Spiellogik)                              |
 
 ## Status
 
