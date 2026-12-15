@@ -4,11 +4,15 @@ import './i18n'
 import './index.css'
 import App from './App'
 import { useGameStore } from './store/gameStore'
+import { useSaveStore } from './store/saveStore'
+import { useSettingsStore } from './store/settingsStore'
 import { useUiStore } from './store/uiStore'
 
 // Nur im Entwicklungsmodus: Stores für Tests und Debugging erreichbar machen (window.__stores)
 if (import.meta.env.DEV) {
-  Object.assign(window, { __stores: { game: useGameStore, ui: useUiStore } })
+  Object.assign(window, {
+    __stores: { game: useGameStore, ui: useUiStore, save: useSaveStore, settings: useSettingsStore },
+  })
 }
 
 createRoot(document.getElementById('root')!).render(

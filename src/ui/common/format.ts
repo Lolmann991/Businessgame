@@ -1,3 +1,4 @@
+import type { TFunction } from 'i18next'
 import type { GameDate } from '../../game/calendar'
 import { LOCALE } from '../../i18n'
 
@@ -80,4 +81,20 @@ const percent = new Intl.NumberFormat(LOCALE, { style: 'percent', maximumFractio
 /** 0.42 → „42 %“ */
 export function formatPercent(fraction: number): string {
   return percent.format(fraction)
+}
+
+const realTimeFmt = new Intl.DateTimeFormat(LOCALE, { dateStyle: 'medium', timeStyle: 'short' })
+
+/** Echtzeit (ms seit 1970) in Ortszeit, z. B. „15.12.2026, 14:05“ */
+export function formatRealTime(ms: number): string {
+  return realTimeFmt.format(new Date(ms))
+}
+
+/** Spielzeit, z. B. „2 Std. 5 Min.“ oder „unter 1 Min.“ (Texte aus i18n: duration.*) */
+export function formatDuration(t: TFunction, seconds: number): string {
+  const minutes = Math.floor(seconds / 60)
+  if (minutes < 1) return t('duration.underMinute')
+  const h = Math.floor(minutes / 60)
+  const m = minutes % 60
+  return h > 0 ? t('duration.hours', { h, m }) : t('duration.minutes', { m })
 }

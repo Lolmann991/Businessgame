@@ -13,6 +13,7 @@ import {
   Vector3,
   type BufferGeometry as BG,
 } from 'three'
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { MASTS } from '../game/data/network'
 import { findEntity, quoteCable } from '../game/network/build'
 import type { EntityKind, EntityRef, NetworkState } from '../game/network/types'
@@ -30,6 +31,7 @@ const NETWORK_COLORS = {
   building: '#f59e0b',
   node: '#c4b5fd',
   dataCenter: '#f1f5f9',
+  home: '#34d399',
   selected: '#fde047',
   coverageOnline: '#38bdf8',
   coverageOther: '#cbd5e1',
@@ -41,6 +43,11 @@ const VISIBLE_BELOW = 2.2
 const MAST_GEOMETRY = new ConeGeometry(0.22, 1, 4).translate(0, 0.5, 0)
 const NODE_GEOMETRY = new BoxGeometry(0.55, 0.4, 0.55).translate(0, 0.2, 0)
 const DC_GEOMETRY = new BoxGeometry(1.1, 0.55, 0.8).translate(0, 0.275, 0)
+/** Ortsnetz (Heiminternet): kleines Haus mit Dach */
+const HOME_GEOMETRY = mergeGeometries([
+  new BoxGeometry(0.6, 0.35, 0.6).translate(0, 0.175, 0),
+  new ConeGeometry(0.5, 0.35, 4).rotateY(Math.PI / 4).translate(0, 0.525, 0),
+])!
 
 const UP = new Vector3(0, 1, 0)
 
@@ -306,6 +313,7 @@ export function NetworkLayer() {
   const errorText = useBuildErrorText()
   const online = useMemo(() => new Set(net.derived.onlineMasts), [net.derived.onlineMasts])
 
+  const onlineHomes = useMemo(() => new Set(net.derived.onlineHomes), [net.derived.onlineHomes])
   const isSelected = (kind: EntityKind, id: number) => selection?.kind === kind && selection.id === id
   const mastColor = (m: Placed) =>
     isSelected('mast', m.id)
@@ -314,6 +322,14 @@ export function NetworkLayer() {
         ? NETWORK_COLORS.building
         : online.has(m.id)
           ? NETWORK_COLORS.online
+          : NETWORK_COLORS.offline
+  const homeColor = (h: Placed) =>
+    isSelected('home', h.id)
+      ? NETWORK_COLORS.selected
+      : h.buildDaysLeft > 0
+        ? NETWORK_COLORS.building
+        : onlineHomes.has(h.id)
+          ? NETWORK_COLORS.home
           : NETWORK_COLORS.offline
   const plainColor = (kind: EntityKind, base: string) => (it: Placed) =>
     isSelected(kind, it.id) ? NETWORK_COLORS.selected : it.buildDaysLeft > 0 ? NETWORK_COLORS.building : base
@@ -367,6 +383,14 @@ export function NetworkLayer() {
         geometry={DC_GEOMETRY}
         size={0.03}
         colorOf={plainColor('dataCenter', NETWORK_COLORS.dataCenter)}
+        onPick={onPick}
+      />
+      <Buildings
+        kind="home"
+        items={net.homes}
+        geometry={HOME_GEOMETRY}
+        size={0.03}
+        colorOf={homeColor}
         onPick={onPick}
       />
       <BuildPreview net={net} />

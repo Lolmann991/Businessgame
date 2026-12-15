@@ -1,4 +1,5 @@
-import { CABLE, DATA_CENTER, MASTS, NODE } from '../data/network'
+import { HOME_TECH } from '../data/home'
+import { CABLE, dataCenterLevel, MASTS, NODE } from '../data/network'
 import type { NetworkState } from './types'
 
 /** Monatliche Wartungskosten aller fertigen Anlagen (positiver Betrag). */
@@ -7,14 +8,21 @@ export function maintenanceCost(net: NetworkState): number {
   return Math.round(
     built(net.masts).reduce((s, m) => s + MASTS[m.generation].maintenance, 0) +
       built(net.nodes).length * NODE.maintenance +
-      built(net.dataCenters).length * DATA_CENTER.maintenance +
+      built(net.dataCenters).reduce((s, d) => s + dataCenterLevel(d.level).maintenance, 0) +
+      built(net.homes).reduce(
+        (s, h) => s + HOME_TECH[h.technology].maintenancePerHousehold * h.households * h.degree,
+        0,
+      ) +
       built(net.cables).reduce((s, c) => s + c.lengthKm * CABLE.maintenancePerKm, 0),
   )
 }
 
 export interface ConstructionResult {
   network: NetworkState
-  completed: { kind: 'mast' | 'node' | 'dataCenter' | 'cable'; id: number }[]
+  completed: {
+    kind: 'mast' | 'node' | 'dataCenter' | 'home' | 'cable' | 'dataCenterUpgrade' | 'homeUpgrade'
+    id: number
+  }[]
 }
 
 /** Ein Bautag: verbleibende Bautage herunterzählen. */
@@ -36,7 +44,26 @@ export function progressConstruction(net: NetworkState): ConstructionResult {
     masts: step(net.masts, 'mast'),
     nodes: step(net.nodes, 'node'),
     dataCenters: step(net.dataCenters, 'dataCenter'),
+    homes: step(net.homes, 'home'),
     cables: step(net.cables, 'cable'),
+  }
+  // Ausbaustufen der Rechenzentren
+  if (network.dataCenters.some((d) => d.upgradeDaysLeft > 0)) {
+    network.dataCenters = network.dataCenters.map((d) => {
+      if (d.upgradeDaysLeft <= 0) return d
+      if (d.upgradeDaysLeft > 1) return { ...d, upgradeDaysLeft: d.upgradeDaysLeft - 1 }
+      completed.push({ kind: 'dataCenterUpgrade', id: d.id })
+      return { ...d, upgradeDaysLeft: 0, level: d.level + 1 }
+    })
+  }
+  // Upgrades der Ortsnetze (neue Technik oder höherer Ausbaugrad)
+  if (network.homes.some((h) => h.upgrade)) {
+    network.homes = network.homes.map((h) => {
+      if (!h.upgrade) return h
+      if (h.upgrade.daysLeft > 1) return { ...h, upgrade: { ...h.upgrade, daysLeft: h.upgrade.daysLeft - 1 } }
+      completed.push({ kind: 'homeUpgrade', id: h.id })
+      return { ...h, technology: h.upgrade.technology, degree: h.upgrade.degree, upgrade: null }
+    })
   }
   return { network, completed }
 }

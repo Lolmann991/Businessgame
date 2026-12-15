@@ -1,0 +1,50 @@
+import { DEFAULT_COMPANY_NAME } from '../game/data/company'
+import { SAVE_VERSION, type GameState } from '../game/state'
+
+/** Ein Spielstand vor der Migration: Struktur unbekannt, nur `saveVersion` ist sicher eine Zahl. */
+type RawState = Record<string, unknown> & { saveVersion: number }
+
+/**
+ * Migrationen: Schlüssel = alte Version, Ergebnis = Stand der nächsten Version.
+ * Bei jeder Formatänderung SAVE_VERSION erhöhen und hier eine Migration ergänzen – nie alte löschen.
+ */
+export const MIGRATIONS: Record<number, (s: RawState) => RawState> = {
+  // v1 (Meilenstein 7) → v2 (Meilenstein 8): Firmenname
+  1: (s) => ({ ...s, saveVersion: 2, companyName: DEFAULT_COMPANY_NAME }),
+}
+
+/** Bringt einen Spielstand Schritt für Schritt auf SAVE_VERSION. Wirft bei fehlender Migration. */
+export function migrateState(raw: RawState): RawState {
+  let s = raw
+  while (s.saveVersion < SAVE_VERSION) {
+    const step = MIGRATIONS[s.saveVersion]
+    if (!step) throw new Error(`Keine Migration für Version ${s.saveVersion}`)
+    const next = step(s)
+    if (next.saveVersion !== s.saveVersion + 1) throw new Error('Migration muss die Version um 1 erhöhen')
+    s = next
+  }
+  return s
+}
+
+const isObj = (x: unknown): x is Record<string, unknown> =>
+  typeof x === 'object' && x !== null && !Array.isArray(x)
+const isNum = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x)
+
+/** Grobe Prüfung der Struktur nach der Migration, damit ein kaputter Import nicht das Spiel abstürzen lässt. */
+export function isGameState(x: unknown): x is GameState {
+  if (!isObj(x)) return false
+  const nums = ['saveVersion', 'seed', 'rng', 'day', 'money', 'monthsInRed', 'nextMessageId', 'image']
+  if (!nums.every((k) => isNum(x[k]))) return false
+  if (x.saveVersion !== SAVE_VERSION || typeof x.companyName !== 'string') return false
+  if (x.status !== 'running' && x.status !== 'bankrupt') return false
+  if (!isObj(x.ledger) || !Array.isArray(x.reports) || !Array.isArray(x.messages)) return false
+  const net = x.network
+  if (!isObj(net) || !isObj(net.derived) || !isNum(net.nextId)) return false
+  if (!['masts', 'nodes', 'dataCenters', 'cables', 'homes'].every((k) => Array.isArray(net[k]))) return false
+  for (const seg of [x.mobile, x.home]) {
+    if (!isObj(seg) || !Array.isArray(seg.tariffs) || !isObj(seg.customers) || !isObj(seg.cities))
+      return false
+    if (!isObj(seg.month)) return false
+  }
+  return isObj(x.market) && isObj(x.market.priceIndex)
+}

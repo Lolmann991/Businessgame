@@ -1,11 +1,21 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame, type ThreeEvent } from '@react-three/fiber'
 import { Color, InstancedMesh, Matrix4, Quaternion, Vector3 } from 'three'
+import type { HomeTech } from '../game/data/home'
 import { START_STATE_ID } from '../game/data/regions'
+import type { HomeArea } from '../game/network/types'
 import type { City } from '../game/geo'
 import { useGameStore } from '../store/gameStore'
 import { useUiStore } from '../store/uiStore'
-import { LEVEL_HEX, satisfactionLevel, utilizationLevel, type Level } from '../ui/common/levels'
+import {
+  HOME_BUILDING_HEX,
+  HOME_TECH_HEX,
+  LEVEL_HEX,
+  satisfactionLevel,
+  utilizationLevel,
+  worstStatus,
+  type Level,
+} from '../ui/common/levels'
 import { latLonToVector3 } from './coords'
 import { globeView, LOD } from './globeView'
 
@@ -18,6 +28,10 @@ const COLOR_DIM = new Color('#5b6470')
 const LEVEL_COLORS = Object.fromEntries(
   Object.entries(LEVEL_HEX).map(([k, v]) => [k, new Color(v)]),
 ) as Record<Level, Color>
+const TECH_COLORS = Object.fromEntries(
+  Object.entries(HOME_TECH_HEX).map(([k, v]) => [k, new Color(v)]),
+) as Record<HomeTech, Color>
+const COLOR_HOME_BUILDING = new Color(HOME_BUILDING_HEX)
 
 /** Markergröße relativ zum Abstand Kamera–Oberfläche, damit Punkte auf dem Bildschirm etwa gleich groß bleiben. */
 function markerScale(city: City, distance: number): number {
@@ -33,6 +47,9 @@ export function CityMarkers({ cities }: { cities: City[] }) {
   const selection = useUiStore((s) => s.selection)
   const coverage = useGameStore((s) => s.game.network.derived.cityCoverage)
   const status = useGameStore((s) => s.game.mobile.cities)
+  const homeStatus = useGameStore((s) => s.game.home.cities)
+  const homes = useGameStore((s) => s.game.network.homes)
+  const homeByCity = useMemo(() => new Map<number, HomeArea>(homes.map((h) => [h.cityId, h])), [homes])
   const view = useUiStore((s) => s.mapView)
   const lastDistance = useRef(0)
   const positions = useMemo(() => cities.map((c) => latLonToVector3(c.lat, c.lon, 1.0015)), [cities])
@@ -52,22 +69,27 @@ export function CityMarkers({ cities }: { cities: City[] }) {
             : c.state === START_STATE_ID
               ? COLOR_UNLOCKED
               : COLOR_LOCKED
+      } else if (view === 'internet') {
+        const area = homeByCity.get(c.id)
+        color = selected
+          ? COLOR_SELECTED_VIEW
+          : !area
+            ? COLOR_DIM
+            : area.buildDaysLeft > 0
+              ? COLOR_HOME_BUILDING
+              : TECH_COLORS[area.technology]
       } else {
-        const st = status[c.id]
+        const st = worstStatus(status[c.id], homeStatus[c.id])
         color = selected
           ? COLOR_SELECTED_VIEW
           : !st
             ? COLOR_DIM
-            : LEVEL_COLORS[
-                view === 'satisfaction'
-                  ? satisfactionLevel(st.satisfaction.total)
-                  : utilizationLevel(st.utilization)
-              ]
+            : LEVEL_COLORS[view === 'satisfaction' ? satisfactionLevel(st.sat) : utilizationLevel(st.util)]
       }
       mesh.setColorAt(i, color)
     })
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true
-  }, [cities, selection, coverage, status, view])
+  }, [cities, selection, coverage, status, homeStatus, homeByCity, view])
 
   // Größe an Zoomstufe anpassen
   useFrame(() => {

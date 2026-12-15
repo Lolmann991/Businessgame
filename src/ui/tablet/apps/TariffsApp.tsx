@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
 import { Archive, ArchiveRestore, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { TARIFF_OPTIONS } from '../../../game/data/tariffs'
@@ -9,11 +9,22 @@ import type { MobileTariff } from '../../../game/mobile/types'
 import { useGameStore } from '../../../store/gameStore'
 import { useUiStore } from '../../../store/uiStore'
 import { formatMoney, formatNumber, formatPercent, formatPrice } from '../../common/format'
+import { HomeTariffs } from './HomeTariffs'
+import { IconButton, SegmentContent, SegmentTabs } from './TariffParts'
 import { TariffEditor } from './TariffEditor'
 import { priceColor, tariffSummary, useHomePriceIndex, useNetworkGeneration } from './tariffUi'
 
-/** Tarife-App: Liste aller Mobilfunktarife, Anlegen, Bearbeiten, Einstellen, Löschen. */
+/** Tarife-App: Mobilfunk- und Heiminternet-Tarife anlegen, bearbeiten, einstellen, löschen. */
 export function TariffsApp() {
+  return (
+    <div className="space-y-4">
+      <SegmentTabs />
+      <SegmentContent mobile={<MobileTariffs />} home={<HomeTariffs />} />
+    </div>
+  )
+}
+
+function MobileTariffs() {
   const { t } = useTranslation()
   const mobile = useGameStore((s) => s.game.mobile)
   const setStatus = useGameStore((s) => s.setTariffStatus)
@@ -131,30 +142,5 @@ export function TariffsApp() {
 
       <p className="text-[11px] text-slate-500">{t('tariffs.help', { gen })}</p>
     </div>
-  )
-}
-
-function IconButton({
-  label,
-  onClick,
-  disabled,
-  children,
-}: {
-  label: string
-  onClick: () => void
-  disabled?: boolean
-  children: ReactNode
-}) {
-  return (
-    <button
-      type="button"
-      title={label}
-      aria-label={label}
-      disabled={disabled}
-      onClick={onClick}
-      className="rounded-md p-1.5 text-slate-300 hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-30"
-    >
-      {children}
-    </button>
   )
 }

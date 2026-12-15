@@ -1,6 +1,8 @@
+import type { HomeTech } from '../data/home'
 import type { MastGeneration } from '../data/network'
 
-export type EntityKind = 'mast' | 'node' | 'dataCenter'
+/** home = Ortsnetz einer Stadt (Heiminternet) */
+export type EntityKind = 'mast' | 'node' | 'dataCenter' | 'home'
 
 export interface EntityRef {
   kind: EntityKind
@@ -19,11 +21,29 @@ export interface Mast extends Building {
   generation: MastGeneration
 }
 export type NetNode = Building
-export type DataCenter = Building
+
+export interface DataCenter extends Building {
+  /** Ausbaustufe 1–5 */
+  level: number
+  /** Verbleibende Tage bis zur nächsten Stufe; 0 = kein Ausbau. Während des Ausbaus läuft die alte Stufe weiter. */
+  upgradeDaysLeft: number
+}
+
+/** Ortsnetz einer Stadt: Heiminternet-Anschlüsse für einen Teil der Haushalte (Position = Stadtmitte). */
+export interface HomeArea extends Building {
+  cityId: number
+  /** Haushalte der Stadt (beim Bau festgehalten) */
+  households: number
+  technology: HomeTech
+  /** Ausbaugrad: Anteil der angeschlossenen Haushalte */
+  degree: number
+  /** Laufendes Upgrade; bis es fertig ist, gilt der alte Stand */
+  upgrade: { technology: HomeTech; degree: number; daysLeft: number } | null
+}
 
 export interface Cable {
   id: number
-  /** Mast → Knoten oder Knoten → Rechenzentrum (immer in dieser Richtung gespeichert) */
+  /** Mast/Ortsnetz → Knoten, Ortsnetz → Rechenzentrum oder Knoten → Rechenzentrum (immer „nach oben“) */
   from: EntityRef
   to: EntityRef
   lengthKm: number
@@ -42,8 +62,10 @@ export interface NetworkDerived {
   cityGeneration: Record<number, MastGeneration>
   /** Einwohner im Funkbereich */
   reachablePopulation: number
-  /** Summe Kapazität der Rechenzentren mit Online-Masten */
+  /** Summe Kapazität der Rechenzentren mit angeschlossenen Masten oder Ortsnetzen */
   dataCenterCapacity: number
+  /** IDs der Ortsnetze mit Verbindung bis zu einem fertigen Rechenzentrum */
+  onlineHomes: number[]
 }
 
 export interface NetworkState {
@@ -51,6 +73,7 @@ export interface NetworkState {
   masts: Mast[]
   nodes: NetNode[]
   dataCenters: DataCenter[]
+  homes: HomeArea[]
   cables: Cable[]
   derived: NetworkDerived
 }
@@ -63,6 +86,7 @@ export function emptyDerived(): NetworkDerived {
     cityGeneration: {},
     reachablePopulation: 0,
     dataCenterCapacity: 0,
+    onlineHomes: [],
   }
 }
 
@@ -72,7 +96,22 @@ export function createNetworkState(): NetworkState {
     masts: [],
     nodes: [],
     dataCenters: [],
+    homes: [],
     cables: [],
     derived: emptyDerived(),
+  }
+}
+
+/** Liste der Gebäude eines Typs */
+export function entitiesOf(net: NetworkState, kind: EntityKind): (Mast | NetNode | DataCenter | HomeArea)[] {
+  switch (kind) {
+    case 'mast':
+      return net.masts
+    case 'node':
+      return net.nodes
+    case 'dataCenter':
+      return net.dataCenters
+    case 'home':
+      return net.homes
   }
 }

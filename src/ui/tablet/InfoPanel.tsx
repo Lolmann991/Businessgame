@@ -9,7 +9,11 @@ import { useGeoStore } from '../../store/geoStore'
 import { useUiStore } from '../../store/uiStore'
 import { useGameStore } from '../../store/gameStore'
 import { formatNumber, formatPercent } from '../common/format'
-import { EntityInfo, InfoRow, InfoTitle } from './EntityInfo'
+import { EntityInfo } from './EntityInfo'
+import { HomeBuildForm } from './HomePanel'
+import { InfoRow, InfoTitle } from './InfoRow'
+import { homeAreaOfCity } from '../../game/network/homeBuild'
+import { HOME_TECH } from '../../game/data/home'
 import { ProblemTags, SatisfactionValue, UtilizationValue } from './apps/CustomerParts'
 
 const CONTINENT_KEYS: Record<string, string> = {
@@ -50,7 +54,12 @@ export function InfoPanel() {
     content = <p className="text-sm text-red-400">{error}</p>
   } else if (!data) {
     content = <p className="text-sm text-slate-400">{t('info.loading')}</p>
-  } else if (selection?.kind === 'mast' || selection?.kind === 'node' || selection?.kind === 'dataCenter') {
+  } else if (
+    selection?.kind === 'mast' ||
+    selection?.kind === 'node' ||
+    selection?.kind === 'dataCenter' ||
+    selection?.kind === 'home'
+  ) {
     content = <EntityInfo kind={selection.kind} id={selection.id} />
   } else if (selection?.kind === 'city') {
     const city = data.cities.find((c) => c.id === selection.id)
@@ -86,6 +95,7 @@ export function InfoPanel() {
               />
             </>
           )}
+          <HomeSummary cityId={city.id} unlocked={city.state === START_STATE_ID} />
           <Status
             unlocked={city.state === START_STATE_ID}
             text={city.state === START_STATE_ID ? t('info.unlocked') : t('info.lockedGermany')}
@@ -160,5 +170,29 @@ export function InfoPanel() {
         {content}
       </div>
     </div>
+  )
+}
+
+/** Heiminternet-Stand einer Stadt im Info-Panel: Ortsnetz anzeigen oder ausbauen. */
+function HomeSummary({ cityId, unlocked }: { cityId: number; unlocked: boolean }) {
+  const { t } = useTranslation()
+  const net = useGameStore((s) => s.game.network)
+  const select = useUiStore((s) => s.select)
+  const area = homeAreaOfCity(net, cityId)
+  if (!area) return unlocked ? <HomeBuildForm cityId={cityId} /> : null
+  return (
+    <>
+      <InfoRow
+        label={t('home.title')}
+        value={`${t(`homeTech.${area.technology}`)} · ${formatPercent(area.degree)} · ${HOME_TECH[area.technology].speedMbit} Mbit/s`}
+      />
+      <button
+        type="button"
+        className="mt-1 text-xs text-signal hover:underline"
+        onClick={() => select({ kind: 'home', id: area.id })}
+      >
+        {t('home.showArea')}
+      </button>
+    </>
   )
 }

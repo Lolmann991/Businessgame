@@ -3,19 +3,29 @@ import { BALANCING } from './data/balancing'
 import { IMAGE, SATISFACTION } from './data/customers'
 import { book, ledgerTotals, type LedgerCategory } from './finance'
 import { addMessage } from './messages'
+import { dataCenterShare } from './customers/capacity'
+import { averageSatisfaction, problemsOf, type Satisfaction } from './customers/satisfaction'
+import { emptyMonthStats } from './customers/types'
+import {
+  homeCityTargets,
+  homeLineCost,
+  homeRevenue,
+  totalHomeCustomers,
+  updateHomeCustomers,
+} from './home/demand'
 import {
   citiesById,
+  mobileCityTargets,
   mobileRevenue,
   monthLost,
   overallSatisfaction,
+  sumTargets,
   totalMobileCustomers,
   updateMobileCustomers,
 } from './mobile/demand'
-import { problemsOf } from './mobile/satisfaction'
-import { emptyMonthStats } from './mobile/types'
 import { maintenanceCost, progressConstruction } from './network/economy'
 import { recomputeNetwork } from './network/topology'
-import type { GameState, MonthlyReport } from './state'
+import type { GameState, MonthlyReport, SegmentReport } from './state'
 import type { GameWorld } from './world'
 
 /**
@@ -30,23 +40,69 @@ export function advanceDay(state: GameState, world: GameWorld): GameState {
   next = { ...next, network }
   if (completed.length > 0) {
     next = { ...next, network: recomputeNetwork(next.network, world) }
-    for (const c of completed) {
-      if (c.kind !== 'cable') next = addMessage(next, 'success', 'buildDone', { entity: c.kind })
-    }
+    for (const c of completed) next = completionMessage(next, world, c)
   }
 
-  next = {
-    ...next,
-    mobile: updateMobileCustomers(next.mobile, {
-      net: next.network.derived,
-      world,
-      market: next.market,
-      image: next.image,
-    }),
-    day: next.day + 1,
-  }
+  next = { ...updateCustomers(next, world), day: next.day + 1 }
   if (isFirstOfMonth(next.day)) next = closeMonth(next, world)
   return next
+}
+
+/**
+ * Ein Tag Kundenbewegung für Mobilfunk und Heiminternet. Beide teilen sich die Rechenzentren:
+ * Reicht die Kapazität nicht, werden die Ziele beider Sparten gleichmäßig gekürzt.
+ */
+function updateCustomers(state: GameState, world: GameWorld): GameState {
+  const net = state.network
+  const mobileCtx = { net: net.derived, world, market: state.market, image: state.image }
+  const homeCtx = {
+    net,
+    world,
+    market: state.market,
+    image: state.image,
+    mobileCustomers: state.mobile.customers,
+  }
+  const dataCenter = dataCenterShare(
+    totalMobileCustomers(state.mobile) + totalHomeCustomers(state.home),
+    sumTargets(mobileCityTargets(state.mobile, mobileCtx)) + sumTargets(homeCityTargets(state.home, homeCtx)),
+    net.derived.dataCenterCapacity,
+  )
+  return {
+    ...state,
+    mobile: updateMobileCustomers(state.mobile, { ...mobileCtx, dataCenter }),
+    home: updateHomeCustomers(state.home, { ...homeCtx, dataCenter }),
+  }
+}
+
+function completionMessage(
+  state: GameState,
+  world: GameWorld,
+  c: ReturnType<typeof progressConstruction>['completed'][number],
+): GameState {
+  const cityName = (homeId: number) => {
+    const area = state.network.homes.find((h) => h.id === homeId)
+    return { area, city: citiesById(world).get(area?.cityId ?? -1)?.name ?? '?' }
+  }
+  switch (c.kind) {
+    case 'cable':
+      return state
+    case 'home':
+      return addMessage(state, 'success', 'homeDone', { city: cityName(c.id).city })
+    case 'homeUpgrade': {
+      const { area, city } = cityName(c.id)
+      return addMessage(state, 'success', 'homeUpgradeDone', {
+        city,
+        tech: area?.technology ?? 'dsl',
+        percent: Math.round((area?.degree ?? 0) * 100),
+      })
+    }
+    case 'dataCenterUpgrade': {
+      const dc = state.network.dataCenters.find((d) => d.id === c.id)
+      return addMessage(state, 'success', 'dataCenterUpgradeDone', { level: dc?.level ?? 0 })
+    }
+    default:
+      return addMessage(state, 'success', 'buildDone', { entity: c.kind })
+  }
 }
 
 /** Rückt das Spiel um mehrere Tage vor (stoppt bei Insolvenz). */
@@ -70,7 +126,9 @@ export function monthlyItems(state: GameState): MonthlyItem[] {
   const daysInMonth = dayToDate(state.day - 1).day
   return [
     { category: 'mobileTariffs', amount: mobileRevenue(state.mobile, daysInMonth) },
+    { category: 'homeTariffs', amount: homeRevenue(state.home, daysInMonth) },
     { category: 'maintenance', amount: -maintenanceCost(state.network) },
+    { category: 'lineRental', amount: -homeLineCost(state.home, daysInMonth) },
     { category: 'administration', amount: -BALANCING.monthlyAdministrationCost },
   ]
 }
@@ -86,8 +144,9 @@ export function closeMonth(state: GameState, world: GameWorld): GameState {
   const prev = dayToDate(state.day - 1)
   const totals = ledgerTotals(next.ledger)
   const monthsInRed = next.money < 0 ? next.monthsInRed + 1 : 0
-  const customers = totalMobileCustomers(next.mobile)
-  const satisfaction = customers >= 1 ? overallSatisfaction(next.mobile) : null
+  const mobileReport = segmentReport(next.mobile, totalMobileCustomers(next.mobile))
+  const homeReport = segmentReport(next.home, totalHomeCustomers(next.home))
+  const satisfaction = combinedSatisfaction(next)
   const report: MonthlyReport = {
     year: prev.year,
     month: prev.month,
@@ -95,12 +154,8 @@ export function closeMonth(state: GameState, world: GameWorld): GameState {
     ...totals,
     balance: next.money,
     monthsInRed,
-    customers: {
-      total: Math.round(customers),
-      gained: Math.round(next.mobile.month.gained),
-      lost: Math.round(monthLost(next.mobile)),
-      satisfaction: satisfaction?.total ?? null,
-    },
+    customers: mobileReport,
+    homeCustomers: homeReport,
   }
   // Mundpropaganda: das Image nähert sich der Zufriedenheit der Kunden an
   const image = satisfaction
@@ -113,6 +168,7 @@ export function closeMonth(state: GameState, world: GameWorld): GameState {
     monthsInRed,
     image,
     mobile: { ...next.mobile, customerDays: {}, month: emptyMonthStats() },
+    home: { ...next.home, revenueDays: {}, setupFees: {}, lineCostDays: 0, month: emptyMonthStats() },
   }
   next = addMessage(next, totals.net >= 0 ? 'success' : 'info', 'monthClosed', {
     year: prev.year,
@@ -133,12 +189,32 @@ export function closeMonth(state: GameState, world: GameWorld): GameState {
   return next
 }
 
+function segmentReport(
+  segment: Parameters<typeof overallSatisfaction>[0] & Parameters<typeof monthLost>[0],
+  total: number,
+): SegmentReport {
+  return {
+    total: Math.round(total),
+    gained: Math.round(segment.month.gained),
+    lost: Math.round(monthLost(segment)),
+    satisfaction: total >= 1 ? (overallSatisfaction(segment)?.total ?? null) : null,
+  }
+}
+
+/** Zufriedenheit aller Kunden beider Sparten (nach Kunden gewichtet), null ohne Kunden. */
+export function combinedSatisfaction(state: GameState): Satisfaction | null {
+  const m = totalMobileCustomers(state.mobile)
+  const h = totalHomeCustomers(state.home)
+  const parts: [Satisfaction, number][] = []
+  const ms = m >= 1 ? overallSatisfaction(state.mobile) : null
+  const hs = h >= 1 ? overallSatisfaction(state.home) : null
+  if (ms) parts.push([ms, m])
+  if (hs) parts.push([hs, h])
+  return averageSatisfaction(parts)
+}
+
 /** Hinweise zum Monatsende: überlastete Städte und unzufriedene Kunden. */
-function customerWarnings(
-  state: GameState,
-  world: GameWorld,
-  satisfaction: ReturnType<typeof overallSatisfaction>,
-): GameState {
+function customerWarnings(state: GameState, world: GameWorld, satisfaction: Satisfaction | null): GameState {
   let next = state
   const cities = citiesById(world)
   const overloaded = Object.entries(state.mobile.cities)
@@ -151,6 +227,10 @@ function customerWarnings(
       city: cities.get(Number(id))?.name ?? '?',
       percent: Math.round(worst.utilization * 100),
     })
+  }
+  const dcLoad = Object.values(state.home.cities)[0]?.utilization ?? 0
+  if (overloaded.length === 0 && dcLoad > 1) {
+    next = addMessage(next, 'warning', 'dataCenterFull', { percent: Math.round(dcLoad * 100) })
   }
   if (satisfaction && satisfaction.total < SATISFACTION.ok) {
     const reason = problemsOf(satisfaction)[0]

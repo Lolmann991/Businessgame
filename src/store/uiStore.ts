@@ -20,20 +20,25 @@ export const APP_IDS = [
   'partners',
   'abroad',
   'messages',
+  'saves',
 ] as const
 export type AppId = (typeof APP_IDS)[number]
 
 /** Papier-Dokument, das gerade auf dem „Schreibtisch“ liegt. */
 export type PaperDocument =
-  { kind: 'welcome' } | { kind: 'report'; index: number } | { kind: 'gameOver' } | null
+  /** welcome: Begrüßung mit neuem Spiel / Weiterspielen; returnable = es läuft schon ein Spiel (Abbrechen möglich) */
+  { kind: 'welcome'; returnable?: boolean } | { kind: 'report'; index: number } | { kind: 'gameOver' } | null
 
 /** Aktives Bauwerkzeug. Beim Kabel merkt es sich den ersten angeklickten Anschluss. */
 export type Tool =
   { kind: 'mast' } | { kind: 'node' } | { kind: 'dataCenter' } | { kind: 'cable'; from?: EntityRef } | null
 
 /** Globus-Ansicht (konzept/02-spielfunktionen.md, Abschnitt 11) */
-export const MAP_VIEWS = ['coverage', 'satisfaction', 'load'] as const
+export const MAP_VIEWS = ['coverage', 'internet', 'satisfaction', 'load'] as const
 export type MapView = (typeof MAP_VIEWS)[number]
+
+/** Sparte in Tarif- und Kunden-App */
+export type Segment = 'mobile' | 'home'
 
 export interface Toast {
   id: number
@@ -58,6 +63,8 @@ interface UiStore {
   showToast: (kind: Toast['kind'], text: string) => void
   mapView: MapView
   setMapView: (view: MapView) => void
+  segment: Segment
+  setSegment: (segment: Segment) => void
 }
 
 let toastId = 0
@@ -83,4 +90,6 @@ export const useUiStore = create<UiStore>()((set) => ({
   },
   mapView: 'coverage',
   setMapView: (mapView) => set({ mapView }),
+  segment: 'mobile',
+  setSegment: (segment) => set({ segment }),
 }))

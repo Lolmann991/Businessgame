@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect } from 'react'
 import { useGeoStore } from './store/geoStore'
 import { useUiStore } from './store/uiStore'
+import { useAutosave } from './store/useAutosave'
 import { useGameHotkeys, useGameLoop } from './store/useGameLoop'
 import { Credits } from './ui/common/Credits'
 import { ToastView } from './ui/common/ToastView'
@@ -18,6 +19,7 @@ const GlobeScene = lazy(() => import('./globe/GlobeScene'))
 export default function App() {
   useGameLoop()
   useGameHotkeys()
+  useAutosave()
   const loadGeo = useGeoStore((s) => s.load)
   useEffect(() => loadGeo(), [loadGeo])
   const appOpen = useUiStore((s) => s.openApp !== null)
@@ -41,13 +43,13 @@ export default function App() {
             <PaperDesk />
           </div>
         </div>
-        <div className="grid grid-cols-[1fr_auto_1fr] items-end gap-4">
+        <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-end gap-4">
           <div>{!appOpen && <InfoPanel />}</div>
           <div className="flex flex-col items-center gap-2">
             <ToolHint />
             <AppDock />
           </div>
-          <div className="mb-5">
+          <div className="mb-5 min-w-0">
             <MapViewSwitch />
           </div>
         </div>

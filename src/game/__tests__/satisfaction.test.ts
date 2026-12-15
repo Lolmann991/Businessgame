@@ -11,9 +11,8 @@ import {
   congestionFactor,
   priceScore,
   problemsOf,
-  satisfactionOf,
-  speedScore,
-} from '../mobile/satisfaction'
+} from '../customers/satisfaction'
+import { satisfactionOf, speedScore } from '../mobile/satisfaction'
 import { tariffCustomers } from '../mobile/tariffs'
 import { createMobileState, type MobileState, type MobileTariff } from '../mobile/types'
 import { emptyDerived, type NetworkDerived } from '../network/types'

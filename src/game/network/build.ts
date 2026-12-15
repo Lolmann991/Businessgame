@@ -1,10 +1,18 @@
-import { CABLE, DATA_CENTER, MASTS, NODE, type MastGeneration } from '../data/network'
+import {
+  CABLE,
+  DATA_CENTER,
+  MASTS,
+  MAX_DATA_CENTER_LEVEL,
+  NODE,
+  dataCenterLevel,
+  type MastGeneration,
+} from '../data/network'
 import { spend } from '../finance'
 import { distanceKm } from '../geo'
 import type { GameState } from '../state'
 import type { GameWorld } from '../world'
 import { recomputeNetwork } from './topology'
-import type { Cable, EntityKind, EntityRef, NetworkState } from './types'
+import { entitiesOf, type Cable, type EntityKind, type EntityRef, type NetworkState } from './types'
 
 export type BuildError =
   | 'noMoney'
@@ -14,7 +22,13 @@ export type BuildError =
   | 'duplicateCable'
   | 'mastHasUplink'
   | 'nodeHasUplink'
+  | 'homeHasUplink'
   | 'nodeFull'
+  | 'maxLevel'
+  | 'stillBuilding'
+  | 'upgradeRunning'
+  | 'alreadyBuilt'
+  | 'notAnUpgrade'
 
 export type BuildResult = { ok: true; state: GameState; id: number } | { ok: false; reason: BuildError }
 
@@ -78,15 +92,45 @@ export function buildDataCenter(state: GameState, at: Point): BuildResult {
       nextId: id + 1,
       dataCenters: [
         ...net.dataCenters,
-        { id, lat: at.lat, lon: at.lon, buildDaysLeft: DATA_CENTER.buildDays },
+        { id, lat: at.lat, lon: at.lon, buildDaysLeft: DATA_CENTER.buildDays, level: 1, upgradeDaysLeft: 0 },
       ],
     }),
   }
 }
 
 export function findEntity(net: NetworkState, ref: EntityRef): Point | undefined {
-  const list = ref.kind === 'mast' ? net.masts : ref.kind === 'node' ? net.nodes : net.dataCenters
-  return list.find((e) => e.id === ref.id)
+  return entitiesOf(net, ref.kind).find((e) => e.id === ref.id)
+}
+
+/** Kosten und Dauer des Ausbaus eines Rechenzentrums auf die nächste Stufe. */
+export function quoteDataCenterUpgrade(
+  net: NetworkState,
+  id: number,
+): { ok: true; level: number; cost: number; buildDays: number } | { ok: false; reason: BuildError } {
+  const dc = net.dataCenters.find((d) => d.id === id)
+  if (!dc) return { ok: false, reason: 'notFound' }
+  if (dc.buildDaysLeft > 0) return { ok: false, reason: 'stillBuilding' }
+  if (dc.upgradeDaysLeft > 0) return { ok: false, reason: 'upgradeRunning' }
+  if (dc.level >= MAX_DATA_CENTER_LEVEL) return { ok: false, reason: 'maxLevel' }
+  const next = dataCenterLevel(dc.level + 1)
+  return { ok: true, level: dc.level + 1, cost: next.cost, buildDays: next.buildDays }
+}
+
+/** Baut ein Rechenzentrum eine Stufe aus. Während des Ausbaus arbeitet es mit der alten Stufe weiter. */
+export function upgradeDataCenter(state: GameState, id: number): BuildResult {
+  const q = quoteDataCenterUpgrade(state.network, id)
+  if (!q.ok) return q
+  const paid = pay(state, q.cost)
+  if (!paid) return { ok: false, reason: 'noMoney' }
+  const net = paid.network
+  return {
+    ok: true,
+    id,
+    state: withNetwork(paid, {
+      ...net,
+      dataCenters: net.dataCenters.map((d) => (d.id === id ? { ...d, upgradeDaysLeft: q.buildDays } : d)),
+    }),
+  }
 }
 
 export interface CableQuote {
@@ -103,11 +147,13 @@ export function quoteCable(
   a: EntityRef,
   b: EntityRef,
 ): { ok: true; quote: CableQuote } | { ok: false; reason: BuildError } {
-  // Richtung normalisieren: Mast → Knoten bzw. Knoten → Rechenzentrum
-  const order: Record<EntityKind, number> = { mast: 0, node: 1, dataCenter: 2 }
+  // Richtung normalisieren: Mast/Ortsnetz → Knoten → Rechenzentrum (Ortsnetze auch direkt ans Rechenzentrum)
+  const order: Record<EntityKind, number> = { mast: 0, home: 0, node: 1, dataCenter: 2 }
   const [from, to] = order[a.kind] <= order[b.kind] ? [a, b] : [b, a]
   const validPair =
-    (from.kind === 'mast' && to.kind === 'node') || (from.kind === 'node' && to.kind === 'dataCenter')
+    (from.kind === 'mast' && to.kind === 'node') ||
+    (from.kind === 'home' && (to.kind === 'node' || to.kind === 'dataCenter')) ||
+    (from.kind === 'node' && to.kind === 'dataCenter')
   if (!validPair) return { ok: false, reason: 'invalidCable' }
 
   const pa = findEntity(net, from)
@@ -117,11 +163,13 @@ export function quoteCable(
   const same = (x: EntityRef, y: EntityRef) => x.kind === y.kind && x.id === y.id
   if (net.cables.some((c) => same(c.from, from) && same(c.to, to)))
     return { ok: false, reason: 'duplicateCable' }
-  // Jeder Mast und jeder Knoten hat genau eine Verbindung „nach oben“
+  // Jeder Mast, jedes Ortsnetz und jeder Knoten hat genau eine Verbindung „nach oben“
   if (net.cables.some((c) => same(c.from, from))) {
-    return { ok: false, reason: from.kind === 'mast' ? 'mastHasUplink' : 'nodeHasUplink' }
+    const reason =
+      from.kind === 'mast' ? 'mastHasUplink' : from.kind === 'home' ? 'homeHasUplink' : 'nodeHasUplink'
+    return { ok: false, reason }
   }
-  if (to.kind === 'node' && net.cables.filter((c) => same(c.to, to)).length >= NODE.maxMasts) {
+  if (to.kind === 'node' && net.cables.filter((c) => same(c.to, to)).length >= NODE.maxLinks) {
     return { ok: false, reason: 'nodeFull' }
   }
 
@@ -170,6 +218,7 @@ export function demolish(state: GameState, ref: EntityRef, world: GameWorld): Ga
     masts: keep(net.masts, 'mast'),
     nodes: keep(net.nodes, 'node'),
     dataCenters: keep(net.dataCenters, 'dataCenter'),
+    homes: keep(net.homes, 'home'),
     cables: net.cables.filter((c) => !touches(c.from) && !touches(c.to)),
   }
   return withNetwork(state, recomputeNetwork(next, world))

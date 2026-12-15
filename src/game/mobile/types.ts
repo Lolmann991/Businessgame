@@ -1,6 +1,6 @@
 import type { MastGeneration } from '../data/network'
 import { START_TARIFF } from '../data/tariffs'
-import type { ChurnReason, Satisfaction } from './satisfaction'
+import { emptyMonthStats, type CityStatus, type CustomerTable, type MonthStats } from '../customers/types'
 
 export type TariffKind = 'contract' | 'prepaid'
 
@@ -29,32 +29,13 @@ export interface MobileState {
   tariffs: MobileTariff[]
   nextTariffId: number
   /** Kunden je Stadt-ID und Tarif-ID */
-  customers: Record<number, Record<number, number>>
+  customers: CustomerTable
   /** Summe Kunden × Tage je Tarif im laufenden Monat (für anteilige Abrechnung) */
   customerDays: Record<number, number>
   /** Lage je versorgter Stadt (täglich aktualisiert) */
-  cities: Record<number, CityMobileStatus>
+  cities: Record<number, CityStatus>
   /** Kundenbewegung im laufenden Monat */
   month: MonthStats
-}
-
-export interface CityMobileStatus {
-  satisfaction: Satisfaction
-  /** Kunden / Kapazität (Mast vor Ort oder Rechenzentrum, das Höhere zählt) */
-  utilization: number
-}
-
-export interface MonthStats {
-  /** Neukunden (ohne Wechsel zwischen eigenen Tarifen) */
-  gained: number
-  /** Kündigungen je Grund */
-  lost: Partial<Record<ChurnReason, number>>
-  /** Wechsel zwischen eigenen Tarifen */
-  switched: number
-}
-
-export function emptyMonthStats(): MonthStats {
-  return { gained: 0, lost: {}, switched: 0 }
 }
 
 export function createMobileState(): MobileState {

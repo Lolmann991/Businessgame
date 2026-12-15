@@ -44,4 +44,6 @@ npm run dev
 - [x] Meilenstein 4: Mobilfunk-Kern (Funkmast, Funkkreis, Umleitknoten, Kabel, Rechenzentrum, Kunden, erste Einnahmen)
 - [x] Meilenstein 5: Tarif-Editor für Mobilfunk (eigene Tarife mit Preis, Daten, Minuten, SMS, Prepaid/Vertrag, Laufzeit, Netzgeneration; Marktanalyse)
 - [x] Meilenstein 6: Kunden & Zufriedenheit (Zufriedenheit je Stadt mit Gründen, Überlastung, Image, Kündigungsgründe, Marktpreise, Kunden-App, Globus-Ansichten)
-- [ ] Meilenstein 7: Heiminternet
+- [x] Meilenstein 7: Heiminternet (Ortsnetze je Stadt mit DSL bis Glasfaser und Ausbaugrad, Rechenzentrum-Stufen mit geteilter Kapazität, Internettarife mit Telefon, TV, Router, Einrichtung und Kombi-Rabatt, Leitungsmiete, Globus-Ansicht „Internet“)
+- [x] Meilenstein 8: Speichern & Laden (IndexedDB, bis zu 20 Plätze plus Autosave, Export/Import als JSON, Versionsnummer mit Migrationen, Weiterspielen, Firmenname)
+- [ ] Meilenstein 9: Forschungsbaum

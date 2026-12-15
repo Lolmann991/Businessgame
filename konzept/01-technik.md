@@ -143,7 +143,7 @@ bussinessgame/
 - **Detailstufen** stehen in `src/globe/globeView.ts` (`LOD`).
 - Der Globus wird als eigener Chunk nachgeladen (`React.lazy`), weil Three.js groß ist.
 
-### 4.2 Netz-Simulation (Stand Meilenstein 4)
+### 4.2 Netz-Simulation (Stand Meilenstein 4, ergänzt in 7)
 
 - Logik in `src/game/network/` (rein, getestet), Werte in `src/game/data/network.ts`.
 - **Statische Weltdaten** (Städte) kommen als `GameWorld`-Parameter in die Logik und werden **nicht** gespeichert.
@@ -154,6 +154,10 @@ bussinessgame/
 - **Kunden je Stadt** wachsen täglich in Richtung Ziel = erreichbare Einwohner × Nachfrage. Begrenzt wird das Ziel
   durch die Mast-Kapazität, die anteilig auf die abgedeckten Städte verteilt wird, und die Kapazität der Rechenzentren.
 - **Abgeleitete Werte** (`network.derived`) werden nur nach Netzänderungen neu berechnet (`recomputeNetwork`).
+- **Ab Meilenstein 7:** Ein Ortsnetz (`network.homes`, Art `home`) hängt per Kabel an einem Umleitknoten oder direkt
+  am Rechenzentrum. Ein Umleitknoten nimmt höchstens 6 Anschlüsse auf (Masten und Ortsnetze zusammen).
+  Rechenzentren haben Ausbaustufen 1–5 (Ports 25.000 bis 500.000, dazu steigende Wartung). Während eines Ausbaus
+  läuft die alte Stufe weiter.
 - Ländliche Bevölkerung zwischen den Städten ist noch nicht modelliert (folgt später, z. B. für Satelliten).
 
 ### 4.3 Mobilfunktarife und Nachfrage (Stand Meilenstein 5)
@@ -193,15 +197,81 @@ bussinessgame/
 - **Kunden werden als Kommazahl geführt** (gleichmäßige Raten); die Anzeige rundet. Unter 0,5 Kunden fällt ein
   schrumpfender Tarif in einer Stadt weg.
 
+### 4.5 Heiminternet (Stand Meilenstein 7)
+
+- Logik in `src/game/home/` (Tarife, Preise, Nachfrage) und `src/game/network/homeBuild.ts` (Ausbau). Werte stehen in
+  `src/game/data/home.ts`, der Spielstand in `GameState.home`. Die gemeinsame Kundenlogik beider Sparten liegt in
+  `src/game/customers/`: `satisfaction.ts` (Noten, Kündigungsrate), `flow.ts` (Kündigen, Wechseln, Wachsen je
+  Stadt), `capacity.ts` (Rechenzentrum-Anteil) und `types.ts`.
+- **Ausbau je ganzer Stadt:** Spieler wählen Technik und Ausbaugrad (50/75/100 % der Haushalte; Haushalte =
+  Einwohner / 2).
+  - Kosten = Haushalte × Grad × Kosten je Haushalt: DSL 3 €, VDSL 25 €, Kabel 100 €, Glasfaser 300 €.
+  - Bauzeit = Grundzeit + Haushalte / Tagesleistung.
+  - Ein Upgrade auf eine bessere Technik baut alle angeschlossenen Haushalte neu. Bei gleicher Technik zahlt man
+    nur den zusätzlichen Grad. Bis zum Abschluss läuft der alte Stand weiter.
+  - Ohne Forschung ist nur DSL verfügbar (Forschung folgt in Meilenstein 9).
+- **Online** ist ein Ortsnetz mit Kabel zum Rechenzentrum, direkt oder über einen Umleitknoten mit Anbindung.
+- **Tarife** (`home.tariffs`) haben folgende Felder: Grundgebühr, Geschwindigkeit, Telefon-Flat, TV, Laufzeit,
+  Einrichtungsgebühr, Routermiete und Kombi-Rabatt. Ein Tarif ist nur buchbar, wenn die Leitung der Stadt die
+  Geschwindigkeit schafft.
+  - Marktpreis = 20 € + 6 € × log2(1 + Mbit/16) + Telefon 3 € + TV 8 €, mal Preisindex.
+  - Effektivpreis = Grundgebühr + Router − Kombi-Rabatt × Kombi-Anteil + Einrichtung / 24.
+  - Kombi-Anteil = 1 − (1 − Mobilfunkkunden / Einwohner)².
+- **Nachfrage:** Ziel je Stadt = angeschlossene Haushalte × Abschlussquote × Image-Faktor. Die Abschlussquote ist
+  0,5 · eigen / (eigen + 1), mit Attraktivität wie im Mobilfunk. Die Zufriedenheit folgt derselben Formel (Technik-Note:
+  DSL 0,7 … Glasfaser 1). Ohne Anbindung kündigen die Kunden doppelt so schnell.
+- **Rechenzentrum-Kapazität** teilen sich beide Sparten. `tick.ts` berechnet einmal am Tag `dataCenterShare()` aus
+  Kunden und Zielen beider Sparten:
+  - Last = Kunden / Ports.
+  - Skalierung = Ziele werden auf 105 % der Ports gekürzt.
+  - Mobilfunk und Heiminternet verwenden dieselbe Last für die Auslastungs-Note.
+- **Buchungen:**
+  - Kategorie `homeTariffs`: Grundgebühr, Router und Einrichtungsgebühren der Neukunden.
+  - Kategorie `lineRental` (Leitungsmiete): je Kunde und Monat DSL 12 €, VDSL 14 €, Kabel 3 €, Glasfaser 1 €. Alte
+    Technik ist billig im Bau, aber teuer im Betrieb.
+  - Wartung je angeschlossenem Haushalt: DSL 0,05 € bis Glasfaser 0,20 €.
+- **Anzeige:**
+  - Tarife- und Kunden-App mit Umschalter Mobilfunk/Heiminternet (`uiStore.segment`).
+  - Globus-Ansicht „Internet“ (Farbe nach Technik). Zufriedenheit und Auslastung zeigen je Stadt den schlechteren
+    Wert beider Sparten.
+  - Im Monatsbericht steht `report.homeCustomers`.
+
 ## 5. Speichern & Laden
 
-- **Automatisches Speichern** im Browser. Spielstände kommen in **IndexedDB** (z. B. über `idb-keyval`),
+- **Automatisches Speichern** im Browser. Spielstände kommen in **IndexedDB** (über `idb-keyval`),
   Einstellungen in `localStorage`.
 - **Mehrere Speicherplätze** mit Name, Datum, Spielzeit und Firmenname.
 - **Export/Import** eines Spielstands als `.json`-Datei, z. B. für den Wechsel auf ein anderes Gerät.
 - Jeder Spielstand hat eine **Versionsnummer** (`saveVersion`). Bei Änderungen am Datenformat gibt es
   **Migrationsfunktionen**, damit alte Spielstände nicht kaputtgehen.
 - Es gibt keinen Server, keine Accounts und keine Online-Speicherung.
+
+### 5.1 Umsetzung (Stand Meilenstein 8)
+
+- **Code:** `src/save/` (ohne React, getestet in `src/save/__tests__/`). Die Oberfläche steuert `src/store/saveStore.ts`;
+  `src/store/useAutosave.ts` löst das automatische Speichern aus.
+  - `format.ts`: Datei = `{ format: 'bussinessgame-save', meta, state }`. `readSave()` prüft die Datei, migriert sie
+    und berechnet die Kurzinfo neu. Fehler: `invalidJson`, `notASave`, `tooNew` (neuere Spielversion), `corrupt`.
+  - `migrations.ts`: `SAVE_VERSION` steht in `src/game/state.ts` (aktuell 2). `MIGRATIONS[n]` macht aus Version n
+    die Version n+1, z. B. 1 → 2: Firmenname ergänzt. Danach prüft `isGameState()` die Struktur grob.
+  - `storage.ts`: Schnittstelle `SaveBackend`. Im Browser IndexedDB mit zwei Ablagen (Kurzinfos und Spielstände
+    getrennt, damit die Liste schnell lädt). In Tests oder ohne IndexedDB (privates Fenster): Arbeitsspeicher, mit
+    Hinweis in der Oberfläche.
+  - `manager.ts`: Speichern, Überschreiben, Laden, Import, Autosave.
+- **Speicherplätze:** bis zu 20 eigene Plätze. Dazu ein automatischer Platz je Spiel (`auto-<gameId>`); die letzten
+  3 Spiele bleiben erhalten. Die Spielkennung `gameId` bleibt über alle Spielstände eines Spiels gleich.
+- **Automatisch gespeichert** wird nach jedem Monatsabschluss und beim Verstecken oder Verlassen des Tabs. Das ist
+  in den Spielständen abschaltbar. **Strg+S** speichert sofort. Nicht gespeichert wird vor dem ersten Spieltag und
+  nach der Insolvenz.
+- **Spielzeit:** Echtzeit, in der der Tab sichtbar ist und ein Spiel läuft. Sie steht in der Kurzinfo, nicht im
+  `GameState`, weil die Spiellogik keine Systemuhr kennt.
+- **Begrüßung:** Mit Spielstand gibt es „Weiterspielen“ (neuester Spielstand) oder ein neues Spiel. Für ein neues
+  Spiel wählt man einen Firmennamen; er ist fiktiv, Vorschläge kommen aus `src/game/data/company.ts`.
+- **Regeln für den Spielstand:**
+  - `GameState` bleibt reines JSON: keine `Infinity`/`NaN` (JSON macht daraus `null`), keine Klassen, keine `Map`.
+  - Ein Test prüft, dass Export und Import den Spielstand nicht verändern und dass das Spiel danach genauso
+    weiterläuft.
+  - Abgeleitete Netzwerte werden nach dem Laden mit `recomputeNetwork()` neu berechnet.
 
 ## 6. Plattform & Sprache
 
