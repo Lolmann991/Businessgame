@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { BALANCING } from '../data/balancing'
-import { CABLE, DATA_CENTER, MASTS, MOBILE_BASE_TARIFF, NODE } from '../data/network'
+import { CABLE, DATA_CENTER, MASTS, NODE } from '../data/network'
+import { START_TARIFF } from '../data/tariffs'
+import { totalMobileCustomers } from '../mobile/demand'
 import type { City } from '../geo'
 import { buildCable, buildDataCenter, buildMast, buildNode, demolish, quoteCable } from '../network/build'
 import { cityRadiusKm, coverCity } from '../network/coverage'
-import { maintenanceCost, totalCustomers } from '../network/economy'
+import { maintenanceCost } from '../network/economy'
 import { computeTopology } from '../network/topology'
 import type { EntityRef } from '../network/types'
 import { createInitialState, type GameState } from '../state'
@@ -145,8 +147,8 @@ describe('Kunden und Einnahmen', () => {
   it('Kunden wachsen bis zur Mast-Kapazität', () => {
     let { s } = hannoverNetwork()
     s = advanceDays(s, DATA_CENTER.buildDays + 200, world)
-    // Nachfrage (500.000 × 30 %) ist viel größer als ein 2G-Mast schafft
-    expect(totalCustomers(s.network)).toBe(MASTS['2G'].capacity)
+    // Nachfrage (500.000 × rund 25 %) ist viel größer als ein 2G-Mast schafft
+    expect(totalMobileCustomers(s.mobile)).toBe(MASTS['2G'].capacity)
   })
 
   it('bucht Tarif-Einnahmen und Wartung im Monatsbericht', () => {
@@ -154,7 +156,7 @@ describe('Kunden und Einnahmen', () => {
     s = advanceDays(s, 31 + 28 + 31 + 30, world) // bis 1. Mai
     const april = s.reports.at(-1)!
     expect(april.month).toBe(4)
-    expect(april.ledger.mobileTariffs).toBeGreaterThan(MASTS['2G'].capacity * MOBILE_BASE_TARIFF.price * 0.9)
+    expect(april.ledger.mobileTariffs).toBeGreaterThan(MASTS['2G'].capacity * START_TARIFF.price * 0.9)
     expect(april.ledger.maintenance).toBe(-maintenanceCost(s.network))
   })
 
@@ -163,10 +165,10 @@ describe('Kunden und Einnahmen', () => {
     const refs = net0.refs
     let s = net0.s
     s = advanceDays(s, DATA_CENTER.buildDays + 60, world)
-    const before = totalCustomers(s.network)
+    const before = totalMobileCustomers(s.mobile)
     s = advanceDays(demolish(s, refs.mast, world), 90, world)
     expect(before).toBeGreaterThan(0)
-    expect(totalCustomers(s.network)).toBe(0)
+    expect(totalMobileCustomers(s.mobile)).toBe(0)
   })
 
   it('ist deterministisch', () => {

@@ -42,4 +42,5 @@ npm run dev
 - [x] Meilenstein 2: 3D-Globus mit Ländern, Bundesländern und Städten, Niedersachsen als Startregion, Klick-Infos
 - [x] Meilenstein 3: Spielschleife, Buchhaltung mit Kategorien, Monatsberichte, Finanz- und Nachrichten-App, Insolvenz
 - [x] Meilenstein 4: Mobilfunk-Kern (Funkmast, Funkkreis, Umleitknoten, Kabel, Rechenzentrum, Kunden, erste Einnahmen)
-- [ ] Meilenstein 5: Tarif-Editor für Mobilfunk
+- [x] Meilenstein 5: Tarif-Editor für Mobilfunk (eigene Tarife mit Preis, Daten, Minuten, SMS, Prepaid/Vertrag, Laufzeit, Netzgeneration; Marktanalyse)
+- [ ] Meilenstein 6: Kunden & Zufriedenheit

@@ -83,17 +83,6 @@ export const CABLE = {
   maintenancePerKm: 15,
 } as const
 
-/** Fester Start-Tarif, bis in Meilenstein 5 der Tarif-Editor kommt. */
-export const MOBILE_BASE_TARIFF = {
-  price: 9.99,
-  /** Anteil der erreichbaren Einwohner, die den Tarif buchen würden */
-  adoption: 0.3,
-  /** Anteil der Lücke zum Ziel, der pro Tag als Neukunden dazukommt */
-  dailyGrowth: 0.04,
-  /** Anteil der Überzahl, der pro Tag kündigt (z. B. wenn ein Mast wegfällt) */
-  dailyChurn: 0.1,
-} as const
-
 /** Einwohner werden auf eine Kreisfläche um den Stadtmittelpunkt verteilt. */
 export const CITY_AREA = {
   /** Radius in km = factor · √Einwohner, begrenzt auf [minKm, maxKm] */

@@ -14,3 +14,4 @@
 - Netzlogik in `src/game/network/`; statische Städte kommen als `GameWorld`-Parameter (nicht im Spielstand).
 - Nach jeder Netzänderung `recomputeNetwork()` aufrufen (Abdeckung, Online-Status, Kapazitäten).
 - Vite `base` ist `./` (relativ) – keine absoluten Pfade wie `/bussinessgame/...` im Code verwenden, sondern `import.meta.env.BASE_URL`.
+- Tarif- und Kundenlogik in `src/game/mobile/` (Marktwert, Nachfrage, Kunden je Stadt und Tarif); Tarifwerte in `src/game/data/tariffs.ts`.

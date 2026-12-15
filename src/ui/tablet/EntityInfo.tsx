@@ -2,8 +2,8 @@ import { useState, type ReactNode } from 'react'
 import { RadioTower, Server, Trash2, Waypoints } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { DATA_CENTER, MASTS, NODE } from '../../game/data/network'
+import { totalMobileCustomers } from '../../game/mobile/demand'
 import { coverCity } from '../../game/network/coverage'
-import { totalCustomers } from '../../game/network/economy'
 import { linkStatus } from '../../game/network/topology'
 import type { EntityKind } from '../../game/network/types'
 import { useGameStore } from '../../store/gameStore'
@@ -41,6 +41,7 @@ const ICONS: Record<EntityKind, ReactNode> = {
 export function EntityInfo({ kind, id }: { kind: EntityKind; id: number }) {
   const { t } = useTranslation()
   const net = useGameStore((s) => s.game.network)
+  const mobile = useGameStore((s) => s.game.mobile)
   const cities = useGameStore((s) => s.world.cities)
   const demolish = useGameStore((s) => s.demolish)
   const select = useUiStore((s) => s.select)
@@ -84,7 +85,7 @@ export function EntityInfo({ kind, id }: { kind: EntityKind; id: number }) {
       <>
         <InfoRow
           label={t('entityInfo.customers')}
-          value={`${formatNumber(totalCustomers(net))} / ${formatNumber(net.derived.dataCenterCapacity || DATA_CENTER.capacity)}`}
+          value={`${formatNumber(totalMobileCustomers(mobile))} / ${formatNumber(net.derived.dataCenterCapacity || DATA_CENTER.capacity)}`}
         />
         <InfoRow label={t('entityInfo.level')} value="1" />
         <InfoRow label={t('entityInfo.maintenance')} value={formatMoney(DATA_CENTER.maintenance)} />

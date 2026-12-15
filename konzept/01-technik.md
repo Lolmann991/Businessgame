@@ -156,6 +156,21 @@ bussinessgame/
 - **Abgeleitete Werte** (`network.derived`) werden nur nach Netzänderungen neu berechnet (`recomputeNetwork`).
 - Ländliche Bevölkerung zwischen den Städten ist noch nicht modelliert (folgt später, z. B. für Satelliten).
 
+### 4.3 Mobilfunktarife und Nachfrage (Stand Meilenstein 5)
+
+- Logik in `src/game/mobile/` (rein, getestet), Werte in `src/game/data/tariffs.ts`. Spielstand: `GameState.mobile`
+  (Tarife sowie Kunden je Stadt und Tarif).
+- **Marktwert** eines Tarifs: Grundwert plus logarithmischer Wert für Minuten, SMS und Daten. Daten zählen nur so viel,
+  wie die nutzbare Netzgeneration hergibt: das Minimum aus Tarif-Grenze und Netz der Stadt (2G nur 10 %).
+- **Attraktivität** = exp(−3 · (Preis/Marktwert − 1)) × Prepaid-Bonus × Laufzeit-Abschlag. Die Konkurrenz hat
+  Attraktivität 1.
+- **Nachfrage** (Logit): eigene Attraktivität = bester Tarif + 25 % der übrigen. Der Marktanteil ist
+  0,6 · eigen / (eigen + 1). Die Kunden verteilen sich im Verhältnis der Attraktivität auf die Tarife.
+- **Kunden je Stadt und Tarif** bewegen sich täglich zum Ziel. Kündigungen werden durch lange Laufzeiten gebremst.
+  Wachstum ist auf die freie Kapazität begrenzt, sodass Wechsler frei werdende Plätze füllen.
+  Eingestellte Tarife werben keine Neukunden mehr.
+- **Einnahmen** = Kundentage × Preis / Tage im Monat; Prepaid bringt 75 % des Preises.
+
 ## 5. Speichern & Laden
 
 - **Automatisches Speichern** im Browser. Spielstände kommen in **IndexedDB** (z. B. über `idb-keyval`),
