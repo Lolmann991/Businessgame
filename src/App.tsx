@@ -1,8 +1,11 @@
 import { lazy, Suspense, useEffect } from 'react'
 import { useGeoStore } from './store/geoStore'
+import { useUiStore } from './store/uiStore'
 import { useGameHotkeys, useGameLoop } from './store/useGameLoop'
 import { Credits } from './ui/common/Credits'
-import { WelcomeMemo } from './ui/paper/WelcomeMemo'
+import { PaperDesk } from './ui/paper/PaperDesk'
+import { AppDock } from './ui/tablet/AppDock'
+import { AppWindow } from './ui/tablet/AppWindow'
 import { InfoPanel } from './ui/tablet/InfoPanel'
 import { TopBar } from './ui/tablet/TopBar'
 
@@ -14,6 +17,7 @@ export default function App() {
   useGameHotkeys()
   const loadGeo = useGeoStore((s) => s.load)
   useEffect(() => loadGeo(), [loadGeo])
+  const appOpen = useUiStore((s) => s.openApp !== null)
 
   return (
     <div className="relative h-full w-full select-none">
@@ -23,13 +27,20 @@ export default function App() {
       </Suspense>
 
       {/* Ebene 2: UI-Overlay (Tablet + Papier) */}
-      <div className="pointer-events-none absolute inset-0 flex flex-col p-4">
+      <div className="pointer-events-none absolute inset-0 flex flex-col gap-4 p-4">
         <TopBar />
-        <div className="mt-6 flex justify-end">
-          <WelcomeMemo />
+        <div className="flex min-h-0 flex-1 items-start justify-between gap-4">
+          <AppWindow />
+          <div className="ml-auto">
+            <PaperDesk />
+          </div>
         </div>
-        <div className="mt-auto flex items-end justify-between">
-          <InfoPanel />
+        <div className="grid grid-cols-[1fr_auto_1fr] items-end gap-4">
+          <div>{!appOpen && <InfoPanel />}</div>
+          <AppDock />
+          <div />
+        </div>
+        <div className="absolute right-4 bottom-1">
           <Credits />
         </div>
       </div>

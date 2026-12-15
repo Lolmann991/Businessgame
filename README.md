@@ -37,4 +37,5 @@ npm run dev
 
 - [x] Meilenstein 1: Grundgerüst (Vite, React, TypeScript, Tailwind, Zustand, i18n, Vitest, ESLint/Prettier, GitHub Pages)
 - [x] Meilenstein 2: 3D-Globus mit Ländern, Bundesländern und Städten, Niedersachsen als Startregion, Klick-Infos
-- [ ] Meilenstein 3: Spielschleife mit Monatsabrechnung ausbauen
+- [x] Meilenstein 3: Spielschleife, Buchhaltung mit Kategorien, Monatsberichte, Finanz- und Nachrichten-App, Insolvenz
+- [ ] Meilenstein 4: Mobilfunk-Kern (Mast, Funkkreis, Umleitknoten, Kabel, Rechenzentrum, erstes Geld)

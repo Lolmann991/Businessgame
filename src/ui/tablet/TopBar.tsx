@@ -1,15 +1,19 @@
-import { Pause, Play, Wallet, CalendarDays } from 'lucide-react'
+import { AlertTriangle, CalendarDays, Pause, Play, TrendingDown, TrendingUp, Wallet } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { dayToDate } from '../../game/calendar'
 import { SPEEDS } from '../../game/data/balancing'
+import { ledgerTotals } from '../../game/finance'
 import { useGameStore } from '../../store/gameStore'
-import { formatDate, formatMoney } from '../common/format'
+import { formatDate, formatMoney, formatMoneySigned } from '../common/format'
 
 /** Obere Leiste im Tablet-Look: Datum, Kontostand, Tempo. */
 export function TopBar() {
   const { t } = useTranslation()
   const day = useGameStore((s) => s.game.day)
   const money = useGameStore((s) => s.game.money)
+  const monthNet = useGameStore((s) => ledgerTotals(s.game.ledger).net)
+  const monthsInRed = useGameStore((s) => s.game.monthsInRed)
+  const running = useGameStore((s) => s.game.status === 'running')
   const speed = useGameStore((s) => s.speed)
   const setSpeed = useGameStore((s) => s.setSpeed)
   const togglePause = useGameStore((s) => s.togglePause)
@@ -32,9 +36,23 @@ export function TopBar() {
           <span className={`tabular-nums font-semibold ${money < 0 ? 'text-red-400' : 'text-emerald-300'}`}>
             {formatMoney(money)}
           </span>
+          {monthsInRed > 0 && (
+            <span title={t('hud.inRed')}>
+              <AlertTriangle className="size-4 animate-pulse text-red-400" />
+            </span>
+          )}
         </div>
 
-        <div className="ml-auto flex items-center gap-1">
+        <div className="flex items-center gap-1.5 text-xs text-slate-400" title={t('hud.monthNet')}>
+          {monthNet < 0 ? (
+            <TrendingDown className="size-4 text-red-300" />
+          ) : (
+            <TrendingUp className="size-4 text-emerald-300" />
+          )}
+          <span className="tabular-nums">{formatMoneySigned(monthNet)}</span>
+        </div>
+
+        <div className={`ml-auto flex items-center gap-1 ${running ? '' : 'pointer-events-none opacity-40'}`}>
           <button
             type="button"
             onClick={togglePause}
