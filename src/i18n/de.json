@@ -10,9 +10,6 @@
     "play": "Weiter",
     "speed": "Tempo {{speed}}×"
   },
-  "globe": {
-    "placeholder": "Hier entsteht der 3D-Planet (Meilenstein 2)"
-  },
   "memo": {
     "title": "Aktennotiz",
     "body": "Willkommen in der Geschäftsführung! Unser Startgebiet ist Niedersachsen. Startkapital: {{money}}.",
@@ -23,5 +20,38 @@
     "income": "Einnahmen",
     "expenses": "Ausgaben",
     "none": "Noch keine Abrechnung"
+  },
+  "info": {
+    "title": "Kartenauskunft",
+    "hint": "Klicke auf ein Land, ein Bundesland oder eine Stadt. Ziehen = drehen, Mausrad = zoomen.",
+    "loading": "Karte wird geladen …",
+    "city": "Stadt",
+    "state": "Bundesland",
+    "country": "Land",
+    "continent": "Kontinent",
+    "population": "Einwohner",
+    "households": "Haushalte",
+    "cities": "Städte ab 10.000 EW",
+    "cityPopulation": "Einwohner in Städten",
+    "largestCity": "Größte Stadt",
+    "unlocked": "Startregion – hier kannst du bauen",
+    "lockedGermany": "Gesperrt – wird mit Phase 2 (Deutschland) freigeschaltet",
+    "lockedEurope": "Gesperrt – wird mit Phase 3 (Europa) freigeschaltet",
+    "lockedWorld": "Gesperrt – wird mit Phase 4 (Welt) freigeschaltet",
+    "flyTo": "Hinfliegen",
+    "toStart": "Startregion"
+  },
+  "continent": {
+    "europe": "Europa",
+    "asia": "Asien",
+    "africa": "Afrika",
+    "northAmerica": "Nordamerika",
+    "southAmerica": "Südamerika",
+    "oceania": "Ozeanien",
+    "antarctica": "Antarktis"
+  },
+  "credits": {
+    "map": "Kartendaten:",
+    "cities": "Städte:"
   }
 }

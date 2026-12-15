@@ -16,3 +16,9 @@ export function formatMoney(value: number): string {
 export function formatDate(d: GameDate): string {
   return dateFmt.format(new Date(Date.UTC(d.year, d.month - 1, d.day)))
 }
+
+const integer = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 0 })
+
+export function formatNumber(value: number): string {
+  return integer.format(value)
+}

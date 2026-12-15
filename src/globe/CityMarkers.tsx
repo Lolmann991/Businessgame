@@ -1,0 +1,85 @@
+import { useEffect, useMemo, useRef } from 'react'
+import { useFrame, type ThreeEvent } from '@react-three/fiber'
+import { Color, InstancedMesh, Matrix4, Quaternion, Vector3 } from 'three'
+import { START_STATE_ID } from '../game/data/regions'
+import type { City } from '../game/geo'
+import { useUiStore } from '../store/uiStore'
+import { latLonToVector3 } from './coords'
+import { globeView, LOD } from './globeView'
+
+const COLOR_UNLOCKED = new Color('#ffcf4a')
+const COLOR_LOCKED = new Color('#8995a3')
+const COLOR_SELECTED = new Color('#ff5a4f')
+
+/** Markergröße relativ zum Abstand Kamera–Oberfläche, damit Punkte auf dem Bildschirm etwa gleich groß bleiben. */
+function markerScale(city: City, distance: number): number {
+  const popFactor = 0.5 + 0.7 * Math.min(1, Math.sqrt(city.population / 500_000))
+  const unlocked = city.state === START_STATE_ID ? 1 : 0.7
+  return (distance - 1) * 0.0048 * popFactor * unlocked
+}
+
+/** Alle Städte als Instanzen einer Kugel (ein Draw-Call), anklickbar. */
+export function CityMarkers({ cities }: { cities: City[] }) {
+  const ref = useRef<InstancedMesh>(null)
+  const select = useUiStore((s) => s.select)
+  const selection = useUiStore((s) => s.selection)
+  const lastDistance = useRef(0)
+  const positions = useMemo(() => cities.map((c) => latLonToVector3(c.lat, c.lon, 1.0015)), [cities])
+
+  // Farben setzen (und bei Auswahl aktualisieren)
+  useEffect(() => {
+    const mesh = ref.current
+    if (!mesh) return
+    cities.forEach((c, i) => {
+      const color =
+        selection?.kind === 'city' && selection.id === c.id
+          ? COLOR_SELECTED
+          : c.state === START_STATE_ID
+            ? COLOR_UNLOCKED
+            : COLOR_LOCKED
+      mesh.setColorAt(i, color)
+    })
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true
+  }, [cities, selection])
+
+  // Größe an Zoomstufe anpassen
+  useFrame(() => {
+    const mesh = ref.current
+    if (!mesh) return
+    const d = globeView.distance
+    mesh.visible = d < LOD.cities
+    if (!mesh.visible || Math.abs(d - lastDistance.current) / d < 0.005) return
+    lastDistance.current = d
+    const m = new Matrix4()
+    const q = new Quaternion()
+    const s = new Vector3()
+    cities.forEach((c, i) => {
+      const k = markerScale(c, d)
+      m.compose(positions[i]!, q, s.set(k, k, k))
+      mesh.setMatrixAt(i, m)
+    })
+    mesh.instanceMatrix.needsUpdate = true
+    mesh.computeBoundingSphere()
+  })
+
+  const onClick = (e: ThreeEvent<MouseEvent>) => {
+    if (e.delta > 5 || e.instanceId === undefined) return
+    e.stopPropagation()
+    const city = cities[e.instanceId]
+    if (city) select({ kind: 'city', id: city.id })
+  }
+
+  return (
+    <instancedMesh
+      ref={ref}
+      args={[undefined, undefined, cities.length]}
+      onClick={onClick}
+      onPointerOver={() => (document.body.style.cursor = 'pointer')}
+      onPointerOut={() => (document.body.style.cursor = '')}
+      renderOrder={3}
+    >
+      <sphereGeometry args={[1, 12, 8]} />
+      <meshBasicMaterial toneMapped={false} />
+    </instancedMesh>
+  )
+}

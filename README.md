@@ -36,4 +36,5 @@ npm run dev
 ## Status
 
 - [x] Meilenstein 1: Grundgerüst (Vite, React, TypeScript, Tailwind, Zustand, i18n, Vitest, ESLint/Prettier, GitHub Pages)
-- [ ] Meilenstein 2: 3D-Globus mit Niedersachsen
+- [x] Meilenstein 2: 3D-Globus mit Ländern, Bundesländern und Städten, Niedersachsen als Startregion, Klick-Infos
+- [ ] Meilenstein 3: Spielschleife mit Monatsabrechnung ausbauen

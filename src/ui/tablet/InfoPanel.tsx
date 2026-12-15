@@ -1,0 +1,149 @@
+import { Building2, Crosshair, Globe2, Lock, MapPin, Navigation, Unlock } from 'lucide-react'
+import type { ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
+import { START_STATE_ID, START_VIEW } from '../../game/data/regions'
+import { householdsOf, summarizeState } from '../../game/geo'
+import { globeView } from '../../globe/globeView'
+import { useGeoStore } from '../../store/geoStore'
+import { useUiStore } from '../../store/uiStore'
+import { formatNumber } from '../common/format'
+
+const CONTINENT_KEYS: Record<string, string> = {
+  Europe: 'europe',
+  Asia: 'asia',
+  Africa: 'africa',
+  'North America': 'northAmerica',
+  'South America': 'southAmerica',
+  Oceania: 'oceania',
+  Antarctica: 'antarctica',
+}
+
+function Row({ label, value }: { label: string; value: ReactNode }) {
+  return (
+    <div className="flex justify-between gap-4 border-b border-white/5 py-1 text-sm">
+      <span className="text-slate-400">{label}</span>
+      <span className="text-right tabular-nums">{value}</span>
+    </div>
+  )
+}
+
+function Status({ unlocked, text }: { unlocked: boolean; text: string }) {
+  return (
+    <div
+      className={`mt-3 flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs ${
+        unlocked ? 'bg-emerald-400/15 text-emerald-300' : 'bg-white/5 text-slate-400'
+      }`}
+    >
+      {unlocked ? <Unlock className="size-3.5" /> : <Lock className="size-3.5" />}
+      {text}
+    </div>
+  )
+}
+
+/** Tablet-Karte unten links: Infos zur angeklickten Stadt, zum Bundesland oder Land. */
+export function InfoPanel() {
+  const { t } = useTranslation()
+  const data = useGeoStore((s) => s.data)
+  const error = useGeoStore((s) => s.error)
+  const selection = useUiStore((s) => s.selection)
+
+  let content: ReactNode = <p className="text-sm text-slate-400">{t('info.hint')}</p>
+
+  if (error) {
+    content = <p className="text-sm text-red-400">{error}</p>
+  } else if (!data) {
+    content = <p className="text-sm text-slate-400">{t('info.loading')}</p>
+  } else if (selection?.kind === 'city') {
+    const city = data.cities.find((c) => c.id === selection.id)
+    const state = data.states.find((s) => s.properties.id === city?.state)
+    if (city) {
+      content = (
+        <>
+          <Title icon={<Building2 className="size-4" />} kind={t('info.city')} name={city.name} />
+          <Row label={t('info.state')} value={state?.properties.name ?? '–'} />
+          <Row label={t('info.population')} value={formatNumber(city.population)} />
+          <Row label={t('info.households')} value={formatNumber(householdsOf(city))} />
+          <Status
+            unlocked={city.state === START_STATE_ID}
+            text={city.state === START_STATE_ID ? t('info.unlocked') : t('info.lockedGermany')}
+          />
+          <button
+            type="button"
+            className="mt-2 flex items-center gap-1.5 text-xs text-signal hover:underline"
+            onClick={() => (globeView.flyTo = { lat: city.lat, lon: city.lon, distance: 1.06 })}
+          >
+            <Navigation className="size-3.5" /> {t('info.flyTo')}
+          </button>
+        </>
+      )
+    }
+  } else if (selection?.kind === 'state') {
+    const state = data.states.find((s) => s.properties.id === selection.id)
+    if (state) {
+      const summary = summarizeState(data.cities, state.properties.id)
+      const unlocked = state.properties.id === START_STATE_ID
+      content = (
+        <>
+          <Title icon={<MapPin className="size-4" />} kind={t('info.state')} name={state.properties.name} />
+          <Row label={t('info.cities')} value={formatNumber(summary.cityCount)} />
+          <Row label={t('info.cityPopulation')} value={formatNumber(summary.cityPopulation)} />
+          <Row label={t('info.largestCity')} value={summary.largestCity?.name ?? '–'} />
+          <Status unlocked={unlocked} text={unlocked ? t('info.unlocked') : t('info.lockedGermany')} />
+        </>
+      )
+    }
+  } else if (selection?.kind === 'country') {
+    const country = data.countries.find((c) => c.properties.id === selection.id)
+    if (country) {
+      const continentKey = CONTINENT_KEYS[country.properties.continent]
+      const phase =
+        country.properties.id === 'DEU'
+          ? t('info.lockedGermany')
+          : country.properties.continent === 'Europe'
+            ? t('info.lockedEurope')
+            : t('info.lockedWorld')
+      content = (
+        <>
+          <Title
+            icon={<Globe2 className="size-4" />}
+            kind={t('info.country')}
+            name={country.properties.name}
+          />
+          <Row label={t('info.continent')} value={continentKey ? t(`continent.${continentKey}`) : '–'} />
+          <Row label={t('info.population')} value={formatNumber(country.properties.population)} />
+          <Status unlocked={false} text={phase} />
+        </>
+      )
+    }
+  }
+
+  return (
+    <div className="tablet pointer-events-auto w-80">
+      <div className="tablet-screen px-4 py-3">
+        <div className="mb-2 flex items-center justify-between text-[10px] tracking-widest text-slate-500 uppercase">
+          <span>{t('info.title')}</span>
+          <button
+            type="button"
+            className="flex items-center gap-1 rounded-md px-1.5 py-0.5 tracking-normal normal-case hover:bg-white/10 hover:text-slate-200"
+            onClick={() => (globeView.flyTo = { ...START_VIEW, distance: 1.18 })}
+          >
+            <Crosshair className="size-3.5" /> {t('info.toStart')}
+          </button>
+        </div>
+        {content}
+      </div>
+    </div>
+  )
+}
+
+function Title({ icon, kind, name }: { icon: ReactNode; kind: string; name: string }) {
+  return (
+    <div className="mb-2">
+      <div className="flex items-center gap-1.5 text-xs text-signal">
+        {icon}
+        {kind}
+      </div>
+      <div className="text-lg leading-tight font-semibold">{name}</div>
+    </div>
+  )
+}

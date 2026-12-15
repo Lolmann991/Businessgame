@@ -118,12 +118,30 @@ bussinessgame/
   [GeoNames](https://www.geonames.org/) (`cities15000` bzw. `cities5000`, gefiltert auf ≥ 10.000 EW).
   Lizenz: **CC BY 4.0**, die Quelle muss im Spiel genannt werden (z. B. unter „Credits“).
   Die Städte werden **pro Region** in eigene Dateien aufgeteilt und erst bei Freischaltung geladen.
-- Ein Skript in `scripts/` lädt die Daten einmalig herunter, **vereinfacht** sie (z. B. mit `mapshaper`)
-  und speichert sie als **TopoJSON** in `public/geo/`.
+- Das Skript `scripts/build-geo.mjs` (`npm run geo`) lädt die Daten herunter, **vereinfacht** sie mit `mapshaper`
+  und speichert sie in `public/geo/`:
+  - `world.json`: Länder (TopoJSON, Natural Earth 1:50m), ca. 250 KB
+  - `de-states.json`: Bundesländer (TopoJSON, Natural Earth 1:10m), ca. 20 KB
+  - `cities-de.json`: Städte in Deutschland ab 10.000 EW (GeoNames), ca. 140 KB
+  - Natural Earth wird über das offizielle GitHub-Repo `nvkelso/natural-earth-vector` geladen, GeoNames über
+    das npm-Paket `all-the-cities`. Die Rohdaten liegen zwischengespeichert in `scripts/.cache/` (nicht im Repo).
 - **Dateigröße im Blick behalten.** Admin-1-Daten in voller Auflösung sind sehr groß. Ziel: Geodaten
   insgesamt möglichst **unter ca. 5 MB**. Länder können grob bleiben, Bundesländer werden stark vereinfacht und
   **erst beim Heranzoomen nachgeladen** (Lazy Loading).
-- Umrechnung Längen-/Breitengrad → 3D-Kugelkoordinaten erfolgt in einer zentralen Hilfsfunktion.
+- Umrechnung Längen-/Breitengrad → 3D-Kugelkoordinaten erfolgt zentral in `src/globe/coords.ts`.
+
+### 4.1 Umsetzung des Globus (Stand Meilenstein 2)
+
+- **Welt-Textur** (4096×2048) wird zur Laufzeit per Canvas und `d3-geo` aus den Länderdaten gezeichnet,
+  Länder sind nach Kontinent eingefärbt.
+- **Detail-Textur für Deutschland** (2048 px breit) liegt als Kugel-Ausschnitt knapp über dem Planeten.
+  So sind die Bundesländer auch nah herangezoomt scharf. Weitere Regionen bekommen später eigene Ausschnitte.
+- **Grenzen** (Küsten, Länder, Bundesländer) sind echte 3D-Linien und deshalb in jeder Zoomstufe scharf.
+- **Städte** sind Instanzen einer Kugel (ein Draw-Call). Ihre Größe passt sich der Zoomstufe an, und sie sind anklickbar.
+- **Beschriftungen** sind DOM-Elemente über dem Canvas (`GlobeLabels`). Sie werden in jedem Frame projiziert und
+  ausgeblendet, wenn sie hinter dem Horizont liegen, sich überlappen oder nicht zur Zoomstufe passen.
+- **Detailstufen** stehen in `src/globe/globeView.ts` (`LOD`).
+- Der Globus wird als eigener Chunk nachgeladen (`React.lazy`), weil Three.js groß ist.
 
 ## 5. Speichern & Laden
 
