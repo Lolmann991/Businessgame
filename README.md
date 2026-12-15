@@ -6,7 +6,7 @@ mit einer UI im Tablet- und Papier-Look. Das Spiel läuft über GitHub Pages.
 ## Konzept
 
 - [Teil 1 – Technisches Konzept](konzept/01-technik.md)
-- Teil 2 – Spielfunktionen *(folgt)*
+- [Teil 2 – Spielfunktionen](konzept/02-spielfunktionen.md)
 
 ## Status
 

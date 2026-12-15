@@ -2,7 +2,7 @@
 
 > Ergebnis der Umfrage zu den technischen Aspekten (Stand: 15.12.2026).
 > Dieses Dokument ist die verbindliche Grundlage, wenn das Spiel mit KI gebaut wird.
-> Die Spielfunktionen folgen in `konzept/02-spielfunktionen.md`.
+> Die Spielfunktionen stehen in [`02-spielfunktionen.md`](02-spielfunktionen.md).
 
 ## 1. Überblick
 
@@ -112,7 +112,12 @@ bussinessgame/
 - Benötigte Datensätze:
   - `admin_0_countries`: Länder (und daraus abgeleitet die Kontinente)
   - `admin_1_states_provinces`: Bundesländer und Provinzen
-  - `populated_places`: Städte mit Einwohnerzahl
+  - `populated_places`: große Städte (nur als grobe Weltübersicht)
+- **Ergänzung GeoNames für Städte:** Das Spiel nutzt **alle Städte ab ca. 10.000 Einwohnern**
+  (siehe Spielfunktionen). Natural Earth enthält davon nur einen Teil. Deshalb kommen die Städte aus
+  [GeoNames](https://www.geonames.org/) (`cities15000` bzw. `cities5000`, gefiltert auf ≥ 10.000 EW).
+  Lizenz: **CC BY 4.0**, die Quelle muss im Spiel genannt werden (z. B. unter „Credits“).
+  Die Städte werden **pro Region** in eigene Dateien aufgeteilt und erst bei Freischaltung geladen.
 - Ein Skript in `scripts/` lädt die Daten einmalig herunter, **vereinfacht** sie (z. B. mit `mapshaper`)
   und speichert sie als **TopoJSON** in `public/geo/`.
 - **Dateigröße im Blick behalten.** Admin-1-Daten in voller Auflösung sind sehr groß. Ziel: Geodaten
