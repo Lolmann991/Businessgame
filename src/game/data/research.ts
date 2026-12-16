@@ -2,6 +2,7 @@
  * Technologiebaum (konzept/02-spielfunktionen.md, Abschnitt 7). Kosten in Euro: So viel muss die
  * Forschungsabteilung über ihr Monatsbudget in ein Projekt stecken. Alles Startwerte fürs Balancing.
  */
+import { ABROAD } from './automation'
 import type { HomeTech } from './home'
 import type { MastGeneration } from './network'
 import type { RegionPhase } from './regions'
@@ -188,7 +189,7 @@ export const RESEARCH: readonly ResearchSpec[] = [
     cost: 4_000_000,
     requires: ['autoUpgrade'],
     effects: [{ kind: 'feature', feature: 'autoAbroad' }],
-    minPhase: 'welt',
+    minPhase: ABROAD.unlockPhase,
   },
 ]
 

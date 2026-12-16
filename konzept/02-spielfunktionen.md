@@ -226,7 +226,8 @@ Die Zufriedenheit wird **pro Stadt bzw. Gebiet** berechnet und setzt sich so zus
 
 ### 8.3 Automatischer Ausbau (ab Europa)
 
-- Wird **freigeschaltet, sobald Europa fertig ist**. Danach läuft der Ausbau im Ausland **vollautomatisch**.
+- Wird **freigeschaltet, sobald Europa freigeschaltet ist** (Deutschland zu 90 % versorgt). Gilt für alle Länder der
+  freigeschalteten Regionen außer Deutschland. Danach läuft der Ausbau im Ausland **vollautomatisch**.
 - Ablauf:
   1. Man wählt **Länder** aus einer Liste aus, sortierbar nach **Einwohnerzahl** sowie Kosten und Ertrag.
   2. Man beauftragt den **vollautomatischen Ausbau** für das Land.

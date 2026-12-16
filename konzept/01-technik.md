@@ -259,7 +259,7 @@ bussinessgame/
 - **Mast-Aufrüstung:** `upgradeMast()` kostet 70 % des Preises der neuen Generation und dauert deren Bauzeit
   (× Bauzeit-Faktor). Bis zum Abschluss funkt der Mast mit der alten Generation (`mast.upgrade`).
 - Satellit und Automatik stehen im Baum, beide mit `minPhase` (Status `region`): Satelliten ab Europa,
-  Upgrade-Automatik ab Europa, Auslandsausbau ab Welt. Freigeschaltete Automatik steht in `net.tech.features`.
+  Upgrade-Automatik und Auslandsausbau ab Europa. Freigeschaltete Automatik steht in `net.tech.features`.
 - **Anzeige:** Forschungs-App (breiteres Fenster) mit Budget, aktuellem Projekt, Warteschlange und Baum je Zweig;
   Generationswahl im Netzausbau; Aufrüsten im Infofeld eines Masts.
 - Spielstand-Version 3; die Migration von v2 setzt `research.done` passend zu schon gebauten
@@ -381,8 +381,8 @@ bussinessgame/
 
 - **Auslandsausbau** (`src/game/abroad.ts`, Abdeckung in `src/game/network/managed.ts`, Werte in
   `src/game/data/automation.ts`):
-  - Freigeschaltet mit der Forschung „Automatischer Auslandsausbau“ (nur in Phase Welt). Möglich für jedes Land
-    außer Deutschland, höchstens 10 gleichzeitig im Bau.
+  - Freigeschaltet mit der Forschung „Automatischer Auslandsausbau“ (ab Phase Europa, `ABROAD.unlockPhase`).
+    Möglich für jedes Land der freigeschalteten Regionen außer Deutschland, höchstens 10 gleichzeitig im Bau.
   - **Angebot** (`abroadQuote()`): gerechnet wie der eigene Bau, mit der besten erforschten Mastgeneration und gewählter
     Heiminternet-Technik:
     - Masten für 30 % der Einwohner (erwartete Kunden), Ortsnetze für 90 % der Haushalte, Rechenzentren je Kunde;

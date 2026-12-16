@@ -67,7 +67,7 @@ export function AbroadApp() {
 function Locked() {
   const { t } = useTranslation()
   const game = useGameStore((s) => s.game)
-  const phaseOk = phaseIndex(game.regions.phase) >= phaseIndex('welt')
+  const phaseOk = phaseIndex(game.regions.phase) >= phaseIndex(ABROAD.unlockPhase)
   const spec = RESEARCH_BY_ID.autoAbroad!
   const researched = game.network.tech.features.includes('autoAbroad')
   const status = researchStatus(game.research, spec, game.regions.phase)
@@ -77,7 +77,10 @@ function Locked() {
         <Lock className="size-4 text-slate-400" /> {t('abroad.locked')}
       </p>
       <ul className="space-y-1">
-        <Requirement done={phaseOk} text={t('abroad.needPhase', { phase: t('phase.welt') })} />
+        <Requirement
+          done={phaseOk}
+          text={t('abroad.needPhase', { phase: t(`phase.${ABROAD.unlockPhase}`) })}
+        />
         <Requirement
           done={researched}
           text={t('abroad.needResearch', { name: t('research.tech.autoAbroad.name') })}

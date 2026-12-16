@@ -1,9 +1,13 @@
+import type { RegionPhase } from './regions'
+
 /**
  * Automatischer Ausbau im Ausland und Upgrade-Automatik (konzept/02-spielfunktionen.md, Abschnitt 8.3).
  * Alles Startwerte fürs Balancing.
  */
 
 export const ABROAD = {
+  /** Ab dieser Region (zusammen mit der Forschung) gibt es den Auslandsausbau; Deutschland baut man immer selbst */
+  unlockPhase: 'europa' as RegionPhase,
   /** Mobilfunk-Abdeckung einer fertig ausgebauten Stadt */
   mobileCoverage: 0.95,
   /**

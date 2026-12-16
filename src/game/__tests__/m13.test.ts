@@ -50,7 +50,7 @@ function late(s = start(), done = ['mobile3g', 'mobile4g', 'vdsl', 'autoUpgrade'
 }
 
 describe('Auslandsausbau', () => {
-  it('erst mit Forschung und in der Phase Welt, nie für Deutschland', () => {
+  it('erst mit Forschung und ab Europa, nie für Deutschland', () => {
     const s = start()
     expect(startAbroad(s, world, 'FR')).toEqual({ ok: false, error: 'locked' })
     const w = late()
@@ -60,6 +60,17 @@ describe('Auslandsausbau', () => {
     const list = abroadCountries(w, world)
     expect(list.map((c) => c.iso).sort()).toEqual(['FR', 'PE'])
     expect(list.find((c) => c.iso === 'FR')!.population).toBe(2_520_000)
+  })
+
+  it('ab Europa: nur Länder der freigeschalteten Region, in Deutschland gesperrt', () => {
+    const w = late()
+    const eu = refreshTech({ ...w, regions: { ...w.regions, phase: 'europa' } }, world)
+    expect(ABROAD.unlockPhase).toBe('europa')
+    expect(abroadCountries(eu, world).map((c) => c.iso)).toEqual(['FR'])
+    expect(startAbroad(eu, world, 'FR').ok).toBe(true)
+    expect(startAbroad(eu, world, 'PE')).toEqual({ ok: false, error: 'region' })
+    const de = refreshTech({ ...eu, regions: { ...eu.regions, phase: 'deutschland' } }, world)
+    expect(startAbroad(de, world, 'FR')).toEqual({ ok: false, error: 'locked' })
   })
 
   it('Angebot: Kosten nach Technik, günstiger in ärmeren Ländern, Rate = Kosten / Monate', () => {

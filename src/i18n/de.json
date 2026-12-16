@@ -692,7 +692,7 @@
       },
       "autoAbroad": {
         "name": "Automatischer Auslandsausbau",
-        "desc": "Ein Generalunternehmer baut ganze Länder gegen eine feste Monatsrate aus (App „Ausland“). Ab Welt."
+        "desc": "Ein Generalunternehmer baut ganze Länder gegen eine feste Monatsrate aus (App „Ausland“). Ab Europa."
       }
     },
     "effect": {
@@ -1137,7 +1137,7 @@
     "startsTomorrow": "Die Arbeiten beginnen morgen.",
     "started": "Auftrag für {{country}} unterschrieben.",
     "locked": "Auslandsausbau noch gesperrt",
-    "needPhase": "Region {{phase}} freigeschaltet (Europa zu 90 % versorgt)",
+    "needPhase": "Region {{phase}} freigeschaltet (Deutschland zu 90 % versorgt)",
     "needResearch": "Forschung „{{name}}“",
     "lockedHelp": "Danach kannst du ganze Länder automatisch ausbauen lassen: Land wählen, Vertrag unterschreiben, monatlich zahlen.",
     "error": {
