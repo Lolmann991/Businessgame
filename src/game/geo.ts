@@ -37,7 +37,7 @@ export function summarizeState(cities: readonly City[], stateId: string): Region
   return { cityCount, cityPopulation, largestCity }
 }
 
-const EARTH_RADIUS_KM = 6371
+export const EARTH_RADIUS_KM = 6371
 
 /** Großkreis-Entfernung zweier Punkte in Kilometern (Haversine). */
 export function distanceKm(a: { lat: number; lon: number }, b: { lat: number; lon: number }): number {

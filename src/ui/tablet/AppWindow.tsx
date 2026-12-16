@@ -1,9 +1,13 @@
 import { X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useUiStore } from '../../store/uiStore'
+import { AbroadApp } from './apps/AbroadApp'
 import { FinanceApp } from './apps/FinanceApp'
+import { MarketingApp } from './apps/MarketingApp'
 import { MessagesApp } from './apps/MessagesApp'
+import { PartnersApp } from './apps/PartnersApp'
 import { NetworkApp } from './apps/NetworkApp'
+import { ResearchApp } from './apps/ResearchApp'
 import { SavesApp } from './apps/SavesApp'
 import { CustomersApp } from './apps/CustomersApp'
 import { TariffsApp } from './apps/TariffsApp'
@@ -16,7 +20,9 @@ export function AppWindow() {
   if (!openApp) return null
 
   return (
-    <div className="tablet pointer-events-auto flex max-h-full w-[30rem] flex-col">
+    <div
+      className={`tablet pointer-events-auto flex max-h-full flex-col ${openApp === 'research' ? 'w-[46rem]' : 'w-[30rem]'}`}
+    >
       <div className="tablet-screen flex min-h-0 flex-1 flex-col">
         <div className="flex items-center justify-between border-b border-white/10 px-4 py-2.5">
           <h2 className="text-sm font-semibold tracking-wide">{t(`apps.${openApp}`)}</h2>
@@ -36,6 +42,10 @@ export function AppWindow() {
           {openApp === 'tariffs' && <TariffsApp />}
           {openApp === 'customers' && <CustomersApp />}
           {openApp === 'saves' && <SavesApp />}
+          {openApp === 'research' && <ResearchApp />}
+          {openApp === 'marketing' && <MarketingApp />}
+          {openApp === 'partners' && <PartnersApp />}
+          {openApp === 'abroad' && <AbroadApp />}
         </div>
       </div>
     </div>

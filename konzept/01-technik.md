@@ -123,6 +123,10 @@ bussinessgame/
   - `world.json`: Länder (TopoJSON, Natural Earth 1:50m), ca. 250 KB
   - `de-states.json`: Bundesländer (TopoJSON, Natural Earth 1:10m), ca. 20 KB
   - `cities-de.json`: Städte in Deutschland ab 10.000 EW (GeoNames), ca. 140 KB
+  - `cities-eu.json`: Städte im restlichen Europa ab 10.000 EW, ca. 400 KB (geladen ab Phase Europa)
+  - `cities-world.json`: Städte im Rest der Welt ab 10.000 EW, ca. 1 MB (geladen ab Phase Welt)
+  - `src/game/data/countries.generated.ts`: je Land die Zone (`eu`/`world`, aus dem Natural-Earth-Kontinent) und
+    die Kaufkraft `priceIndex` = √(BIP je Kopf / Deutschland), begrenzt auf 0,25–1,3 (nicht von Hand bearbeiten)
   - Natural Earth wird über das offizielle GitHub-Repo `nvkelso/natural-earth-vector` geladen, GeoNames über
     das npm-Paket `all-the-cities`. Die Rohdaten liegen zwischengespeichert in `scripts/.cache/` (nicht im Repo).
 - **Dateigröße im Blick behalten.** Admin-1-Daten in voller Auflösung sind sehr groß. Ziel: Geodaten
@@ -209,7 +213,7 @@ bussinessgame/
   - Bauzeit = Grundzeit + Haushalte / Tagesleistung.
   - Ein Upgrade auf eine bessere Technik baut alle angeschlossenen Haushalte neu. Bei gleicher Technik zahlt man
     nur den zusätzlichen Grad. Bis zum Abschluss läuft der alte Stand weiter.
-  - Ohne Forschung ist nur DSL verfügbar (Forschung folgt in Meilenstein 9).
+  - Ohne Forschung ist nur DSL verfügbar. VDSL, Kabel und Glasfaser schaltet die Forschung frei (Abschnitt 4.6).
 - **Online** ist ein Ortsnetz mit Kabel zum Rechenzentrum, direkt oder über einen Umleitknoten mit Anbindung.
 - **Tarife** (`home.tariffs`) haben folgende Felder: Grundgebühr, Geschwindigkeit, Telefon-Flat, TV, Laufzeit,
   Einrichtungsgebühr, Routermiete und Kombi-Rabatt. Ein Tarif ist nur buchbar, wenn die Leitung der Stadt die
@@ -236,6 +240,225 @@ bussinessgame/
     Wert beider Sparten.
   - Im Monatsbericht steht `report.homeCustomers`.
 
+### 4.6 Forschung (Stand Meilenstein 9)
+
+- Logik in `src/game/research.ts`, Werte (Baum, Kosten, Budgetstufen, Grundtechnik) in `src/game/data/research.ts`,
+  der Spielstand in `GameState.research` = `{budget, queue, progress, done, spent}`.
+- **Budget und Warteschlange:** Spieler wählen ein Monatsbudget (Aus, 25 000 € … 400 000 €) und reihen bis zu sechs
+  Projekte ein. Ein Projekt darf in die Schlange, wenn seine Voraussetzungen erforscht oder vor ihm eingereiht sind.
+  - Pro Tag fließt `budget / Tage im Monat` in das erste Projekt; ein Rest geht an das nächste.
+  - Geld fließt nur, solange die Schlange nicht leer ist. Gebucht wird es am Monatsende als Posten `research`
+    (`monthlyItems()` in `tick.ts`); `research.spent` wird in `closeMonth` zurückgesetzt.
+  - Entfernen eines Projekts entfernt auch eingereihte Projekte, die darauf aufbauen. Investiertes Geld bleibt in
+    `progress` erhalten.
+- **Wirkung über `network.tech`:** Was erforscht ist, steht als abgeleiteter Wert `NetworkTech` im Netz
+  (`techOf(done, extras)` in `src/game/network/tech.ts`): erlaubte Mastgenerationen, Ortsnetz-Techniken, höchste
+  Rechenzentrum-Stufe sowie Faktoren für Mastkapazität, Kabelkosten, Bauzeit und Wartung. Die Netzfunktionen lesen nur
+  `net.tech`; ist eine Technik nicht dabei, melden sie `needsResearch`. Nach jedem Abschluss wird `tech` neu gesetzt und
+  `recomputeNetwork()` aufgerufen.
+- **Mast-Aufrüstung:** `upgradeMast()` kostet 70 % des Preises der neuen Generation und dauert deren Bauzeit
+  (× Bauzeit-Faktor). Bis zum Abschluss funkt der Mast mit der alten Generation (`mast.upgrade`).
+- Satellit und Automatik stehen im Baum, beide mit `minPhase` (Status `region`): Satelliten ab Europa,
+  Upgrade-Automatik ab Europa, Auslandsausbau ab Welt. Freigeschaltete Automatik steht in `net.tech.features`.
+- **Anzeige:** Forschungs-App (breiteres Fenster) mit Budget, aktuellem Projekt, Warteschlange und Baum je Zweig;
+  Generationswahl im Netzausbau; Aufrüsten im Infofeld eines Masts.
+- Spielstand-Version 3; die Migration von v2 setzt `research.done` passend zu schon gebauten
+  Rechenzentrum-Stufen 4 und 5.
+
+### 4.7 Kredite und Förderung (Stand Meilenstein 10)
+
+- Logik in `src/game/banking/` (`loans.ts`, `subsidies.ts`, `types.ts`), Werte in `src/game/data/finance.ts`, der
+  Spielstand in `GameState.finance` = `{nextId, loans, grants, subsidyYear, subsidyUsed}`.
+- **Buchhaltung:** neue Kategorie `loans` (Auszahlung +, Tilgung −). Sie zählt als Finanzierung, nicht als Einnahme
+  oder Ausgabe: `ledgerTotals()` liefert `income`/`expenses`/`operating` ohne `loans` und `net` als
+  Kontoveränderung. Der Monatsbericht zeigt das Betriebsergebnis getrennt, die TopBar das Betriebsergebnis.
+  Zinsen und Sondertilgungsgebühren laufen über `interest`, Förderung über `subsidies`.
+- **Kreditrahmen** = 500 000 € + 50 % Firmenwert (`networkValue()`: Baukosten aller Anlagen) + 12 × Ø
+  Tarifeinnahmen der letzten 3 Monate − Restschuld. Höchstens 5 Kredite.
+- **Zins** = Grundzins je Laufzeit (1/3/5/10 Jahre: 4/5/6/7 %) + bis 3 % je nach Auslastung des Rahmens nach dem
+  Kredit + 2 %, wenn das Konto im Minus war. Fest über die Laufzeit.
+- **Raten:** Annuität (`annuity()`), am Monatsende in `monthlyItems()` (Zinsen und Tilgung aus `loanMonth()`),
+  `closeMonth()` übernimmt die neuen Restschulden. Im ersten Monat Zinsen nur ab Auszahlungstag. Sondertilgung
+  jederzeit gegen 1 % Gebühr; die Laufzeit bleibt, die Rate sinkt. `MonthlyReport.debt` hält die Restschuld fest.
+- **Förderung:** Breitband (neues Ortsnetz oder Umstieg von DSL) und Mobilfunk (Stadt unter 50 % Abdeckung), nur
+  für Städte bis 50 000 Einwohner in freigeschalteten Regionen (`isCityUnlocked()`).
+  - Antrag in der Kartenauskunft → nach 14 Tagen Bescheid (`advanceSubsidies()` täglich nach dem Datumswechsel).
+    Abgelehnt wird, wenn die Stadt nicht mehr förderfähig ist (z. B. vor dem Bescheid gebaut) oder der Jahrestopf leer
+    ist. Höchstens 3 offene Anträge je Programm.
+  - Bewilligt gilt 180 Tage. Gebaut wird normal; danach ruft der Store `claimMastSubsidy()` bzw.
+    `claimHomeSubsidy()` auf (Anteil 50 %, Höchstbetrag je Stadt, Rest des Jahrestopfs). `buildHome()` gibt dafür
+    `cost` zurück.
+  - Jahrestöpfe werden im Monatsabschluss zum Jahreswechsel aufgefüllt (`refreshSubsidyYear()`).
+- **Anzeige:** Finanz-App mit Reitern Übersicht / Kredite / Förderung. Kreditvertrag (`loanOffer` zum
+  Unterschreiben, `loan` danach) und Förderbescheid (`grant`, erscheint automatisch) liegen als Papier auf dem Tisch.
+- Spielstand-Version 4; die Migration von v3 legt einen leeren `finance`-Stand an und ergänzt `debt: 0` in alten
+  Berichten.
+
+### 4.8 Regionen (Stand Meilenstein 11)
+
+- Phasen Niedersachsen → Deutschland → Europa → Welt. Werte in `src/game/data/regions.ts`
+  (`REGION_SETTINGS.unlockShare` = 0,9, Kameraziele je Phase), Logik in `src/game/regions.ts`, Spielstand in
+  `GameState.regions` = `{phase, unlockedDay}`.
+- **Zugehörigkeit:** `phaseOfArea()` ordnet ein Gebiet zu (DE-NI → Niedersachsen, übrige DE-* → Deutschland, Länder
+  mit Zone `eu` → Europa, sonst Welt). `isCityUnlocked(city, phase)` ist die einzige Prüfung für Bauen, Förderung,
+  Anzeige und Versorgung. Freigeschaltete Regionen bleiben bespielbar; die Prozente zählen kumulativ über alle
+  freigeschalteten Gebiete.
+- **Versorgung:** je Stadt Einwohner × min(Mobilfunk-Abdeckung, Heiminternet-Ausbaugrad bei fertigem, verbundenem
+  Ortsnetz). `regionSupply()` summiert über die Städte der aktuellen Phase. **Landbevölkerung zwischen den Städten
+  ist noch nicht berücksichtigt** – gezählt werden nur Städte ab 10 000 Einwohnern.
+- **Freischaltung:** `advanceRegions()` prüft täglich nach den Förderbescheiden. Ab 90 % geht es eine Phase weiter
+  (Nachricht `regionUnlocked`, Lizenzurkunde als Papier, Spiel pausiert). Damit nicht mit unvollständigen Daten
+  gerechnet wird, prüft `worldCovers()`, ob die Städte der Phase geladen sind; bis dahin hält der Store den Tick an.
+- **Laden:** Der Geo-Store lädt beim Phasenwechsel `cities-eu.json` bzw. `cities-world.json` nach und übergibt sie
+  als `GameWorld.cities` (`loadedPhase` merkt den Stand).
+- **Performance:** Bei bis zu 30 000 Städten sucht `recomputeNetwork()` Masten über ein 1°-Raster (`mastGrid()`)
+  statt alle Paare zu prüfen. Auf dem Globus haben fremde Städte erst ab 100 000 Einwohnern ein Namensschild.
+- **Kaufkraft:** `priceIndexFor()` nimmt den Marktwert aus `GameState.market`, sonst `COUNTRY_DATA[iso].priceIndex`.
+- Spielstand-Version 5; die Migration von v4 startet in Phase Niedersachsen.
+
+### 4.9 Satelliten, Partner, Marketing, Ereignisse (Stand Meilenstein 12)
+
+- **Technik-Stand:** Alles, was Kosten, Bauzeiten oder erlaubte Technik ändert, wirkt über `network.tech`.
+  - `techOf(done, {partners, licenses, modifiers})` rechnet Forschung, Partnerverträge, Lizenzen und Ereignis-Faktoren
+    zusammen. `techForState(state)` holt die Teile aus dem Spielstand.
+  - `refreshTech(state, world)` in `src/game/techState.ts` setzt `tech` neu und ruft `recomputeNetwork()` auf. Es
+    muss nach jeder Änderung an Forschung, Verträgen, Lizenzen oder Ereignis-Faktoren laufen.
+  - Bauarten (`BUILD_KINDS`: mast, node, dataCenter, home, cable, satellite) haben eigene Kosten- und Zeitfaktoren
+    (`tech.costs`, `tech.times`). Gerechnet wird nur mit `scaledCost()` und `scaledDays()`.
+- **Satelliten** (`src/game/network/satellites.ts`, Werte in `src/game/data/satellites.ts`):
+  - Forschung „Raketenstart“ (S1) und „Satellit 2“ (S2), beide erst ab Europa.
+  - Start überall auf der Erde, auch über dem Meer. Es gibt keine Regionsprüfung, weil der Satellit gerade für
+    entlegene Flächen gedacht ist. Bauzeit 60 bzw. 75 Tage, danach im Orbit.
+  - Ein Satellit ist online, wenn es eine **Bodenstation** gibt (irgendein fertiges Rechenzentrum); es braucht kein
+    Kabel.
+  - **Abdeckung:** In `recomputeNetwork()` nach den Masten. Satelliten versorgen nur die Einwohner, die Masten nicht
+    erreichen, mit Kapazität × 3 Personen; reicht sie nicht, wird anteilig verteilt (`satelliteShares()`). Sie zählen
+    zur Mobilfunk-Abdeckung (Generation des Modells), nicht zum Heiminternet.
+  - `derived.satelliteSurface` schätzt den ausgeleuchteten Anteil der Erdoberfläche über eine Fibonacci-Kugel.
+  - Auf dem Globus (`src/globe/SatelliteLayer.tsx`) zeigt jeder Satellit einen Abdeckungsring und eine geneigte
+    Umlaufbahn. Das Modell selbst ist nur aus der Ferne sichtbar.
+- **Partner** (`src/game/partners.ts`, Werte in `src/game/data/partners.ts`; alle Firmen sind erfunden):
+  - Feste Monatsgebühr in `monthlyItems()` (Kategorie `partners`; im ersten Monat anteilig ab Vertragstag).
+  - Plätze je Region: 2/3/4/5. Manche Partner gibt es erst ab Deutschland oder Europa, OrbitalLaunch nur mit
+    erforschten Satelliten.
+  - Kündigen ist jederzeit möglich. Vor Ende der Mindestlaufzeit (6 Monate) kostet es die restlichen Monatsgebühren
+    als Strafe. Der Vertrag liegt als Papier auf dem Tisch (`partner`).
+- **Marketing** (`src/game/marketing.ts`, Werte in `src/game/data/marketing.ts`):
+  - Kampagne = Werbeform × Gebiet (freigeschaltetes Bundesland oder Land) × Laufzeit 2–12 Wochen.
+  - Kosten je Woche: Einwohner in Millionen × Preis, mindestens ein Sockelbetrag; sofort gebucht unter `marketing`.
+    WerbeWerk senkt den Preis.
+  - Wirkung:
+    - Die Nachfrage im Gebiet steigt über `ctx.boost` in Mobilfunk- und Heiminternet-Nachfrage. Bundesland und Land
+      werden zusammengezählt, höchstens +35 %.
+    - Das Image steigt täglich, gewichtet mit dem Kundenanteil im Gebiet.
+  - Höchstens 3 Kampagnen gleichzeitig.
+- **Ereignisse** (`src/game/events.ts`, Werte in `src/game/data/events.ts`):
+  - Ab Tag 60 täglich mit 1/30 Wahrscheinlichkeit, mindestens 25 Tage Abstand. Gewürfelt wird nur mit `state.rng`.
+  - Arten:
+    - Wachstum: Neubaugebiet, Landflucht.
+    - Markt: Preiskampf, Preisanstieg, Strompreise, Streaming-Boom, Wirtschaftskrise.
+    - Politik: Förderprogramm, Genehmigungsstau.
+  - Zeitlich begrenzte Wirkungen stehen in `events.modifiers` (Wartung, Nachfrage, Bauzeit) und laufen über
+    `refreshTech` bzw. `eventDemandFactor()`.
+  - Wachstum ändert die Einwohnerzahl über `events.growth` (Faktor je Stadt, 0,8–1,5):
+    - `worldWithGrowth(baseWorld, growth)` erzeugt die wirksame Welt (zwischengespeichert).
+    - Der Store hält `baseWorld` (wie geladen) und `world` (gewachsen, für Oberfläche und Aktionen).
+    - `advanceDay()` bekommt immer die **Basiswelt** und wendet das Wachstum selbst an.
+  - Politische Schreiben und Auktionsergebnisse kommen als Papier (`event`), Marktereignisse als Nachricht.
+- **Frequenzauktion:** 5G-Masten brauchen eine Lizenz.
+  - Fehlt sie, entfernt `techOf()` 5G aus den Mastgenerationen und listet es in `tech.missingLicenses`; Bauen meldet
+    `needsLicense`.
+  - Nach 4G wird eine Auktion angekündigt; das Spiel hält an, und der Bieterbogen liegt als Papier (`auction`) auf
+    dem Tisch. Es gibt drei Gebotsstufen mit steigender Chance.
+  - Nach 30 Tagen wird gewürfelt. Gezahlt wird nur bei Zuschlag (Kategorie `licenses`). Ohne Zuschlag gibt es nach
+    180 Tagen eine neue Runde.
+- Spielstand-Version 6. Die Migration von v5:
+  - legt leere Partner-, Marketing- und Ereignis-Stände an;
+  - vergibt die 5G-Lizenz, wenn 5G schon erforscht war;
+  - ergänzt `network.satellites` und `finance.subsidyBonus` und rechnet `tech` neu.
+
+### 4.10 Auslandsausbau und Upgrade-Automatik (Stand Meilenstein 13)
+
+- **Auslandsausbau** (`src/game/abroad.ts`, Abdeckung in `src/game/network/managed.ts`, Werte in
+  `src/game/data/automation.ts`):
+  - Freigeschaltet mit der Forschung „Automatischer Auslandsausbau“ (nur in Phase Welt). Möglich für jedes Land
+    außer Deutschland, höchstens 6 gleichzeitig im Bau.
+  - **Angebot** (`abroadQuote()`): gerechnet wie der eigene Bau, mit der besten erforschten Mastgeneration und gewählter
+    Heiminternet-Technik:
+    - Masten für 30 % der Einwohner (erwartete Kunden), Ortsnetze für 90 % der Haushalte, Rechenzentren je Kunde;
+    - Partner-Rabatte wirken (`scaledCost()`), +20 % Aufschlag für den Generalunternehmer;
+    - Lohnkosten folgen der Kaufkraft (Faktor 0,4 + 0,6 × Preisindex);
+    - schon selbst versorgte Anteile werden abgezogen.
+    - Bauzeit 4 Monate + 2,5 Monate je 10 Mio. Einwohner, höchstens 36 Monate. Die Monatsrate ist Gesamtpreis /
+      Monate; die Betriebskosten betragen 0,4 % des Preises pro Monat.
+    - Die geschätzten Einnahmen rechnen mit den heutigen Tarifen, dem Preisindex des Landes und dem Image.
+  - **Ablauf:** Der Vertrag liegt als Papier auf dem Tisch (`abroad`). `advanceAbroad()` rückt täglich den
+    Fortschritt vor und rechnet die Rate (im Bau) und den Betrieb (anteilig nach Fortschritt) in
+    `automation.abroadDue` an. Gebucht wird am Monatsende unter `abroad`. Angehalten ruht die Rate, der Betrieb
+    läuft weiter. `recomputeNetwork()` läuft nur alle 2 % Fortschritt.
+  - **Abdeckung:** Der Fortschritt ist der Anteil der Einwohner des Landes; die größten Städte kommen zuerst
+    (`managedCities()`). Versorgte Städte bekommen 95 % Mobilfunk (Generation laut Vertrag) und 90 % Heiminternet
+    (Technik laut Vertrag) mit eigener Kapazität. Die Kapazität kommt auch zu `dataCenterCapacity` dazu.
+    - `derived.managedHomes` sind gedachte Ortsnetze: `onlineHomeAreas()` liefert sie mit ID −Stadt-ID.
+      `supplyOf()`/`citySupply()` zählen sie mit.
+    - Kunden, Zufriedenheit und Einnahmen laufen damit wie im eigenen Netz.
+    - Die Technik bleibt auf dem Stand des Vertrags.
+  - **Anzeige:** Ausland-App mit Länderliste (Suche; sortierbar nach Einwohnern, Kosten, Ertrag, Amortisation) und
+    laufenden Aufträgen. Auf dem Globus sind Länder im Bau gelb und bekommen türkise Streifen, die mit dem
+    Fortschritt breiter werden (in 10-%-Schritten neu gezeichnet); fertige Länder sind türkis.
+- **Upgrade-Automatik** (`src/game/automation.ts`): ab Europa erforschbar, eingestellt im Netzausbau.
+  - Einstellungen: Monatsbudget (Aus … 2,5 Mio. €), Zielgeneration der Masten und Zieltechnik der Ortsnetze.
+    5G hat einen kleineren Funkradius, deshalb ist das Ziel wählbar.
+  - `advanceAutoUpgrade()` beauftragt täglich höchstens 8 Upgrades, die älteste Technik zuerst, Masten und
+    Ortsnetze abwechselnd. Bezahlt wird über die normalen Baufunktionen (Kategorie `construction`). Monatsbudget
+    und Rücklage (100 000 €) werden eingehalten.
+  - Automatische Upgrades tragen `upgrade.auto` und erzeugen keine Einzelmeldung. Zum Monatsende gibt es eine
+    Zusammenfassung (`autoUpgradeMonth`). Die Gebühr von 15 000 € pro Monat wird unter `automation` gebucht.
+- Spielstand-Version 7. Die Migration von v6 ergänzt `network.abroad`, `tech.features`, `derived.managedHomes` und
+  `automation`.
+
+### 4.11 Börse, Sieg und Feinschliff (Stand Meilenstein 14)
+
+- **Investoren und Börse** (`src/game/equity.ts`, Werte in `src/game/data/equity.ts`):
+  - **Firmenwert** (`companyValue()`): Anlagen (Baukosten inkl. Satelliten und Auslandsausbau) × 0,7 +
+    Ø Betriebsergebnis der letzten 3 Monate × 36 (nur bei Gewinn) + Kontostand − Restschuld.
+  - Die Firma startet mit 10 Mio. Aktien, alle beim Spieler. Neue Aktien verwässern alle Anteile. Der Spieler muss
+    mindestens 51 % behalten.
+  - **Investoren** (fiktiv, `INVESTORS`): je ein Angebot ab einem Mindest-Firmenwert, mit Anteil und Abschlag. Der
+    Beteiligungsvertrag liegt als Papier auf dem Tisch (`investor`). Nach jeder Kapitalmaßnahme gilt eine Sperrfrist
+    von 180 Tagen.
+  - **Börsengang** (`goPublic()`): ab Region Deutschland und 100 Mio. € Firmenwert. Anteil neuer Aktien wählbar
+    (10/25/40 %), Ausgabepreis 10 % unter dem fairen Preis, 5 % Bankgebühr. Papier `ipo`.
+  - **Kurs:** fairer Preis (Firmenwert / Aktien) × Börsenstimmung. Die Stimmung macht am Monatsende einen
+    Zufallsschritt (`state.rng`), läuft zurück zu 1 und folgt dem Trend des Betriebsergebnisses (0,6 … 1,6).
+    Der Kursverlauf (60 Monate) steht in `equity.priceHistory`.
+  - **Kapitalerhöhung** (5/10 %, 5 % unter Kurs, 3 % Gebühr) und **Rückkauf** (2/5 % aus dem Streubesitz, 5 % über
+    Kurs) erst nach dem Börsengang.
+  - **Dividende:** `closeEquityMonth()` (im Monatsabschluss nach den Monatsposten) zahlt 30 % des positiven
+    Betriebsergebnisses × fremden Anteil.
+  - Buchungen unter `equity` (Anteilsverkauf/Rückkauf) und `dividends`. Beide zählen wie `loans` als Finanzierung,
+    nicht als Einnahme oder Ausgabe.
+  - Anzeige: Finanz-App, Reiter „Börse“ (Firmenwert, Eigentümer-Balken, Angebote, Kursverlauf als SVG).
+- **Sieg** (`src/game/victory.ts`, Werte in `src/game/data/victory.ts`):
+  - `advanceVictory()` prüft täglich in der Phase Welt mit vollständigen Weltdaten. Gewonnen ist bei 90 % versorgten
+    Einwohnern weltweit (Mobilfunk und Heiminternet, wie bei den Regionen) und 95 % ausgeleuchteter Erdoberfläche
+    (Satelliten).
+  - Einmalig: `state.victory` speichert Tag und Statistik (`gameStats()`). Der Store legt die Siegesurkunde
+    (`victory`) auf den Tisch und pausiert. „Weiterspielen“ setzt das Spiel als Endlosspiel fort. Die Urkunde ist
+    über die Regionsanzeige wieder abrufbar.
+  - Die echte Spielzeit kommt aus `saveStore` (`currentPlaySeconds()`), nicht aus dem Spielstand.
+- **Preise nach Kaufkraft** (`market.regionalPricing`, Standard an, Schalter in der Tarife-App):
+  - Im Ausland kostet ein Tarif Preis × `localPriceFactor()` (Kaufkraft des Landes / Deutschland, statisch aus
+    `COUNTRY_DATA`).
+  - Die Nachfrage rechnet mit `demandPriceIndex()` (Marktindex / eigener Faktor). Ohne Ereignis ist das Angebot
+    deshalb überall so attraktiv wie in Deutschland, Preisereignisse wirken weiter.
+  - Mobilfunk-Kundentage werden mit dem Faktor gewichtet. `mobile.monthlyRate` (Monatseinnahmen je Tarif beim
+    heutigen Stand) dient der Anzeige. Heiminternet-Einnahmen und Einrichtungsgebühren werden ebenso skaliert. Der
+    Ertrag im Auslandsausbau-Angebot rechnet damit.
+- **Tempo 8×** (Taste 4).
+- Spielstand-Version 8. Die Migration von v7 ergänzt `equity`, `victory: null`, `market.regionalPricing: true` und
+  `mobile.monthlyRate`.
+
 ## 5. Speichern & Laden
 
 - **Automatisches Speichern** im Browser. Spielstände kommen in **IndexedDB** (über `idb-keyval`),
@@ -252,7 +475,7 @@ bussinessgame/
   `src/store/useAutosave.ts` löst das automatische Speichern aus.
   - `format.ts`: Datei = `{ format: 'bussinessgame-save', meta, state }`. `readSave()` prüft die Datei, migriert sie
     und berechnet die Kurzinfo neu. Fehler: `invalidJson`, `notASave`, `tooNew` (neuere Spielversion), `corrupt`.
-  - `migrations.ts`: `SAVE_VERSION` steht in `src/game/state.ts` (aktuell 2). `MIGRATIONS[n]` macht aus Version n
+  - `migrations.ts`: `SAVE_VERSION` steht in `src/game/state.ts` (aktuell 8). `MIGRATIONS[n]` macht aus Version n
     die Version n+1, z. B. 1 → 2: Firmenname ergänzt. Danach prüft `isGameState()` die Struktur grob.
   - `storage.ts`: Schnittstelle `SaveBackend`. Im Browser IndexedDB mit zwei Ablagen (Kurzinfos und Spielstände
     getrennt, damit die Liste schnell lädt). In Tests oder ohne IndexedDB (privates Fenster): Arbeitsspeicher, mit

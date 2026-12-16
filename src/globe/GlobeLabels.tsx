@@ -2,12 +2,17 @@ import { useEffect, useMemo, useRef } from 'react'
 import { geoCentroid, type GeoPermissibleObjects } from 'd3-geo'
 import { useTranslation } from 'react-i18next'
 import { Vector3 } from 'three'
-import { START_STATE_ID } from '../game/data/regions'
+import { HOME_COUNTRY, isCityUnlocked } from '../game/data/regions'
+import { countryOf } from '../game/market'
+import { useGameStore } from '../store/gameStore'
 import { latLonToVector3 } from './coords'
 import type { GeoData } from './geoData'
 import { globeView, LOD } from './globeView'
 
 type LabelKind = 'continent' | 'country' | 'state' | 'city'
+
+/** Ausländische Städte erst ab dieser Größe beschriften (sonst zehntausende DOM-Elemente) */
+const FOREIGN_LABEL_MIN_POPULATION = 100_000
 
 interface LabelDef {
   key: string
@@ -66,6 +71,7 @@ function approxWidth(l: LabelDef): number {
  */
 export function GlobeLabels({ data }: { data: GeoData }) {
   const { t } = useTranslation()
+  const phase = useGameStore((s) => s.game.regions.phase)
 
   const labels = useMemo<LabelDef[]>(() => {
     const out: LabelDef[] = []
@@ -99,15 +105,14 @@ export function GlobeLabels({ data }: { data: GeoData }) {
         text: s.properties.name,
         pos: latLonToVector3(lat, lon),
         population: 0,
-        active: s.properties.id === START_STATE_ID,
+        active: isCityUnlocked({ state: s.properties.id }, phase),
       })
     }
-    // Städte der Startregion zuerst, dann nach Größe
-    const cities = [...data.cities].sort(
-      (a, b) =>
-        Number(b.state === START_STATE_ID) - Number(a.state === START_STATE_ID) ||
-        b.population - a.population,
-    )
+    // Freigeschaltete Städte zuerst, dann nach Größe. Im Ausland nur größere Städte beschriften (DOM-Menge)
+    const unlocked = (c: (typeof data.cities)[number]) => isCityUnlocked(c, phase)
+    const cities = data.cities
+      .filter((c) => countryOf(c) === HOME_COUNTRY || c.population >= FOREIGN_LABEL_MIN_POPULATION)
+      .sort((a, b) => Number(unlocked(b)) - Number(unlocked(a)) || b.population - a.population)
     for (const c of cities) {
       out.push({
         key: `city-${c.id}`,
@@ -115,11 +120,11 @@ export function GlobeLabels({ data }: { data: GeoData }) {
         text: c.name,
         pos: latLonToVector3(c.lat, c.lon),
         population: c.population,
-        active: c.state === START_STATE_ID,
+        active: unlocked(c),
       })
     }
     return out
-  }, [data, t])
+  }, [data, t, phase])
 
   const refs = useRef<(HTMLDivElement | null)[]>([])
 

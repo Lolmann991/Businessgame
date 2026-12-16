@@ -1,6 +1,8 @@
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { totalDebt } from '../../../game/banking/loans'
 import { BALANCING } from '../../../game/data/balancing'
-import { LEDGER_CATEGORIES, ledgerTotals, type Ledger } from '../../../game/finance'
+import { FINANCING_CATEGORIES, LEDGER_CATEGORIES, ledgerTotals, type Ledger } from '../../../game/finance'
 import type { MonthlyReport } from '../../../game/state'
 import { useGameStore } from '../../../store/gameStore'
 import { useUiStore } from '../../../store/uiStore'
@@ -11,14 +13,56 @@ import {
   formatMonth,
   formatMonthShort,
 } from '../../common/format'
+import { LoansTab } from './LoansTab'
+import { StockTab } from './StockTab'
+import { SubsidiesTab } from './SubsidiesTab'
 
-/** Finanz-App: Kontostand, laufender Monat nach Kategorien, Verlauf, Monatsberichte. */
+const TABS = ['overview', 'loans', 'subsidies', 'stock'] as const
+type FinanceTab = (typeof TABS)[number]
+
+/** Finanz-App mit Reitern: Übersicht, Kredite, Förderung, Börse. */
 export function FinanceApp() {
+  const { t } = useTranslation()
+  const [tab, setTab] = useState<FinanceTab>('overview')
+  return (
+    <div className="space-y-4">
+      <div className="flex gap-1 rounded-xl bg-black/20 p-1" role="tablist">
+        {TABS.map((id) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            aria-selected={tab === id}
+            onClick={() => setTab(id)}
+            className={`flex-1 rounded-lg px-2 py-1.5 text-xs ${
+              tab === id ? 'bg-signal/20 text-signal' : 'text-slate-300 hover:bg-white/10'
+            }`}
+          >
+            {t(`finance.tab.${id}`)}
+          </button>
+        ))}
+      </div>
+      {tab === 'overview' ? (
+        <Overview />
+      ) : tab === 'loans' ? (
+        <LoansTab />
+      ) : tab === 'subsidies' ? (
+        <SubsidiesTab />
+      ) : (
+        <StockTab />
+      )}
+    </div>
+  )
+}
+
+/** Übersicht: Kontostand, laufender Monat nach Kategorien, Verlauf, Monatsberichte. */
+function Overview() {
   const { t } = useTranslation()
   const money = useGameStore((s) => s.game.money)
   const ledger = useGameStore((s) => s.game.ledger)
   const reports = useGameStore((s) => s.game.reports)
   const monthsInRed = useGameStore((s) => s.game.monthsInRed)
+  const debt = useGameStore((s) => totalDebt(s.game))
   const showDocument = useUiStore((s) => s.showDocument)
 
   return (
@@ -34,6 +78,9 @@ export function FinanceApp() {
           <div className="mt-1 text-xs text-red-400">
             {t('finance.redWarning', { months: monthsInRed, max: BALANCING.bankruptcyMonthsInRed })}
           </div>
+        )}
+        {debt > 0 && (
+          <div className="mt-1 text-xs text-slate-400">{t('finance.debt', { money: formatMoney(debt) })}</div>
         )}
       </section>
 
@@ -90,7 +137,9 @@ export function LedgerTable({
   variant?: 'tablet' | 'paper'
 }) {
   const { t } = useTranslation()
-  const rows = LEDGER_CATEGORIES.filter((c) => ledger[c]).sort((a, b) => (ledger[b] ?? 0) - (ledger[a] ?? 0))
+  const byValue = (a: string, b: string) => (ledger[b as never] ?? 0) - (ledger[a as never] ?? 0)
+  const rows = LEDGER_CATEGORIES.filter((c) => ledger[c] && !FINANCING_CATEGORIES.includes(c)).sort(byValue)
+  const financing = LEDGER_CATEGORIES.filter((c) => ledger[c] && FINANCING_CATEGORIES.includes(c))
   const totals = ledgerTotals(ledger)
   const line = variant === 'paper' ? 'border-ink/15' : 'border-white/5'
   const pos = variant === 'paper' ? 'text-emerald-800' : 'text-emerald-300'
@@ -99,7 +148,7 @@ export function LedgerTable({
   return (
     <table className="w-full text-sm">
       <tbody>
-        {rows.length === 0 && (
+        {rows.length + financing.length === 0 && (
           <tr>
             <td className="py-1 opacity-60">{t('report.noEntries')}</td>
           </tr>
@@ -112,6 +161,24 @@ export function LedgerTable({
             </td>
           </tr>
         ))}
+        {financing.length > 0 && (
+          <>
+            <tr className={`border-b ${line} italic`}>
+              <td className="py-1">{t('report.operating')}</td>
+              <td className={`py-1 text-right tabular-nums ${totals.operating < 0 ? neg : pos}`}>
+                {formatMoneySigned(totals.operating)}
+              </td>
+            </tr>
+            {financing.map((c) => (
+              <tr key={c} className={`border-b ${line}`}>
+                <td className="py-1">{t(`category.${c}`)}</td>
+                <td className="py-1 text-right tabular-nums opacity-80">
+                  {formatMoneySigned(ledger[c] ?? 0)}
+                </td>
+              </tr>
+            ))}
+          </>
+        )}
         <tr className="font-semibold">
           <td className="pt-1.5">{t('report.net')}</td>
           <td className={`pt-1.5 text-right tabular-nums ${totals.net < 0 ? neg : pos}`}>

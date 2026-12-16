@@ -10,7 +10,7 @@ import { useGameStore } from '../../../store/gameStore'
 import { useUiStore } from '../../../store/uiStore'
 import { formatMoney, formatNumber, formatPercent, formatPrice } from '../../common/format'
 import { HomeTariffs } from './HomeTariffs'
-import { IconButton, SegmentContent, SegmentTabs } from './TariffParts'
+import { IconButton, RegionalPricingToggle, SegmentContent, SegmentTabs } from './TariffParts'
 import { TariffEditor } from './TariffEditor'
 import { priceColor, tariffSummary, useHomePriceIndex, useNetworkGeneration } from './tariffUi'
 
@@ -20,6 +20,7 @@ export function TariffsApp() {
     <div className="space-y-4">
       <SegmentTabs />
       <SegmentContent mobile={<MobileTariffs />} home={<HomeTariffs />} />
+      <RegionalPricingToggle />
     </div>
   )
 }

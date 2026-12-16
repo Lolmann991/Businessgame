@@ -2,14 +2,28 @@ import {
   Cable,
   CheckCircle2,
   Circle,
+  Lock,
   RadioTower,
+  Satellite,
   Server,
   Tags,
   Waypoints,
   type LucideIcon,
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { CABLE, DATA_CENTER, MASTS, NODE } from '../../../game/data/network'
+import { UpgradeAutomation } from './UpgradeAutomation'
+import { useState } from 'react'
+import {
+  CABLE,
+  DATA_CENTER,
+  MAST_GENERATIONS,
+  MASTS,
+  NODE,
+  type MastGeneration,
+} from '../../../game/data/network'
+import { SATELLITE_MODELS, SATELLITES, type SatelliteModel } from '../../../game/data/satellites'
+import { mastCapacity, scaledCost } from '../../../game/network/tech'
+import type { NetworkTech } from '../../../game/network/types'
 import { estimatedHomeRevenue, totalHomeCustomers } from '../../../game/home/demand'
 import { activeHomeTariffs } from '../../../game/home/tariffs'
 import { estimatedMobileRevenue, totalMobileCustomers } from '../../../game/mobile/demand'
@@ -17,16 +31,37 @@ import { activeTariffs } from '../../../game/mobile/tariffs'
 import { maintenanceCost } from '../../../game/network/economy'
 import { useGameStore } from '../../../store/gameStore'
 import { useUiStore, type Tool } from '../../../store/uiStore'
+import { RegionProgress } from '../RegionProgress'
 import { formatMoney, formatNumber } from '../../common/format'
 
 type ToolKind = NonNullable<Tool>['kind']
 
-const TOOLS: { kind: ToolKind; icon: LucideIcon; cost: () => string }[] = [
-  { kind: 'dataCenter', icon: Server, cost: () => formatMoney(DATA_CENTER.cost) },
-  { kind: 'node', icon: Waypoints, cost: () => formatMoney(NODE.cost) },
-  { kind: 'mast', icon: RadioTower, cost: () => formatMoney(MASTS['2G'].cost) },
-  { kind: 'cable', icon: Cable, cost: () => `${formatMoney(CABLE.costPerKm)}/km` },
+const TOOLS: {
+  kind: Exclude<ToolKind, 'satellite'>
+  icon: LucideIcon
+  cost: (gen: MastGeneration, tech: NetworkTech) => string
+}[] = [
+  {
+    kind: 'dataCenter',
+    icon: Server,
+    cost: (_gen, tech) => formatMoney(scaledCost(DATA_CENTER.cost, tech, 'dataCenter')),
+  },
+  { kind: 'node', icon: Waypoints, cost: (_gen, tech) => formatMoney(scaledCost(NODE.cost, tech, 'node')) },
+  {
+    kind: 'mast',
+    icon: RadioTower,
+    cost: (gen, tech) => formatMoney(scaledCost(MASTS[gen].cost, tech, 'mast')),
+  },
+  {
+    kind: 'cable',
+    icon: Cable,
+    cost: (_gen, tech) => `${formatMoney(scaledCost(CABLE.costPerKm, tech, 'cable'))}/km`,
+  },
 ]
+
+function toolOf(kind: Exclude<ToolKind, 'satellite'>, generation: MastGeneration): Tool {
+  return kind === 'mast' ? { kind, generation } : kind === 'cable' ? { kind } : { kind }
+}
 
 /** Netzausbau-App: Bauwerkzeuge, Schritt-für-Schritt-Anleitung, Netzübersicht. */
 export function NetworkApp() {
@@ -37,14 +72,18 @@ export function NetworkApp() {
   const openApp = useUiStore((s) => s.setOpenApp)
   const tool = useUiStore((s) => s.tool)
   const setTool = useUiStore((s) => s.setTool)
+  const showDocument = useUiStore((s) => s.showDocument)
+  const auctionOpen = useGameStore((s) => s.game.events.auction !== null)
+  const unlocked = net.tech.mastGenerations
+  const [generation, setGeneration] = useState<MastGeneration>(() => unlocked[unlocked.length - 1] ?? '2G')
 
   const built = <T extends { buildDaysLeft: number }>(l: T[]) => l.filter((x) => x.buildDaysLeft <= 0).length
   const online = net.derived.onlineMasts.length
   const offline = built(net.masts) - online
   const customers = totalMobileCustomers(mobile)
-  const mastCapacity = net.masts
+  const mastCapacityTotal = net.masts
     .filter((m) => net.derived.onlineMasts.includes(m.id))
-    .reduce((s, m) => s + MASTS[m.generation].capacity, 0)
+    .reduce((s, m) => s + mastCapacity(net, m.generation), 0)
 
   const onlineHomes = net.homes.filter((h) => net.derived.onlineHomes.includes(h.id))
   const households = onlineHomes.reduce((sum, h) => sum + h.households * h.degree, 0)
@@ -64,6 +103,7 @@ export function NetworkApp() {
 
   return (
     <div className="space-y-5">
+      <RegionProgress />
       <section>
         <h3 className="mb-2 text-xs tracking-widest text-slate-500 uppercase">{t('network.build')}</h3>
         <div className="grid grid-cols-2 gap-2">
@@ -73,7 +113,7 @@ export function NetworkApp() {
               <button
                 key={kind}
                 type="button"
-                onClick={() => setTool(active ? null : kind === 'cable' ? { kind } : { kind })}
+                onClick={() => setTool(active ? null : toolOf(kind, generation))}
                 aria-pressed={active}
                 className={`flex items-center gap-2.5 rounded-xl border px-3 py-2 text-left transition ${
                   active ? 'border-signal bg-signal/15' : 'border-white/10 bg-white/5 hover:bg-white/10'
@@ -81,15 +121,73 @@ export function NetworkApp() {
               >
                 <Icon className={`size-5 ${active ? 'text-signal' : 'text-slate-300'}`} />
                 <span>
-                  <span className="block text-sm">{t(`tool.${kind}`)}</span>
-                  <span className="block text-[11px] text-slate-400 tabular-nums">{cost()}</span>
+                  <span className="block text-sm">
+                    {t(`tool.${kind}`)}
+                    {kind === 'mast' && ` ${generation}`}
+                  </span>
+                  <span className="block text-[11px] text-slate-400 tabular-nums">
+                    {cost(generation, net.tech)}
+                  </span>
                 </span>
               </button>
             )
           })}
         </div>
+        <div className="mt-2 flex items-center gap-1" role="group" aria-label={t('network.mastGeneration')}>
+          <span className="mr-1 text-[11px] text-slate-400">{t('network.mastGeneration')}</span>
+          {MAST_GENERATIONS.map((g) => {
+            const available = unlocked.includes(g)
+            return (
+              <button
+                key={g}
+                type="button"
+                disabled={!available}
+                aria-pressed={generation === g}
+                title={
+                  available
+                    ? t('network.mastSpec', {
+                        radius: MASTS[g].radiusKm,
+                        capacity: formatNumber(MASTS[g].capacity * net.tech.mastCapacity),
+                      })
+                    : net.tech.missingLicenses.includes(g)
+                      ? t('network.mastNoLicense')
+                      : t('network.mastLocked')
+                }
+                onClick={() => {
+                  setGeneration(g)
+                  if (tool?.kind === 'mast') setTool({ kind: 'mast', generation: g })
+                }}
+                className={`flex items-center gap-1 rounded-md border px-2 py-0.5 text-xs disabled:opacity-40 ${
+                  generation === g
+                    ? 'border-signal bg-signal/20 text-signal'
+                    : 'border-white/10 bg-white/5 text-slate-300 hover:bg-white/10'
+                }`}
+              >
+                {!available && <Lock className="size-3" />}
+                {g}
+              </button>
+            )
+          })}
+        </div>
+        {net.tech.missingLicenses.length > 0 && (
+          <p className="mt-1 text-[11px] text-amber-300">
+            {t('network.needsLicense', { generations: net.tech.missingLicenses.join(', ') })}
+          </p>
+        )}
+        {auctionOpen && (
+          <button
+            type="button"
+            onClick={() => showDocument({ kind: 'auction' })}
+            className="mt-1 text-[11px] text-signal hover:underline"
+          >
+            {t('network.openAuction')}
+          </button>
+        )}
         <p className="mt-2 text-[11px] text-slate-500">{t('network.toolHelp')}</p>
       </section>
+
+      {net.tech.satelliteModels.length > 0 && <SatelliteTools />}
+      {net.tech.features.includes('autoUpgrade') && <UpgradeAutomation />}
 
       {!allDone && (
         <section>
@@ -123,7 +221,7 @@ export function NetworkApp() {
         <Stat label={t('network.customers')} value={formatNumber(customers)} />
         <Stat
           label={t('network.capacity')}
-          value={`${formatNumber(mastCapacity)} / ${formatNumber(net.derived.dataCenterCapacity)}`}
+          value={`${formatNumber(mastCapacityTotal)} / ${formatNumber(net.derived.dataCenterCapacity)}`}
           hint={t('network.capacityHint')}
         />
       </section>
@@ -164,6 +262,68 @@ export function NetworkApp() {
         </button>
       </section>
     </div>
+  )
+}
+
+/** Satelliten bauen (ab Forschung „Raketenstart“): Modell wählen, dann Mittelpunkt auf dem Globus klicken. */
+function SatelliteTools() {
+  const { t } = useTranslation()
+  const net = useGameStore((s) => s.game.network)
+  const tool = useUiStore((s) => s.tool)
+  const setTool = useUiStore((s) => s.setTool)
+  const inOrbit = net.satellites.filter((s) => s.buildDaysLeft <= 0).length
+  const pick = (model: SatelliteModel) =>
+    setTool(tool?.kind === 'satellite' && tool.model === model ? null : { kind: 'satellite', model })
+  return (
+    <section>
+      <h3 className="mb-2 text-xs tracking-widest text-slate-500 uppercase">{t('network.satellites')}</h3>
+      <div className="grid grid-cols-2 gap-2">
+        {SATELLITE_MODELS.map((model) => {
+          const available = net.tech.satelliteModels.includes(model)
+          const active = tool?.kind === 'satellite' && tool.model === model
+          const spec = SATELLITES[model]
+          return (
+            <button
+              key={model}
+              type="button"
+              disabled={!available}
+              onClick={() => pick(model)}
+              aria-pressed={active}
+              title={t('network.satelliteSpec', {
+                radius: formatNumber(spec.radiusKm),
+                capacity: formatNumber(spec.capacity),
+                generation: spec.generation,
+              })}
+              className={`flex items-center gap-2.5 rounded-xl border px-3 py-2 text-left transition disabled:opacity-40 ${
+                active ? 'border-signal bg-signal/15' : 'border-white/10 bg-white/5 hover:bg-white/10'
+              }`}
+            >
+              {available ? (
+                <Satellite className={`size-5 ${active ? 'text-signal' : 'text-slate-300'}`} />
+              ) : (
+                <Lock className="size-5 text-slate-500" />
+              )}
+              <span>
+                <span className="block text-sm">{t(`satellite.model.${model}`)}</span>
+                <span className="block text-[11px] text-slate-400 tabular-nums">
+                  {formatMoney(scaledCost(spec.cost, net.tech, 'satellite'))}
+                </span>
+              </span>
+            </button>
+          )
+        })}
+      </div>
+      <Stat
+        label={t('network.satellitesInOrbit')}
+        value={`${formatNumber(inOrbit)} / ${formatNumber(net.satellites.length)}`}
+      />
+      <Stat
+        label={t('network.satelliteSurface')}
+        value={`${(net.derived.satelliteSurface * 100).toFixed(1).replace('.', ',')} %`}
+        hint={t('network.satelliteSurfaceHint')}
+      />
+      <p className="mt-1.5 text-[11px] text-slate-500">{t('network.satelliteHelp')}</p>
+    </section>
   )
 }
 

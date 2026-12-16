@@ -9,9 +9,10 @@ import {
   type Satisfaction,
 } from '../customers/satisfaction'
 import { cityCustomers, totalCustomers, type CustomerTable } from '../customers/types'
-import { countryOf, priceIndexFor, type MarketState } from '../market'
+import { countryOf, demandPriceIndex, localPriceFactor, type MarketState } from '../market'
 import { citiesById, imageDemandFactor, sumTargets } from '../mobile/demand'
 import type { HomeArea, NetworkState } from '../network/types'
+import type { City } from '../geo'
 import type { GameWorld } from '../world'
 import { comboShareOf, effectiveHomePrice, homeMarketValue, homeOfferFor } from './pricing'
 import type { HomeState, HomeTariff } from './types'
@@ -24,12 +25,34 @@ export interface HomeDemandContext {
   /** Mobilfunkkunden je Stadt (für den Kombi-Rabatt) */
   mobileCustomers: CustomerTable
   dataCenter?: DataCenterShare
+  /** Nachfrage-Faktor je Stadt (Marketing, Ereignisse); ohne Angabe 1 */
+  boost?: (city: City) => number
 }
 
-/** Ortsnetze, die online sind (fertig gebaut und bis zum Rechenzentrum verbunden), nach Stadt */
+/**
+ * Ortsnetze, die online sind (fertig gebaut und bis zum Rechenzentrum verbunden), nach Stadt. Dazu die
+ * Fremdnetze aus dem Auslandsausbau als gedachte Ortsnetze (ID = −Stadt-ID), wo das eigene schlechter ist.
+ */
 export function onlineHomeAreas(net: NetworkState): Map<number, HomeArea> {
   const online = new Set(net.derived.onlineHomes)
-  return new Map(net.homes.filter((h) => online.has(h.id)).map((h) => [h.cityId, h]))
+  const areas = new Map(net.homes.filter((h) => online.has(h.id)).map((h) => [h.cityId, h]))
+  for (const [idText, m] of Object.entries(net.derived.managedHomes ?? {})) {
+    const cityId = Number(idText)
+    const own = areas.get(cityId)
+    if (own && own.degree >= m.degree) continue
+    areas.set(cityId, {
+      id: -cityId,
+      cityId,
+      lat: 0,
+      lon: 0,
+      households: m.households,
+      technology: m.technology,
+      degree: m.degree,
+      buildDaysLeft: 0,
+      upgrade: null,
+    })
+  }
+  return areas
 }
 
 /** Zufriedenheit mit einem Heiminternet-Tarif. */
@@ -58,10 +81,13 @@ export function homeCityTargets(home: HomeState, ctx: HomeDemandContext): Map<nu
     const offer = homeOfferFor(
       home.tariffs,
       HOME_TECH[area.technology].speedMbit,
-      priceIndexFor(ctx.market, countryOf(city)),
+      demandPriceIndex(ctx.market, countryOf(city)),
       combo,
     )
-    targets.set(cityId, area.households * area.degree * offer.adoption * imageFactor)
+    targets.set(
+      cityId,
+      area.households * area.degree * offer.adoption * imageFactor * (ctx.boost?.(city) ?? 1),
+    )
   }
   return targets
 }
@@ -91,7 +117,8 @@ export function updateHomeCustomers(home: HomeState, ctx: HomeDemandContext): Ho
     if (!city) continue
     const area = areas.get(cityId)
     const noService = !area
-    const index = priceIndexFor(ctx.market, countryOf(city))
+    const index = demandPriceIndex(ctx.market, countryOf(city))
+    const factor = localPriceFactor(ctx.market, countryOf(city))
     const combo = comboShareOf(cityCustomers(ctx.mobileCustomers, cityId), city.population)
     const lineMbit = area ? HOME_TECH[area.technology].speedMbit : 0
     const offer = homeOfferFor(home.tariffs, lineMbit, index, combo)
@@ -117,14 +144,14 @@ export function updateHomeCustomers(home: HomeState, ctx: HomeDemandContext): Ho
     for (const [idText, n] of Object.entries(after)) {
       const id = Number(idText)
       const t = home.tariffs.find((x) => x.id === id)!
-      const perDay = n * effectiveHomePrice(t, combo, false)
+      const perDay = n * effectiveHomePrice(t, combo, false) * factor
       revenueDays[id] = (revenueDays[id] ?? 0) + perDay
       monthlyRate[id] = (monthlyRate[id] ?? 0) + perDay
       cityTotal += n
     }
     for (const [idText, n] of Object.entries(gains)) {
       const t = home.tariffs.find((x) => x.id === Number(idText))!
-      setupFees[t.id] = (setupFees[t.id] ?? 0) + n * t.setupFee
+      setupFees[t.id] = (setupFees[t.id] ?? 0) + n * t.setupFee * factor
     }
     if (area) lineCostDays += cityTotal * HOME_TECH[area.technology].lineCostPerCustomer
     if (Object.keys(after).length) customers[cityId] = after

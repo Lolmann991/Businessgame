@@ -1,4 +1,8 @@
+import type { HomeTech } from '../game/data/home'
 import { create } from 'zustand'
+import type { MastGeneration } from '../game/data/network'
+import type { RegionPhase } from '../game/data/regions'
+import type { SatelliteModel } from '../game/data/satellites'
 import type { EntityKind, EntityRef } from '../game/network/types'
 
 export type Selection =
@@ -27,11 +31,41 @@ export type AppId = (typeof APP_IDS)[number]
 /** Papier-Dokument, das gerade auf dem „Schreibtisch“ liegt. */
 export type PaperDocument =
   /** welcome: Begrüßung mit neuem Spiel / Weiterspielen; returnable = es läuft schon ein Spiel (Abbrechen möglich) */
-  { kind: 'welcome'; returnable?: boolean } | { kind: 'report'; index: number } | { kind: 'gameOver' } | null
+  | { kind: 'welcome'; returnable?: boolean }
+  | { kind: 'report'; index: number }
+  | { kind: 'gameOver' }
+  /** Kreditvertrag zum Unterschreiben (Angebot) */
+  | { kind: 'loanOffer'; amount: number; termMonths: number }
+  /** Unterschriebener Kreditvertrag */
+  | { kind: 'loan'; id: number }
+  /** Förderbescheid */
+  | { kind: 'grant'; id: number }
+  /** Urkunde: neue Region freigeschaltet */
+  | { kind: 'region'; phase: RegionPhase }
+  /** Partnervertrag (zum Unterschreiben oder laufend) */
+  | { kind: 'partner'; id: string }
+  /** Frequenzauktion: Gebot abgeben */
+  | { kind: 'auction' }
+  /** Schreiben zu einem Ereignis */
+  | { kind: 'event'; id: number }
+  /** Vertrag für den Auslandsausbau eines Landes (Angebot oder laufend) */
+  | { kind: 'abroad'; iso: string; homeTech?: HomeTech }
+  /** Beteiligungsvertrag eines Investors (zum Unterschreiben oder abgeschlossen) */
+  | { kind: 'investor'; id: string }
+  /** Börsengang: Angebot der Banken mit wählbarem Anteil */
+  | { kind: 'ipo' }
+  /** Siegesurkunde mit Spielstatistik */
+  | { kind: 'victory' }
+  | null
 
 /** Aktives Bauwerkzeug. Beim Kabel merkt es sich den ersten angeklickten Anschluss. */
 export type Tool =
-  { kind: 'mast' } | { kind: 'node' } | { kind: 'dataCenter' } | { kind: 'cable'; from?: EntityRef } | null
+  | { kind: 'mast'; generation: MastGeneration }
+  | { kind: 'node' }
+  | { kind: 'dataCenter' }
+  | { kind: 'cable'; from?: EntityRef }
+  | { kind: 'satellite'; model: SatelliteModel }
+  | null
 
 /** Globus-Ansicht (konzept/02-spielfunktionen.md, Abschnitt 11) */
 export const MAP_VIEWS = ['coverage', 'internet', 'satisfaction', 'load'] as const

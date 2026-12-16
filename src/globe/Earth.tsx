@@ -1,14 +1,14 @@
 import { useMemo } from 'react'
 import type { ThreeEvent } from '@react-three/fiber'
 import { CanvasTexture, SRGBColorSpace } from 'three'
-import { START_STATE_ID } from '../game/data/regions'
+import { isCityUnlocked } from '../game/data/regions'
 import { useGameStore } from '../store/gameStore'
 import { useHoverStore } from '../store/hoverStore'
 import { useUiStore } from '../store/uiStore'
 import { useBuildErrorText } from './useBuildErrorText'
 import { vector3ToLatLon } from './coords'
 import type { GeoData } from './geoData'
-import { drawGermanyTexture, drawWorldTexture, GERMANY_BOX } from './mapTexture'
+import { drawGermanyTexture, drawWorldTexture, GERMANY_BOX, type AbroadShading } from './mapTexture'
 import { pickRegion } from './picking'
 
 const D2R = Math.PI / 180
@@ -28,9 +28,22 @@ export function Earth({ data }: { data: GeoData }) {
   const tool = useUiStore((s) => s.tool)
   const showToast = useUiStore((s) => s.showToast)
   const place = useGameStore((s) => s.place)
+  const launchSatellite = useGameStore((s) => s.launchSatellite)
   const errorText = useBuildErrorText()
-  const worldTexture = useMemo(() => makeTexture(drawWorldTexture(data)), [data])
-  const germanyTexture = useMemo(() => makeTexture(drawGermanyTexture(data)), [data])
+  const phase = useGameStore((s) => s.game.regions.phase)
+  // Auslandsausbau in 10-%-Schritten, damit die große Textur nicht täglich neu gezeichnet wird
+  const abroadKey = useGameStore((s) =>
+    s.game.network.abroad.map((c) => `${c.iso}:${Math.floor(c.progress * 10)}:${c.paused ? 1 : 0}`).join(','),
+  )
+  const worldTexture = useMemo(() => {
+    const shading: AbroadShading = {}
+    for (const part of abroadKey ? abroadKey.split(',') : []) {
+      const [iso, step, paused] = part.split(':')
+      shading[iso!] = { progress: Number(step) / 10, paused: paused === '1' }
+    }
+    return makeTexture(drawWorldTexture(data, phase, shading))
+  }, [data, phase, abroadKey])
+  const germanyTexture = useMemo(() => makeTexture(drawGermanyTexture(data, phase)), [data, phase])
   const box = GERMANY_BOX
 
   const onClick = (e: ThreeEvent<MouseEvent>) => {
@@ -46,12 +59,25 @@ export function Earth({ data }: { data: GeoData }) {
       showToast('info', errorText('needEntity'))
       return
     }
-    // Bauen nur in freigeschalteten Regionen (zurzeit: Startregion)
-    if (region?.kind !== 'state' || region.id !== START_STATE_ID) {
+    // Satelliten dürfen überall stehen (auch über dem Meer); versorgt werden nur spielbare Städte
+    if (tool.kind === 'satellite') {
+      const r = launchSatellite({ lat, lon }, tool.model)
+      if (!r.ok) showToast('error', errorText(r.reason))
+      else if (r.id !== undefined) select({ kind: 'satellite', id: r.id })
+      return
+    }
+    // Bauen nur in freigeschalteten Regionen (Bundesland in Deutschland, sonst Land per ISO-Code)
+    const area =
+      region?.kind === 'state'
+        ? region.id
+        : region?.kind === 'country'
+          ? data.countries.find((c) => c.properties.id === region.id)?.properties.iso2
+          : undefined
+    if (!area || !isCityUnlocked({ state: area }, phase)) {
       showToast('error', errorText('outsideRegion'))
       return
     }
-    const r = place(tool.kind, { lat, lon })
+    const r = place(tool.kind, { lat, lon }, tool.kind === 'mast' ? tool.generation : undefined)
     if (!r.ok) showToast('error', errorText(r.reason))
     else if (r.id !== undefined) select({ kind: tool.kind, id: r.id })
   }

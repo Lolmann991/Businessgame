@@ -26,6 +26,9 @@ mkdirSync(outDir, { recursive: true })
 const NE_BASE = 'https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/'
 /** Mindest-Einwohnerzahl für spielbare Städte. */
 const MIN_CITY_POPULATION = 10_000
+/** Preisindex = √(BIP pro Kopf / BIP pro Kopf Deutschland), begrenzt und auf 0,05 gerundet */
+const PRICE_INDEX_MIN = 0.25
+const PRICE_INDEX_MAX = 1.3
 
 function download(file) {
   const target = join(cacheDir, file)
@@ -106,3 +109,53 @@ console.log(
     .map(([k, v]) => `${k}=${v.length}`)
     .join(' '),
 )
+
+// 4) Länderdaten fürs Spiel: Zone (Freischaltphase) und Preisindex (Kaufkraft) je ISO-Code
+const countryProps = JSON.parse(download('ne_50m_admin_0_countries.geojson')).features.map(
+  (f) => f.properties,
+)
+const perCapita = (p) => (p.GDP_MD * 1e6) / Math.max(1, p.POP_EST)
+const dePerCapita = perCapita(countryProps.find((p) => p.ISO_A2_EH === 'DE'))
+const countryData = {}
+for (const p of countryProps) {
+  const iso2 = p.ISO_A2_EH
+  if (!/^[A-Z]{2}$/.test(iso2) || countryData[iso2]) continue
+  const raw = Math.sqrt(perCapita(p) / dePerCapita)
+  const priceIndex = Math.round(Math.min(PRICE_INDEX_MAX, Math.max(PRICE_INDEX_MIN, raw)) * 20) / 20
+  const zone = iso2 === 'DE' ? 'de' : p.CONTINENT === 'Europe' ? 'eu' : 'world'
+  countryData[iso2] = { zone, priceIndex: iso2 === 'DE' ? 1 : priceIndex }
+}
+const entries = Object.entries(countryData)
+  .sort(([a], [b]) => a.localeCompare(b))
+  .map(([k, v]) => `  ${k}: { zone: '${v.zone}', priceIndex: ${v.priceIndex} },`)
+const generated = `/**
+ * Automatisch erzeugt von scripts/build-geo.mjs (npm run geo) – nicht von Hand bearbeiten.
+ * Quelle: Natural Earth (Kontinent, BIP, Einwohner). zone = ab welcher Spielphase das Land freigeschaltet ist,
+ * priceIndex = Kaufkraft relativ zu Deutschland (skaliert den Marktwert der Tarife).
+ */
+export type CountryZone = 'de' | 'eu' | 'world'
+
+export const COUNTRY_DATA: Record<string, { zone: CountryZone; priceIndex: number }> = {
+${entries.join('\n')}
+}
+`
+const genFile = join(root, 'src', 'game', 'data', 'countries.generated.ts')
+writeFileSync(genFile, generated)
+console.log(`✓ src/game/data/countries.generated.ts (${entries.length} Länder)`)
+
+// 5) Städte außerhalb Deutschlands, je Freischaltphase eine Datei. Kompakt als Zeilen:
+//    [id, name, Ländercode, lat, lon, Einwohner] (der Ländercode steht im Spiel im Feld „state“)
+const foreign = require('all-the-cities')
+  .filter((c) => c.country !== 'DE' && c.population >= MIN_CITY_POPULATION && c.featureCode !== 'PPLX')
+  .sort((a, b) => b.population - a.population)
+const row = (c) => [
+  c.cityId,
+  c.name,
+  c.country,
+  Math.round(c.loc.coordinates[1] * 10000) / 10000,
+  Math.round(c.loc.coordinates[0] * 10000) / 10000,
+  c.population,
+]
+const zoneOf = (iso2) => countryData[iso2]?.zone ?? 'world'
+write('cities-eu.json', JSON.stringify(foreign.filter((c) => zoneOf(c.country) === 'eu').map(row)))
+write('cities-world.json', JSON.stringify(foreign.filter((c) => zoneOf(c.country) === 'world').map(row)))

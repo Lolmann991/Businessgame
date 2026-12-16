@@ -30,8 +30,13 @@ export interface MobileState {
   nextTariffId: number
   /** Kunden je Stadt-ID und Tarif-ID */
   customers: CustomerTable
-  /** Summe Kunden × Tage je Tarif im laufenden Monat (für anteilige Abrechnung) */
+  /**
+   * Summe Kunden × Tage je Tarif im laufenden Monat (für anteilige Abrechnung), gewichtet mit dem
+   * Preisfaktor des Landes (Kaufkraft-Preise, siehe market.localPriceFactor)
+   */
   customerDays: Record<number, number>
+  /** Monatseinnahmen je Tarif beim heutigen Kundenstand (für die Anzeige) */
+  monthlyRate: Record<number, number>
   /** Lage je versorgter Stadt (täglich aktualisiert) */
   cities: Record<number, CityStatus>
   /** Kundenbewegung im laufenden Monat */
@@ -44,6 +49,7 @@ export function createMobileState(): MobileState {
     nextTariffId: 2,
     customers: {},
     customerDays: {},
+    monthlyRate: {},
     cities: {},
     month: emptyMonthStats(),
   }

@@ -20,3 +20,9 @@ export function dayToDate(dayIndex: number): GameDate {
 export function isFirstOfMonth(dayIndex: number): boolean {
   return dayToDate(dayIndex).day === 1
 }
+
+/** Anzahl der Tage im Monat, in dem der Spieltag liegt. */
+export function daysInMonthOf(dayIndex: number): number {
+  const d = dayToDate(dayIndex)
+  return new Date(Date.UTC(d.year, d.month, 0)).getUTCDate()
+}

@@ -1,8 +1,8 @@
 import type { TFunction } from 'i18next'
-import { HOME_TECH, HOME_TECH_ORDER } from '../../../game/data/home'
+import { HOME_TECH } from '../../../game/data/home'
 import type { MastGeneration } from '../../../game/data/network'
 import type { HomeTariffSpec } from '../../../game/home/types'
-import { START_STATE_ID } from '../../../game/data/regions'
+import { HOME_COUNTRY } from '../../../game/data/regions'
 import { priceIndexFor } from '../../../game/market'
 import type { MobileTariffSpec } from '../../../game/mobile/types'
 import { useGameStore } from '../../../store/gameStore'
@@ -20,7 +20,7 @@ export function useNetworkGeneration(): MastGeneration {
 
 /** Preisindex des Heimatmarkts (Startland) für die Tarif-Bewertung. */
 export function useHomePriceIndex(): number {
-  return useGameStore((s) => priceIndexFor(s.game.market, START_STATE_ID.slice(0, 2)))
+  return useGameStore((s) => priceIndexFor(s.game.market, HOME_COUNTRY))
 }
 
 /** Farbe für „Preis im Vergleich zum Marktwert“. */
@@ -53,8 +53,7 @@ export function useBestLineMbit(): number {
     for (const h of s.game.network.homes)
       if (online.has(h.id)) best = Math.max(best, HOME_TECH[h.technology].speedMbit)
     if (best > 0) return best
-    for (const tech of HOME_TECH_ORDER)
-      if (HOME_TECH[tech].available) best = Math.max(best, HOME_TECH[tech].speedMbit)
+    for (const tech of s.game.network.tech.homeTechs) best = Math.max(best, HOME_TECH[tech].speedMbit)
     return best
   })
 }

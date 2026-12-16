@@ -18,7 +18,19 @@ describe('Buchhaltung', () => {
     expect(ledgerTotals({ mobileTariffs: 2_000, homeTariffs: 500, construction: -750 })).toEqual({
       income: 2_500,
       expenses: 750,
+      operating: 1_750,
+      financing: 0,
       net: 1_750,
+    })
+  })
+
+  it('Kredite zählen als Finanzierung, nicht als Einnahme oder Ausgabe', () => {
+    expect(ledgerTotals({ mobileTariffs: 1_000, interest: -200, loans: 50_000 })).toEqual({
+      income: 1_000,
+      expenses: 200,
+      operating: 800,
+      financing: 50_000,
+      net: 50_800,
     })
   })
 

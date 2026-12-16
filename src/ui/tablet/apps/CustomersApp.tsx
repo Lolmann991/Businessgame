@@ -1,7 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { REFERENCE_OFFERS } from '../../../game/data/market'
-import { START_STATE_ID } from '../../../game/data/regions'
+import { HOME_COUNTRY } from '../../../game/data/regions'
 import { cityCustomers, totalCustomers } from '../../../game/customers/types'
 import { HOME_TECH, HOME_TECH_ORDER } from '../../../game/data/home'
 import { homeMarketValue } from '../../../game/home/pricing'
@@ -161,7 +161,7 @@ function SegmentCustomers({ segment }: { segment: Segment }) {
         )}
       </Section>
 
-      <Section title={t('customers.market', { country: t(`country.${START_STATE_ID.slice(0, 2)}`) })}>
+      <Section title={t('customers.market', { country: t(`country.${HOME_COUNTRY}`) })}>
         {segment === 'home' &&
           HOME_TECH_ORDER.map((tech) => {
             const spec = { speedMbit: HOME_TECH[tech].speedMbit, phone: true, tv: false }

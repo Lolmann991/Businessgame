@@ -83,6 +83,98 @@ describe('Spielstand-Format', () => {
     for (let v = 1; v < SAVE_VERSION; v++) expect(MIGRATIONS[v]).toBeTypeOf('function')
   })
 
+  it('migriert Spielstände der Version 2 (Meilenstein 8, ohne Forschung)', () => {
+    const v3 = playedGame()
+    const { research: _r, ...rest } = v3
+    const { tech: _t, ...net } = v3.network
+    const v2 = {
+      ...rest,
+      saveVersion: 2,
+      network: {
+        ...net,
+        masts: net.masts.map(({ upgrade: _u, ...m }) => m),
+        dataCenters: net.dataCenters.map((d) => ({ ...d, level: 4 })),
+      },
+    }
+    const r = ok(readSave({ format: SAVE_FORMAT, meta: {}, state: v2 }))
+    expect(r.file.state.research.done).toEqual(['dataCenter4']) // vorhandene Stufe 4 bleibt erlaubt
+    expect(r.file.state.research.queue).toEqual([])
+    expect(r.file.state.network.tech.maxDataCenterLevel).toBe(4)
+    expect(r.file.state.network.tech.mastGenerations).toEqual(['2G'])
+    expect(r.file.state.network.masts[0]!.upgrade).toBeNull()
+  })
+
+  it('migriert Spielstände der Version 3 (Meilenstein 9, ohne Kredite)', () => {
+    const v4 = playedGame()
+    const { finance: _f, ...rest } = v4
+    const v3 = { ...rest, saveVersion: 3, reports: v4.reports.map(({ debt: _d, ...r }) => r) }
+    const r = ok(readSave({ format: SAVE_FORMAT, meta: {}, state: v3 }))
+    expect(r.file.state.finance.loans).toEqual([])
+    expect(r.file.state.finance.grants).toEqual([])
+    expect(r.file.state.finance.subsidyYear).toBe(2027)
+    expect(r.file.state.reports.every((rep) => rep.debt === 0)).toBe(true)
+    expect(r.file.state.reports.length).toBe(v4.reports.length)
+  })
+
+  it('migriert Spielstände der Version 4 (Meilenstein 10, ohne Regionen)', () => {
+    const { regions: _r, ...v4 } = { ...playedGame(), saveVersion: 4 }
+    const r = ok(readSave({ format: SAVE_FORMAT, meta: {}, state: v4 }))
+    expect(r.file.state.regions).toEqual({ phase: 'niedersachsen', unlockedDay: { niedersachsen: 0 } })
+  })
+
+  it('migriert Spielstände der Version 5 (Meilenstein 11, ohne Partner, Marketing, Ereignisse, Satelliten)', () => {
+    const game = playedGame()
+    const { partners: _p, marketing: _m, events: _e, ...rest } = game
+    const { subsidyBonus: _b, ...finance } = game.finance
+    const { satellites: _s, ...net } = game.network
+    const { onlineSatellites: _o, satelliteSurface: _ss, ...derived } = net.derived
+    const v5 = {
+      ...rest,
+      saveVersion: 5,
+      finance,
+      research: { ...game.research, done: ['mobile3g', 'mobile4g', 'mobile5g'] },
+      network: { ...net, derived },
+    }
+    const r = ok(readSave({ format: SAVE_FORMAT, meta: {}, state: v5 }))
+    const st = r.file.state
+    expect(st.partners.contracts).toEqual([])
+    expect(st.marketing.campaigns).toEqual([])
+    expect(st.events.licenses).toEqual(['5G']) // wer 5G schon erforscht hat, behält es
+    expect(st.events.lastDay).toBe(game.day)
+    expect(st.network.tech.mastGenerations).toContain('5G')
+    expect(st.network.satellites).toEqual([])
+    expect(st.finance.subsidyBonus).toEqual({ broadband: 0, mobile: 0 })
+  })
+
+  it('migriert Spielstände der Version 6 (Meilenstein 12, ohne Automatik)', () => {
+    const game = playedGame()
+    const { automation: _a, ...rest } = game
+    const { abroad: _ab, ...net } = game.network
+    const { features: _f, ...tech } = net.tech
+    const { managedHomes: _mh, ...derived } = net.derived
+    const v6 = { ...rest, saveVersion: 6, network: { ...net, tech, derived } }
+    const st = ok(readSave({ format: SAVE_FORMAT, meta: {}, state: v6 })).file.state
+    expect(st.network.abroad).toEqual([])
+    expect(st.network.tech.features).toEqual([])
+    expect(st.network.derived.managedHomes).toEqual({})
+    expect(st.automation.upgrade.budget).toBe(0)
+    expect(st.automation.abroadDue).toBe(0)
+  })
+
+  it('migriert Spielstände der Version 7 (Meilenstein 13, ohne Börse und Sieg)', () => {
+    const game = playedGame()
+    const { equity: _e, victory: _v, ...rest } = game
+    const { regionalPricing: _r, ...market } = game.market
+    const { monthlyRate: _m, ...mobile } = game.mobile
+    const v7 = { ...rest, saveVersion: 7, market, mobile }
+    const st = ok(readSave({ format: SAVE_FORMAT, meta: {}, state: v7 })).file.state
+    expect(st.equity.ownShares).toBe(st.equity.totalShares)
+    expect(st.equity.listed).toBe(false)
+    expect(st.victory).toBeNull()
+    expect(st.market.regionalPricing).toBe(true)
+    expect(st.mobile.monthlyRate).toEqual({})
+  })
+
   it('Firmenname wird bereinigt, Dateiname enthält Firma und Monat', () => {
     expect(cleanCompanyName('  Weser   Funk ')).toBe('Weser Funk')
     expect(cleanCompanyName('   ')).toBe(DEFAULT_COMPANY_NAME)

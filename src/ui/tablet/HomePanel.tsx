@@ -3,6 +3,7 @@ import { Lock } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { HOME_DEGREES, HOME_TECH, HOME_TECH_ORDER, type HomeTech } from '../../game/data/home'
 import { dataCenterLevel, MAX_DATA_CENTER_LEVEL } from '../../game/data/network'
+import { expectedSubsidy } from '../../game/banking/subsidies'
 import { cityCustomers } from '../../game/customers/types'
 import { totalHomeCustomers } from '../../game/home/demand'
 import { totalMobileCustomers } from '../../game/mobile/demand'
@@ -22,6 +23,7 @@ export function HomeBuildForm({ cityId }: { cityId: number }) {
   const net = useGameStore((s) => s.game.network)
   const world = useGameStore((s) => s.world)
   const money = useGameStore((s) => s.game.money)
+  const game = useGameStore((s) => s.game)
   const build = useGameStore((s) => s.buildHome)
   const showToast = useUiStore((s) => s.showToast)
   const select = useUiStore((s) => s.select)
@@ -33,6 +35,10 @@ export function HomeBuildForm({ cityId }: { cityId: number }) {
 
   if (existing && (existing.buildDaysLeft > 0 || existing.upgrade)) return null
   const q = quoteHome(net, world, cityId, tech, degree)
+  const hasGrant = game.finance.grants.some(
+    (g) => g.program === 'broadband' && g.cityId === cityId && g.status === 'approved',
+  )
+  const subsidy = q.ok && hasGrant ? expectedSubsidy(game, 'broadband', q.quote.cost) : 0
 
   return (
     <div className="mt-3 rounded-lg border border-white/10 bg-white/5 p-2.5">
@@ -43,8 +49,9 @@ export function HomeBuildForm({ cityId }: { cityId: number }) {
       <div className="mb-2 flex flex-wrap gap-1">
         {HOME_TECH_ORDER.map((tk) => {
           const spec = HOME_TECH[tk]
+          const available = net.tech.homeTechs.includes(tk)
           const disabled =
-            !spec.available ||
+            !available ||
             (existing && HOME_TECH_ORDER.indexOf(tk) < HOME_TECH_ORDER.indexOf(existing.technology))
           return (
             <button
@@ -52,7 +59,7 @@ export function HomeBuildForm({ cityId }: { cityId: number }) {
               type="button"
               disabled={disabled}
               aria-pressed={tech === tk}
-              title={spec.available ? `${spec.speedMbit} Mbit/s` : t('home.locked')}
+              title={available ? `${spec.speedMbit} Mbit/s` : t('home.locked')}
               onClick={() => setTech(tk)}
               className={`flex items-center gap-1 rounded-md border px-2 py-1 text-xs disabled:opacity-40 ${
                 tech === tk
@@ -60,7 +67,7 @@ export function HomeBuildForm({ cityId }: { cityId: number }) {
                   : 'border-white/10 bg-white/5 text-slate-300'
               }`}
             >
-              {!spec.available && <Lock className="size-3" />}
+              {!available && <Lock className="size-3" />}
               {t(`homeTech.${tk}`)}
             </button>
           )
@@ -89,6 +96,11 @@ export function HomeBuildForm({ cityId }: { cityId: number }) {
         <div className="flex items-center justify-between gap-2 text-xs">
           <span className="text-slate-400 tabular-nums">
             {formatMoney(q.quote.cost)} · {t('home.days', { days: q.quote.buildDays })}
+            {subsidy > 0 && (
+              <span className="block text-emerald-300">
+                {t('subsidy.expected', { money: formatMoney(subsidy) })}
+              </span>
+            )}
           </span>
           <button
             type="button"
@@ -115,6 +127,7 @@ export function HomeBuildForm({ cityId }: { cityId: number }) {
 export function HomeAreaRows({ area }: { area: HomeArea }) {
   const { t } = useTranslation()
   const home = useGameStore((s) => s.game.home)
+  const tech = useGameStore((s) => s.game.network.tech)
   const status = home.cities[area.cityId]
   const spec = HOME_TECH[area.technology]
   return (
@@ -139,7 +152,7 @@ export function HomeAreaRows({ area }: { area: HomeArea }) {
       )}
       <InfoRow
         label={t('entityInfo.maintenance')}
-        value={formatMoney(spec.maintenancePerHousehold * area.households * area.degree)}
+        value={formatMoney(spec.maintenancePerHousehold * area.households * area.degree * tech.maintenance)}
       />
       <InfoRow
         label={t('home.lineCost')}
@@ -183,7 +196,10 @@ export function DataCenterRows({ dc }: { dc: DataCenter }) {
       {capacity > 0 && (
         <InfoRow label={t('info.utilization')} value={<UtilizationValue value={customers / capacity} />} />
       )}
-      <InfoRow label={t('entityInfo.maintenance')} value={formatMoney(level.maintenance)} />
+      <InfoRow
+        label={t('entityInfo.maintenance')}
+        value={formatMoney(level.maintenance * net.tech.maintenance)}
+      />
       {dc.upgradeDaysLeft > 0 ? (
         <p className="mt-2 rounded-lg bg-amber-400/15 px-2.5 py-1.5 text-xs text-amber-200">
           {t('entityInfo.upgradeRunning', { level: dc.level + 1, days: dc.upgradeDaysLeft })}
@@ -213,7 +229,13 @@ export function DataCenterRows({ dc }: { dc: DataCenter }) {
           </button>
         </div>
       ) : (
-        q.reason === 'maxLevel' && <p className="mt-2 text-xs text-slate-400">{errorText(q.reason)}</p>
+        (q.reason === 'maxLevel' || q.reason === 'needsResearch') && (
+          <p className="mt-2 text-xs text-slate-400">
+            {q.reason === 'needsResearch'
+              ? t('entityInfo.levelNeedsResearch', { level: dc.level + 1 })
+              : errorText(q.reason)}
+          </p>
+        )
       )}
     </>
   )
