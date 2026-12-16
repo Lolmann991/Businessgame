@@ -382,7 +382,7 @@ bussinessgame/
 - **Auslandsausbau** (`src/game/abroad.ts`, Abdeckung in `src/game/network/managed.ts`, Werte in
   `src/game/data/automation.ts`):
   - Freigeschaltet mit der Forschung „Automatischer Auslandsausbau“ (nur in Phase Welt). Möglich für jedes Land
-    außer Deutschland, höchstens 6 gleichzeitig im Bau.
+    außer Deutschland, höchstens 10 gleichzeitig im Bau.
   - **Angebot** (`abroadQuote()`): gerechnet wie der eigene Bau, mit der besten erforschten Mastgeneration und gewählter
     Heiminternet-Technik:
     - Masten für 30 % der Einwohner (erwartete Kunden), Ortsnetze für 90 % der Haushalte, Rechenzentren je Kunde;
@@ -458,6 +458,34 @@ bussinessgame/
 - **Tempo 8×** (Taste 4).
 - Spielstand-Version 8. Die Migration von v7 ergänzt `equity`, `victory: null`, `market.regionalPricing: true` und
   `mobile.monthlyRate`.
+
+### 4.12 Balancing-Durchlauf und Performance
+
+- **Bot-Simulation** (`src/sim/balance.sim.ts`, Start mit `npm run sim`, eigene Konfiguration `vitest.sim.config.ts`,
+  läuft nicht in `npm run test`):
+  - Ein einfacher Bot spielt mit den echten Städtedaten bis zum Sieg (oder `SIM_YEARS`, Standard 60). Er plant
+    monatlich: Forschung, Tarife knapp unter Marktwert, Investoren/Börse/Kredite, Auktionen, Upgrade-Automatik,
+    Rechenzentren, Ausbau (erst Abdeckung jeder Stadt, dann Kapazität), Auslandsausbau, Satelliten.
+  - Ausgabe je Spieljahr: Kontostand, Schulden, Ein-/Ausgaben, Kunden, Masten, Versorgung, Fläche, Firmenwert,
+    Aktionen, Forschung und ms pro Spieltag, dazu die Buchungen nach Kategorie.
+  - Umgebungsvariablen: `SIM_YEARS`, `SIM_SEED`, `SIM_OUT` (Verlauf als JSON), `SIM_SNAPSHOTS` (Ordner, Spielstand
+    bei jedem Phasenwechsel als `<phase>.json`).
+- **Ergebnisse und Anpassungen:** Werte stehen in den Datendateien, die Messwerte in `konzept/03-balancing.md`.
+  - Neue Monatskosten `customerService` (Kundenservice): 2 € je Mobilfunkkunde und Monat, nach Kaufkraft gewichtet
+    (`mobileServiceCost()`, `BALANCING.mobileServicePerCustomer`).
+  - Die Leitungsmiete im Heiminternet folgt der Kaufkraft wie die Tarifpreise.
+  - Auslandsausbau: fertige Länder zählen mit Ausbaugrad 0,95, also sicher über der Siegschwelle. Bis zu 10 Länder
+    gleichzeitig.
+- **Performance** (später Spielverlauf mit zehntausenden Städten):
+  - `cachedCoverCity()` merkt sich die Abdeckung je Stadt mit einem Fingerabdruck der Masten in Reichweite.
+    `recomputeNetwork()` rechnet so nur geänderte Städte neu. Masten am gleichen Ort werden zusammen geprüft, das
+    Mast-Raster hat Felder von 0,25°. `coverCity()` (ohne Speicher) bleibt für Vorschauen.
+  - `updateCustomers()` rechnet die Ziele je Stadt einmal und gibt sie an beide Sparten weiter (`ctx.targets`).
+    Die Zufriedenheit je Tarif wird ohne Stau je Generation und Preisindex nur einmal berechnet.
+  - **Rollierende Kundenrechnung:** Ab `BALANCING.customerCitiesPerDay` (3000) Städten je Sparte kommt jede Stadt
+    nur alle k Tage dran (`rotationEvery()`, `isRotationDay()`). `flowCity()` rechnet dann k Tage auf einmal. An
+    den anderen Tagen laufen Kundentage, Einnahmen und Leitungsmiete mit dem alten Stand weiter. Neue Städte ohne
+    Kunden rechnen sofort. Ohne `ctx.day` (Tests) rechnet jede Stadt täglich. In Deutschland ändert sich nichts.
 
 ## 5. Speichern & Laden
 

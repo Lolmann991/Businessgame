@@ -19,6 +19,7 @@ import {
   citiesById,
   mobileCityTargets,
   mobileRevenue,
+  mobileServiceCost,
   monthLost,
   overallSatisfaction,
   sumTargets,
@@ -88,15 +89,22 @@ function updateCustomers(state: GameState, world: GameWorld): GameState {
     mobileCustomers: state.mobile.customers,
     boost,
   }
+  const mobileTargets = mobileCityTargets(state.mobile, mobileCtx)
+  const homeTargets = homeCityTargets(state.home, homeCtx)
   const dataCenter = dataCenterShare(
     totalMobileCustomers(state.mobile) + totalHomeCustomers(state.home),
-    sumTargets(mobileCityTargets(state.mobile, mobileCtx)) + sumTargets(homeCityTargets(state.home, homeCtx)),
+    sumTargets(mobileTargets) + sumTargets(homeTargets),
     net.derived.dataCenterCapacity,
   )
   return {
     ...state,
-    mobile: updateMobileCustomers(state.mobile, { ...mobileCtx, dataCenter }),
-    home: updateHomeCustomers(state.home, { ...homeCtx, dataCenter }),
+    mobile: updateMobileCustomers(state.mobile, {
+      ...mobileCtx,
+      dataCenter,
+      targets: mobileTargets,
+      day: state.day,
+    }),
+    home: updateHomeCustomers(state.home, { ...homeCtx, dataCenter, targets: homeTargets, day: state.day }),
   }
 }
 
@@ -171,6 +179,10 @@ export function monthlyItems(state: GameState): MonthlyItem[] {
     { category: 'homeTariffs', amount: homeRevenue(state.home, daysInMonth) },
     { category: 'maintenance', amount: -maintenanceCost(state.network) },
     { category: 'lineRental', amount: -homeLineCost(state.home, daysInMonth) },
+    {
+      category: 'customerService',
+      amount: -mobileServiceCost(state.mobile, daysInMonth, BALANCING.mobileServicePerCustomer),
+    },
     { category: 'research', amount: -Math.round(state.research.spent) },
     { category: 'administration', amount: -BALANCING.monthlyAdministrationCost },
     { category: 'partners', amount: -partnerFees(state) },

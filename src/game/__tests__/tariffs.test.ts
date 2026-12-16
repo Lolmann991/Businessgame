@@ -1,3 +1,6 @@
+import { flowCity, isRotationDay, rotationEvery, type FlowRow } from '../customers/flow'
+import { BALANCING } from '../data/balancing'
+import { satisfactionOf } from '../mobile/satisfaction'
 import { describe, expect, it } from 'vitest'
 import { DEMAND, START_TARIFF, TARIFF_OPTIONS } from '../data/tariffs'
 import type { City } from '../geo'
@@ -211,4 +214,57 @@ describe('Tarife verwalten', () => {
     const d = deleteTariff(r.state, 1)
     expect(d.ok && d.state.mobile.tariffs).toEqual([])
   })
+})
+
+describe('Rollierende Kundenrechnung', () => {
+  const rows = (current: number): FlowRow[] => [
+    { tariffId: 1, current, target: 1_000, sat: satisfactionOf(tariff(1), '2G', 1, 1, 0.5), termFactor: 1 },
+  ]
+  const month = () => ({ gained: 0, switched: 0, lost: {} })
+
+  it('drei Tage auf einmal entsprechen fast drei einzelnen Tagen', () => {
+    let current = 100
+    for (let i = 0; i < 3; i++) current = flowCity(rows(current), 1_000, false, DEMAND, month()).after[1]!
+    const once = flowCity(rows(100), 1_000, false, DEMAND, month(), 3).after[1]!
+    expect(once).toBeCloseTo(current, -1)
+  })
+
+  it('bis zur Grenze rechnet jede Stadt täglich, darüber rollierend', () => {
+    expect(rotationEvery(BALANCING.customerCitiesPerDay, BALANCING.customerCitiesPerDay)).toBe(1)
+    expect(rotationEvery(BALANCING.customerCitiesPerDay * 2 + 1, BALANCING.customerCitiesPerDay)).toBe(3)
+    expect(isRotationDay(5, undefined, 3)).toBe(true)
+    expect([0, 1, 2].filter((d) => isRotationDay(5, d, 3))).toEqual([1])
+  })
+
+  it('viele Städte: rollierend fast gleiche Kunden und Einnahmen wie täglich', () => {
+    const n = 2 * 3_000 + 1
+    const cities: City[] = Array.from({ length: n }, (_, i) => ({
+      id: i + 1,
+      name: `S${i}`,
+      state: 'DE-NI',
+      lat: 52,
+      lon: 9,
+      population: 1_000,
+    }))
+    const all = <T>(v: T) => Object.fromEntries(cities.map((c) => [c.id, v]))
+    const net: NetworkDerived = {
+      ...emptyDerived(),
+      cityCoverage: all(1),
+      cityCapacity: all(1_000),
+      cityGeneration: all('2G' as const),
+      dataCenterCapacity: 10_000_000,
+    }
+    const base = { net, world: { cities }, market: createMarketState(), image: 0.5 }
+    const start: MobileState = { ...createMobileState(), tariffs: [tariff(1)], nextTariffId: 2 }
+    let daily = start
+    let rolling = start
+    for (let day = 0; day < 60; day++) {
+      daily = updateMobileCustomers(daily, base)
+      rolling = updateMobileCustomers(rolling, { ...base, day })
+    }
+    const total = (m: MobileState) => tariffCustomers(m, 1)
+    expect(total(rolling)).toBeGreaterThan(0)
+    expect(Math.abs(total(rolling) / total(daily) - 1)).toBeLessThan(0.05)
+    expect(Math.abs(rolling.customerDays[1]! / daily.customerDays[1]! - 1)).toBeLessThan(0.05)
+  }, 60_000)
 })
