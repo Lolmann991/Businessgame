@@ -459,7 +459,28 @@ bussinessgame/
 - Spielstand-Version 8. Die Migration von v7 ergänzt `equity`, `victory: null`, `market.regionalPricing: true` und
   `mobile.monthlyRate`.
 
-### 4.12 Balancing-Durchlauf und Performance
+### 4.12 Flächenbau
+
+- Logik in `src/game/network/areaBuild.ts`, Werte in `src/game/data/areaBuild.ts`.
+  - `planArea()` plant ohne zu bauen. `buildArea()` rechnet den Plan frisch und baut ihn nur, wenn das Geld für
+    alles reicht. Dabei nutzt es `buildDataCenter`/`buildMast`/`buildHome`/`buildNode`/`buildCable`.
+  - Städte: im Kreis, `isCityUnlocked()`, ohne Länder mit Auslandsauftrag, die größten zuerst
+    (`AREA_BUILD.maxCities`).
+  - Mast in der Stadtmitte, wenn kein Mast näher als Stadtradius bzw. halber Funkradius steht. Vorhandene Masten
+    und Ortsnetze ohne Kabel werden mit angeschlossen.
+  - Knoten: zuerst freie Plätze vorhandener Knoten (bis `reuseNodeKm`). Dann neue Gruppen zu `NODE.maxLinks`: vom
+    Rand her der äußerste Anschluss mit seinen nächsten Nachbarn. Der Knoten steht beim Anschluss nahe der
+    Gruppenmitte.
+  - Rechenzentren: Die Last ist geschätzt (Mast = Kundenkapazität, Ortsnetz = Haushalte × Ausbaugrad ×
+    `homeLoadShare`). Die Kapazität gilt für die höchste erforschte Stufe. Gewählt wird die niedrigste Auslastung
+    danach plus `distanceWeight` × Entfernung, bis `maxDataCenterKm`. Sonst kommt ein neues Rechenzentrum dazu.
+- Store: `buildArea()` löst wie der Einzelbau die Förderung ein (`claimMastSubsidy`/`claimHomeSubsidy`).
+- UI:
+  - Werkzeug `{ kind: 'area', settings }`, Bereich `AreaTools` in der Netzausbau-App.
+  - Kreis-Vorschau in `BuildPreview`.
+  - Plan und Preis in `ToolHint`, neu gerechnet bei etwa 5 km Mausbewegung.
+
+### 4.13 Balancing-Durchlauf und Performance
 
 - **Bot-Simulation** (`src/sim/balance.sim.ts`, Start mit `npm run sim`, eigene Konfiguration `vitest.sim.config.ts`,
   läuft nicht in `npm run test`):

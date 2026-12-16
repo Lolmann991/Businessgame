@@ -224,14 +224,18 @@
     "node": "Umleitknoten",
     "dataCenter": "Rechenzentrum",
     "cable": "Kabel ziehen",
-    "satellite": "Satellit"
+    "satellite": "Satellit",
+    "area": "Flächenbau"
   },
   "toolHint": {
     "place": "{{entity}} platzieren ({{cost}}): Klick auf die Karte in Niedersachsen",
     "cableFrom": "Kabel: Klicke auf einen Mast, ein Ortsnetz oder einen Umleitknoten",
     "cableTo": "Kabel von {{from}}: Klicke auf das Ziel · ca. {{km}} km · {{cost}}",
     "cancel": "Esc / Rechtsklick = abbrechen",
-    "satellite": "{{model}} starten ({{cost}}): Mittelpunkt der Ausleuchtzone anklicken – auch über dem Meer"
+    "satellite": "{{model}} starten ({{cost}}): Mittelpunkt der Ausleuchtzone anklicken – auch über dem Meer",
+    "area": "Flächenbau {{radius}} km: {{cities}} Städte · {{masts}} Masten · {{nodes}} Knoten · {{dataCenters}} neue Rechenzentren · {{homes}} Ortsnetze · Klick = bauen für",
+    "areaNoHover": "Flächenbau {{radius}} km: Kreis auf die Karte setzen",
+    "areaTruncated": "nur die {{max}} größten Städte"
   },
   "buildError": {
     "noMoney": "Nicht genug Geld.",
@@ -251,7 +255,8 @@
     "notAnUpgrade": "Das wäre kein Fortschritt: bessere Technik oder höheren Ausbaugrad wählen.",
     "needsResearch": "Diese Technik ist noch nicht erforscht. Starte sie in der Forschungs-App.",
     "needsLicense": "Für diese Generation fehlt die Frequenzlizenz (Frequenzauktion).",
-    "needsDataCenter": "Satelliten brauchen ein fertiges Rechenzentrum als Bodenstation."
+    "needsDataCenter": "Satelliten brauchen ein fertiges Rechenzentrum als Bodenstation.",
+    "nothingToBuild": "Hier gibt es nichts mehr zu bauen."
   },
   "linkStatus": {
     "building": "Im Bau – noch {{days}} Tage",
@@ -1305,5 +1310,17 @@
     "endless": "Das Spiel geht weiter – baue aus, wie du willst.",
     "stamp": "Weltweit versorgt",
     "continue": "Weiterspielen"
+  },
+  "area": {
+    "title": "Flächenbau",
+    "short": "Alles im Kreis auf einmal bauen",
+    "radius": "Radius des Kreises",
+    "masts": "Mobilfunk",
+    "oneMastPerCity": "Ein Mast {{generation}} je Stadt",
+    "home": "Heiminternet",
+    "degree": "Ausbaugrad",
+    "off": "Aus",
+    "help": "Je Stadt ohne Mast ein Mast in der Mitte. Masten und Ortsnetze kommen mit je 6 Anschlüssen an Knoten, die Knoten an das Rechenzentrum mit der geringsten Auslastung in Reichweite. Fehlt eins, wird es mitgebaut. Gebaut wird nur, wenn das Geld für alles reicht.",
+    "built": "Flächenbau beauftragt: {{masts}} Masten, {{nodes}} Knoten, {{dataCenters}} Rechenzentren, {{homes}} Ortsnetze für {{cost}}."
   }
 }

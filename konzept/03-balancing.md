@@ -56,7 +56,7 @@ Zeit pro Spieltag. Bei Tempo 8× bleiben 125 ms.
 | Welt (14 Jahre, 21 000 Masten): Netz neu rechnen | 387 ms |  276 ms |
 | Welt (14 Jahre, 21 000 Masten): Spieltag         | 950 ms |  499 ms |
 
-- Die Kundenrechnung ab 3000 Städten je Sparte ist jetzt rollierend (`konzept/01-technik.md`, Abschnitt 4.12).
+- Die Kundenrechnung ab 3000 Städten je Sparte ist jetzt rollierend (`konzept/01-technik.md`, Abschnitt 4.13).
 - Bleibt offen: In der späten Weltphase reicht ein Spieltag nicht für Tempo 8×. Das Spiel läuft dann langsamer,
   bleibt aber bedienbar. Nächster Schritt wäre die Simulation in einem Web Worker.
 

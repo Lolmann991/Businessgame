@@ -16,6 +16,7 @@ import {
   type BuildError,
 } from '../game/network/build'
 import { buildHome } from '../game/network/homeBuild'
+import { buildArea, type AreaSettings } from '../game/network/areaBuild'
 import type { HomeTech } from '../game/data/home'
 import {
   createHomeTariff,
@@ -70,6 +71,9 @@ import { useUiStore } from './uiStore'
 
 export type PlaceKind = 'mast' | 'node' | 'dataCenter'
 export type ActionResult = { ok: true; id?: number } | { ok: false; reason: BuildError }
+export type AreaActionResult =
+  | { ok: true; masts: number; nodes: number; dataCenters: number; homes: number; cost: number }
+  | { ok: false; reason: BuildError | 'nothingToBuild' }
 export type ResearchActionResult = { ok: true } | { ok: false; error: ResearchError }
 export type LoanActionResult = { ok: true; id?: number } | { ok: false; error: LoanError }
 export type GrantActionResult = { ok: true; id: number } | { ok: false; error: GrantError }
@@ -99,6 +103,8 @@ interface GameStore {
   loadGame: (game: GameState) => void
   place: (kind: PlaceKind, at: { lat: number; lon: number }, generation?: MastGeneration) => ActionResult
   connect: (a: EntityRef, b: EntityRef) => ActionResult
+  /** Flächenbau: Masten, Knoten, Rechenzentren, Kabel und Heiminternet im Kreis um `center` */
+  buildArea: (center: { lat: number; lon: number }, settings: AreaSettings) => AreaActionResult
   demolish: (ref: EntityRef) => void
   demolishCable: (id: number) => void
   createTariff: (spec: MobileTariffSpec) => TariffActionResult
@@ -205,6 +211,25 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     // Mobilfunkförderung: bewilligter Bescheid für eine Stadt im Funkkreis
     set({ game: kind === 'mast' ? claimMastSubsidy(r.state, get().world, r.id) : r.state })
     return { ok: true, id: r.id }
+  },
+  buildArea: (center, settings) => {
+    const world = get().world
+    const r = buildArea(get().game, world, center, settings)
+    if (!r.ok) return r
+    // Förderung wie beim Einzelbau: bewilligte Bescheide für Masten und Ortsnetze einlösen
+    let game = r.state
+    for (const id of r.mastIds) game = claimMastSubsidy(game, world, id)
+    for (const h of r.homes) game = claimHomeSubsidy(game, world, h.cityId, h.cost)
+    set({ game })
+    const { plan } = r
+    return {
+      ok: true,
+      masts: plan.masts.length,
+      nodes: plan.nodes.filter((n) => n.id === undefined).length,
+      dataCenters: plan.dataCenters.filter((d) => d.id === undefined).length,
+      homes: plan.homes.length,
+      cost: plan.cost.total,
+    }
   },
   connect: (a, b) => {
     const r = buildCable(get().game, a, b)

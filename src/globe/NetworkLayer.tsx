@@ -281,6 +281,19 @@ function BuildPreview({ net }: { net: NetworkState }) {
       />
     )
   }
+  if (tool.kind === 'area') {
+    const ring = circleRing(hover.lat, hover.lon, tool.settings.radiusKm, 96, 1.001)
+    return (
+      <Line
+        points={ring}
+        color={NETWORK_COLORS.selected}
+        lineWidth={2}
+        dashed
+        dashSize={0.004}
+        gapSize={0.003}
+      />
+    )
+  }
   if (tool.kind === 'cable' && tool.from) {
     const from = findEntity(net, tool.from)
     if (!from) return null
