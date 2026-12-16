@@ -10,10 +10,11 @@ schneller und mehr als ein Mensch: Die Zeiten sind eine **untere Grenze** für e
 | Deutschland freigeschaltet |                   0,6 Jahre |             0,6 Jahre |      0,6 Jahre |
 | Europa freigeschaltet      |                   5,2 Jahre |             7,9 Jahre |      5,9 Jahre |
 | Welt freigeschaltet        |                  11,2 Jahre |            14,9 Jahre |     12,1 Jahre |
-| Sieg                       |              nicht erreicht |        nicht erreicht |     SIEG_ZEILE |
+| Sieg                       |                 abgebrochen |           abgebrochen |     16,8 Jahre |
 
-- „Vorher“: Stand Meilenstein 14. Der Lauf hing in der Welt fest: Fertige Auslandsländer zählten genau mit 0,9 und
-  lagen damit nicht sicher über der Siegschwelle. Satelliten erreichten nur 84 % Fläche (Bot-Fehler, siehe unten).
+- „Vorher“: Stand Meilenstein 14. Beide frühen Läufe wurden in der Welt abgebrochen. Sie kamen dort kaum voran:
+  Fertige Auslandsländer zählten genau mit 0,9, also nicht sicher über der Siegschwelle. Die Satelliten kamen nur
+  auf 84 % Fläche (Bot-Fehler, siehe unten).
 - Ab dem 3. Spieljahr bremst beim Bot nicht mehr das Geld, sondern die Zahl der Bauaktionen.
 
 ## 2. Wirtschaft
@@ -36,7 +37,10 @@ schneller und mehr als ein Mensch: Die Zeiten sind eine **untere Grenze** für e
   Laut Konzept muss Europa selbst gebaut werden, der Auslandsausbau kommt erst in der Welt. Für einen Menschen ist
   das sehr viel Klickarbeit. **Offene Entscheidung**, siehe Abschnitt 5.
 - **Welt** (20 726 Städte, 2,3 Mrd. Einwohner): Auslandsausbau, höchstens 10 Länder gleichzeitig (vorher 6).
-  Rechnung über alle 170 Länder: bei 6 parallel etwa 16 Jahre, bei 10 etwa 9 Jahre.
+  Rechnung über alle 170 Länder: bei 6 parallel etwa 16 Jahre, bei 10 etwa 9 Jahre. Im Lauf kam der Sieg schon
+  4,7 Jahre nach der Freischaltung: Der Bot baute daneben selbst und nutzte 100 Auslandsaufträge.
+- **Sieg im Endstand:** Tag 6139 (16,8 Jahre). 914 Mio. Mobilfunk- und 439 Mio. Heiminternetkunden, 58 056 Masten,
+  2508 Rechenzentren, 1,57 Mio. km Kabel, 128 Satelliten, 800 Mrd. € Gesamtumsatz.
 - **Satelliten:** 64 Satelliten des zweiten Modells (2200 km) auf einem gleichmäßigen Gitter leuchten 100 % der
   Erdoberfläche aus. Der Bot hatte zuerst nur das kleine Modell gebaut und dann aufgehört. Das Spiel selbst war in
   Ordnung.
