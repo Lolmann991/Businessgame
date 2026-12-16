@@ -14,12 +14,13 @@ import {
   formatMonthShort,
 } from '../../common/format'
 import { LoansTab } from './LoansTab'
+import { StockTab } from './StockTab'
 import { SubsidiesTab } from './SubsidiesTab'
 
-const TABS = ['overview', 'loans', 'subsidies'] as const
+const TABS = ['overview', 'loans', 'subsidies', 'stock'] as const
 type FinanceTab = (typeof TABS)[number]
 
-/** Finanz-App mit Reitern: Übersicht, Kredite, Förderung. */
+/** Finanz-App mit Reitern: Übersicht, Kredite, Förderung, Börse. */
 export function FinanceApp() {
   const { t } = useTranslation()
   const [tab, setTab] = useState<FinanceTab>('overview')
@@ -41,7 +42,15 @@ export function FinanceApp() {
           </button>
         ))}
       </div>
-      {tab === 'overview' ? <Overview /> : tab === 'loans' ? <LoansTab /> : <SubsidiesTab />}
+      {tab === 'overview' ? (
+        <Overview />
+      ) : tab === 'loans' ? (
+        <LoansTab />
+      ) : tab === 'subsidies' ? (
+        <SubsidiesTab />
+      ) : (
+        <StockTab />
+      )}
     </div>
   )
 }

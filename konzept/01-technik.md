@@ -417,6 +417,48 @@ bussinessgame/
 - Spielstand-Version 7. Die Migration von v6 ergänzt `network.abroad`, `tech.features`, `derived.managedHomes` und
   `automation`.
 
+### 4.11 Börse, Sieg und Feinschliff (Stand Meilenstein 14)
+
+- **Investoren und Börse** (`src/game/equity.ts`, Werte in `src/game/data/equity.ts`):
+  - **Firmenwert** (`companyValue()`): Anlagen (Baukosten inkl. Satelliten und Auslandsausbau) × 0,7 +
+    Ø Betriebsergebnis der letzten 3 Monate × 36 (nur bei Gewinn) + Kontostand − Restschuld.
+  - Die Firma startet mit 10 Mio. Aktien, alle beim Spieler. Neue Aktien verwässern alle Anteile. Der Spieler muss
+    mindestens 51 % behalten.
+  - **Investoren** (fiktiv, `INVESTORS`): je ein Angebot ab einem Mindest-Firmenwert, mit Anteil und Abschlag. Der
+    Beteiligungsvertrag liegt als Papier auf dem Tisch (`investor`). Nach jeder Kapitalmaßnahme gilt eine Sperrfrist
+    von 180 Tagen.
+  - **Börsengang** (`goPublic()`): ab Region Deutschland und 100 Mio. € Firmenwert. Anteil neuer Aktien wählbar
+    (10/25/40 %), Ausgabepreis 10 % unter dem fairen Preis, 5 % Bankgebühr. Papier `ipo`.
+  - **Kurs:** fairer Preis (Firmenwert / Aktien) × Börsenstimmung. Die Stimmung macht am Monatsende einen
+    Zufallsschritt (`state.rng`), läuft zurück zu 1 und folgt dem Trend des Betriebsergebnisses (0,6 … 1,6).
+    Der Kursverlauf (60 Monate) steht in `equity.priceHistory`.
+  - **Kapitalerhöhung** (5/10 %, 5 % unter Kurs, 3 % Gebühr) und **Rückkauf** (2/5 % aus dem Streubesitz, 5 % über
+    Kurs) erst nach dem Börsengang.
+  - **Dividende:** `closeEquityMonth()` (im Monatsabschluss nach den Monatsposten) zahlt 30 % des positiven
+    Betriebsergebnisses × fremden Anteil.
+  - Buchungen unter `equity` (Anteilsverkauf/Rückkauf) und `dividends`. Beide zählen wie `loans` als Finanzierung,
+    nicht als Einnahme oder Ausgabe.
+  - Anzeige: Finanz-App, Reiter „Börse“ (Firmenwert, Eigentümer-Balken, Angebote, Kursverlauf als SVG).
+- **Sieg** (`src/game/victory.ts`, Werte in `src/game/data/victory.ts`):
+  - `advanceVictory()` prüft täglich in der Phase Welt mit vollständigen Weltdaten. Gewonnen ist bei 90 % versorgten
+    Einwohnern weltweit (Mobilfunk und Heiminternet, wie bei den Regionen) und 95 % ausgeleuchteter Erdoberfläche
+    (Satelliten).
+  - Einmalig: `state.victory` speichert Tag und Statistik (`gameStats()`). Der Store legt die Siegesurkunde
+    (`victory`) auf den Tisch und pausiert. „Weiterspielen“ setzt das Spiel als Endlosspiel fort. Die Urkunde ist
+    über die Regionsanzeige wieder abrufbar.
+  - Die echte Spielzeit kommt aus `saveStore` (`currentPlaySeconds()`), nicht aus dem Spielstand.
+- **Preise nach Kaufkraft** (`market.regionalPricing`, Standard an, Schalter in der Tarife-App):
+  - Im Ausland kostet ein Tarif Preis × `localPriceFactor()` (Kaufkraft des Landes / Deutschland, statisch aus
+    `COUNTRY_DATA`).
+  - Die Nachfrage rechnet mit `demandPriceIndex()` (Marktindex / eigener Faktor). Ohne Ereignis ist das Angebot
+    deshalb überall so attraktiv wie in Deutschland, Preisereignisse wirken weiter.
+  - Mobilfunk-Kundentage werden mit dem Faktor gewichtet. `mobile.monthlyRate` (Monatseinnahmen je Tarif beim
+    heutigen Stand) dient der Anzeige. Heiminternet-Einnahmen und Einrichtungsgebühren werden ebenso skaliert. Der
+    Ertrag im Auslandsausbau-Angebot rechnet damit.
+- **Tempo 8×** (Taste 4).
+- Spielstand-Version 8. Die Migration von v7 ergänzt `equity`, `victory: null`, `market.regionalPricing: true` und
+  `mobile.monthlyRate`.
+
 ## 5. Speichern & Laden
 
 - **Automatisches Speichern** im Browser. Spielstände kommen in **IndexedDB** (über `idb-keyval`),
@@ -433,7 +475,7 @@ bussinessgame/
   `src/store/useAutosave.ts` löst das automatische Speichern aus.
   - `format.ts`: Datei = `{ format: 'bussinessgame-save', meta, state }`. `readSave()` prüft die Datei, migriert sie
     und berechnet die Kurzinfo neu. Fehler: `invalidJson`, `notASave`, `tooNew` (neuere Spielversion), `corrupt`.
-  - `migrations.ts`: `SAVE_VERSION` steht in `src/game/state.ts` (aktuell 7). `MIGRATIONS[n]` macht aus Version n
+  - `migrations.ts`: `SAVE_VERSION` steht in `src/game/state.ts` (aktuell 8). `MIGRATIONS[n]` macht aus Version n
     die Version n+1, z. B. 1 → 2: Firmenname ergänzt. Danach prüft `isGameState()` die Struktur grob.
   - `storage.ts`: Schnittstelle `SaveBackend`. Im Browser IndexedDB mit zwei Ablagen (Kurzinfos und Spielstände
     getrennt, damit die Liste schnell lädt). In Tests oder ohne IndexedDB (privates Fenster): Arbeitsspeicher, mit

@@ -9,7 +9,7 @@ import {
   type Satisfaction,
 } from '../customers/satisfaction'
 import { cityCustomers, totalCustomers, type CustomerTable } from '../customers/types'
-import { countryOf, priceIndexFor, type MarketState } from '../market'
+import { countryOf, demandPriceIndex, localPriceFactor, type MarketState } from '../market'
 import { citiesById, imageDemandFactor, sumTargets } from '../mobile/demand'
 import type { HomeArea, NetworkState } from '../network/types'
 import type { City } from '../geo'
@@ -81,7 +81,7 @@ export function homeCityTargets(home: HomeState, ctx: HomeDemandContext): Map<nu
     const offer = homeOfferFor(
       home.tariffs,
       HOME_TECH[area.technology].speedMbit,
-      priceIndexFor(ctx.market, countryOf(city)),
+      demandPriceIndex(ctx.market, countryOf(city)),
       combo,
     )
     targets.set(
@@ -117,7 +117,8 @@ export function updateHomeCustomers(home: HomeState, ctx: HomeDemandContext): Ho
     if (!city) continue
     const area = areas.get(cityId)
     const noService = !area
-    const index = priceIndexFor(ctx.market, countryOf(city))
+    const index = demandPriceIndex(ctx.market, countryOf(city))
+    const factor = localPriceFactor(ctx.market, countryOf(city))
     const combo = comboShareOf(cityCustomers(ctx.mobileCustomers, cityId), city.population)
     const lineMbit = area ? HOME_TECH[area.technology].speedMbit : 0
     const offer = homeOfferFor(home.tariffs, lineMbit, index, combo)
@@ -143,14 +144,14 @@ export function updateHomeCustomers(home: HomeState, ctx: HomeDemandContext): Ho
     for (const [idText, n] of Object.entries(after)) {
       const id = Number(idText)
       const t = home.tariffs.find((x) => x.id === id)!
-      const perDay = n * effectiveHomePrice(t, combo, false)
+      const perDay = n * effectiveHomePrice(t, combo, false) * factor
       revenueDays[id] = (revenueDays[id] ?? 0) + perDay
       monthlyRate[id] = (monthlyRate[id] ?? 0) + perDay
       cityTotal += n
     }
     for (const [idText, n] of Object.entries(gains)) {
       const t = home.tariffs.find((x) => x.id === Number(idText))!
-      setupFees[t.id] = (setupFees[t.id] ?? 0) + n * t.setupFee
+      setupFees[t.id] = (setupFees[t.id] ?? 0) + n * t.setupFee * factor
     }
     if (area) lineCostDays += cityTotal * HOME_TECH[area.technology].lineCostPerCustomer
     if (Object.keys(after).length) customers[cityId] = after

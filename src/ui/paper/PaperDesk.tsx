@@ -1,4 +1,4 @@
-import { useState, type CSSProperties, type ReactNode } from 'react'
+import { useState } from 'react'
 import { Dices } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { loanOffer } from '../../game/banking/loans'
@@ -31,6 +31,8 @@ import {
   formatRealTime,
 } from '../common/format'
 import { LedgerTable } from '../tablet/apps/FinanceApp'
+import { InvestorSheet, IpoSheet, VictorySheet } from './EquitySheets'
+import { PaperRow, Sheet } from './Sheet'
 
 /** Zeigt das aktuelle Papier-Dokument rechts oben (Begrüßung, Monatsbericht, Insolvenz). */
 export function PaperDesk() {
@@ -59,18 +61,13 @@ export function PaperDesk() {
       return <EventSheet id={doc.id} />
     case 'abroad':
       return <AbroadSheet iso={doc.iso} homeTech={doc.homeTech} />
+    case 'investor':
+      return <InvestorSheet id={doc.id} />
+    case 'ipo':
+      return <IpoSheet />
+    case 'victory':
+      return <VictorySheet />
   }
-}
-
-function Sheet({ children, rotate, wide }: { children: ReactNode; rotate: number; wide?: boolean }) {
-  return (
-    <div
-      className={`paper paper-in pointer-events-auto relative px-6 pt-5 pb-5 text-ink ${wide ? 'w-80' : 'w-72'}`}
-      style={{ '--paper-rot': `${rotate}deg` } as CSSProperties}
-    >
-      {children}
-    </div>
-  )
 }
 
 function WelcomeMemo({ returnable }: { returnable: boolean }) {
@@ -296,15 +293,6 @@ function GameOverSheet() {
         </button>
       </div>
     </Sheet>
-  )
-}
-
-function PaperRow({ label, value }: { label: string; value: ReactNode }) {
-  return (
-    <div className="flex justify-between gap-3 border-b border-ink/15 py-0.5 text-sm">
-      <span className="opacity-75">{label}</span>
-      <span className="text-right tabular-nums">{value}</span>
-    </div>
   )
 }
 

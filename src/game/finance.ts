@@ -17,6 +17,8 @@ export const LEDGER_CATEGORIES = [
   'automation',
   'research',
   'interest',
+  'dividends',
+  'equity',
   'loans',
 ] as const
 export type LedgerCategory = (typeof LEDGER_CATEGORIES)[number]
@@ -24,8 +26,8 @@ export type LedgerCategory = (typeof LEDGER_CATEGORIES)[number]
 /** Summen je Kategorie für einen Zeitraum (vorzeichenbehaftet). */
 export type Ledger = Partial<Record<LedgerCategory, number>>
 
-/** Finanzierung (Kreditauszahlung und Tilgung) zählt nicht als Einnahme oder Ausgabe. */
-export const FINANCING_CATEGORIES: readonly LedgerCategory[] = ['loans']
+/** Finanzierung (Kredite, Anteilsverkäufe/Rückkäufe, Dividenden) zählt nicht als Einnahme oder Ausgabe. */
+export const FINANCING_CATEGORIES: readonly LedgerCategory[] = ['loans', 'equity', 'dividends']
 
 export interface LedgerTotals {
   /** Einnahmen ohne Finanzierung */

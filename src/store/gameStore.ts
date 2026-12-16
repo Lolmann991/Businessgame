@@ -56,6 +56,15 @@ import { buildSatellite } from '../game/network/satellites'
 import { cancelPartner, signPartner, type PartnerError } from '../game/partners'
 import { startAbroad, toggleAbroadPause, type AbroadError } from '../game/abroad'
 import { setUpgradeSettings, type UpgradeSettings } from '../game/automation'
+import {
+  acceptInvestor,
+  buyback,
+  capitalIncrease,
+  goPublic,
+  type EquityError,
+  type EquityResult,
+} from '../game/equity'
+import { setRegionalPricing } from '../game/market'
 import { useSettingsStore } from './settingsStore'
 import { useUiStore } from './uiStore'
 
@@ -67,6 +76,7 @@ export type GrantActionResult = { ok: true; id: number } | { ok: false; error: G
 export type PartnerActionResult = { ok: true } | { ok: false; error: PartnerError }
 export type CampaignActionResult = { ok: true } | { ok: false; error: CampaignError }
 export type AbroadActionResult = { ok: true } | { ok: false; error: AbroadError }
+export type EquityActionResult = { ok: true } | { ok: false; error: EquityError }
 export type TariffActionResult =
   { ok: true; id: number } | { ok: false; errors: (TariffError | HomeTariffError)[] }
 
@@ -111,6 +121,14 @@ interface GameStore {
   toggleAbroadPause: (iso: string) => AbroadActionResult
   /** Einstellungen der Upgrade-Automatik */
   setUpgradeSettings: (patch: Partial<UpgradeSettings>) => boolean
+  /** Investor aufnehmen (nach Unterschrift auf dem Beteiligungsvertrag) */
+  acceptInvestor: (id: string) => EquityActionResult
+  /** Börsengang mit diesem Anteil neuer Aktien */
+  goPublic: (stake: number) => EquityActionResult
+  capitalIncrease: (stake: number) => EquityActionResult
+  buyback: (stake: number) => EquityActionResult
+  /** Tarifpreise je Land an die Kaufkraft anpassen (an/aus) */
+  setRegionalPricing: (on: boolean) => void
   queueResearch: (id: string) => ResearchActionResult
   unqueueResearch: (id: string) => void
   prioritizeResearch: (id: string) => ResearchActionResult
@@ -264,6 +282,11 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     if (game) set({ game })
     return game !== null
   },
+  acceptInvestor: (id) => applyEquity(acceptInvestor(get().game, id)),
+  goPublic: (stake) => applyEquity(goPublic(get().game, stake)),
+  capitalIncrease: (stake) => applyEquity(capitalIncrease(get().game, stake)),
+  buyback: (stake) => applyEquity(buyback(get().game, stake)),
+  setRegionalPricing: (on) => set((s) => ({ game: setRegionalPricing(s.game, on) })),
   queueResearch: (id) => applyResearch(queueResearch(get().game, id)),
   unqueueResearch: (id) => set((s) => ({ game: unqueueResearch(s.game, id) })),
   prioritizeResearch: (id) => applyResearch(prioritizeResearch(get().game, id)),
@@ -300,6 +323,12 @@ function applyTariff(
   return { ok: true, id: r.id }
 }
 
+function applyEquity(r: EquityResult): EquityActionResult {
+  if (!r.ok) return r
+  useGameStore.setState({ game: r.state })
+  return { ok: true }
+}
+
 function applyResearch(r: ResearchResult): ResearchActionResult {
   if (!r.ok) return r
   useGameStore.setState({ game: r.state })
@@ -319,6 +348,12 @@ function reactToChanges(before: GameState, after: GameState) {
     return
   }
   const settings = useSettingsStore.getState()
+  // Sieg: Urkunde mit Statistik, das Spiel hält an (danach Endlosspiel)
+  if (after.victory && !before.victory) {
+    useUiStore.getState().showDocument({ kind: 'victory' })
+    useGameStore.setState({ speed: 0 })
+    return
+  }
   // Neue Region: Urkunde auf den Tisch (immer, das ist ein großer Moment)
   if (after.regions.phase !== before.regions.phase) {
     useUiStore.getState().showDocument({ kind: 'region', phase: after.regions.phase })

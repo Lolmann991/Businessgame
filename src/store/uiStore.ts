@@ -50,6 +50,12 @@ export type PaperDocument =
   | { kind: 'event'; id: number }
   /** Vertrag für den Auslandsausbau eines Landes (Angebot oder laufend) */
   | { kind: 'abroad'; iso: string; homeTech?: HomeTech }
+  /** Beteiligungsvertrag eines Investors (zum Unterschreiben oder abgeschlossen) */
+  | { kind: 'investor'; id: string }
+  /** Börsengang: Angebot der Banken mit wählbarem Anteil */
+  | { kind: 'ipo' }
+  /** Siegesurkunde mit Spielstatistik */
+  | { kind: 'victory' }
   | null
 
 /** Aktives Bauwerkzeug. Beim Kabel merkt es sich den ersten angeklickten Anschluss. */

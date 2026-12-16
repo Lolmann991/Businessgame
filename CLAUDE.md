@@ -30,3 +30,5 @@
 - Zufall (Ereignisse, Auktion) nur über `state.rng` (`nextRandom()`), nie `Math.random()`.
 - Auslandsausbau in `src/game/abroad.ts` (Angebot, Auftrag, Fortschritt), die Abdeckung der Fremdnetze in `src/game/network/managed.ts`; Upgrade-Automatik und Automatik-Kosten in `src/game/automation.ts`; Werte in `src/game/data/automation.ts`.
 - Heiminternet-Versorgung einer Stadt immer über `onlineHomeAreas()` bzw. `citySupply()` lesen, nicht direkt aus `net.homes`: Fremdnetze aus dem Auslandsausbau stehen in `derived.managedHomes`.
+- Investoren und Börse in `src/game/equity.ts` (Firmenwert, Anteile, Kurs, Dividende), Sieg und Spielstatistik in `src/game/victory.ts`; Werte in `src/game/data/equity.ts` und `src/game/data/victory.ts`. Geld aus Anteilen nur über die Kategorien `equity`/`dividends` buchen (Finanzierung).
+- Eigene Tarifpreise im Ausland über `localPriceFactor()` aus `src/game/market.ts` skalieren, für die Nachfrage `demandPriceIndex()` statt `priceIndexFor()` nutzen.

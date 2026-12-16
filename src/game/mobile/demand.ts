@@ -5,8 +5,8 @@ import type { City } from '../geo'
 import { dataCenterShare, utilizationOf, type DataCenterShare } from '../customers/capacity'
 import { flowCity, type FlowRow } from '../customers/flow'
 import { averageSatisfaction, congestionFactor, type Satisfaction } from '../customers/satisfaction'
-import { cityCustomers, monthLostTotal, tariffTotal, totalCustomers } from '../customers/types'
-import { countryOf, priceIndexFor, type MarketState } from '../market'
+import { cityCustomers, monthLostTotal, totalCustomers } from '../customers/types'
+import { countryOf, demandPriceIndex, localPriceFactor, type MarketState } from '../market'
 import type { NetworkDerived } from '../network/types'
 import type { GameWorld } from '../world'
 import { offerFor, type Offer } from './pricing'
@@ -65,7 +65,7 @@ export function mobileCityTargets(mobile: MobileState, ctx: DemandContext): Map<
     const id = Number(idText)
     const city = cities.get(id)
     if (!city || coverage <= 0) continue
-    const o = offer(net.cityGeneration[id] ?? '2G', priceIndexFor(market, countryOf(city)))
+    const o = offer(net.cityGeneration[id] ?? '2G', demandPriceIndex(market, countryOf(city)))
     const demand = city.population * coverage * o.adoption * imageFactor * (ctx.boost?.(city) ?? 1)
     targets.set(id, Math.min(demand, (net.cityCapacity[id] ?? 0) * SATISFACTION.overbooking))
   }
@@ -92,6 +92,8 @@ export function updateMobileCustomers(mobile: MobileState, ctx: DemandContext): 
   const customers: MobileState['customers'] = {}
   const status: MobileState['cities'] = {}
   const customerDays = { ...mobile.customerDays }
+  const monthlyRate: Record<number, number> = {}
+  const priceOf = new Map(mobile.tariffs.map((t) => [t.id, t.price * revenueFactor(t)]))
   const month = { ...mobile.month, lost: { ...mobile.month.lost } }
 
   const cityIds = new Set([...Object.keys(mobile.customers), ...Object.keys(net.cityCoverage)].map(Number))
@@ -100,7 +102,9 @@ export function updateMobileCustomers(mobile: MobileState, ctx: DemandContext): 
     if (!city) continue
     const noService = (net.cityCoverage[cityId] ?? 0) <= 0
     const gen = net.cityGeneration[cityId] ?? '2G'
-    const index = priceIndexFor(market, countryOf(city))
+    const country = countryOf(city)
+    const index = demandPriceIndex(market, country)
+    const factor = localPriceFactor(market, country)
     const o = offerCache(gen, index)
     const before = mobile.customers[cityId] ?? {}
     const utilization = noService
@@ -125,8 +129,10 @@ export function updateMobileCustomers(mobile: MobileState, ctx: DemandContext): 
     const { after } = flowCity(rows, want, noService, DEMAND, month)
 
     let cityTotal = 0
-    for (const [id, n] of Object.entries(after)) {
-      customerDays[Number(id)] = (customerDays[Number(id)] ?? 0) + n
+    for (const [idText, n] of Object.entries(after)) {
+      const id = Number(idText)
+      customerDays[id] = (customerDays[id] ?? 0) + n * factor
+      monthlyRate[id] = (monthlyRate[id] ?? 0) + n * factor * (priceOf.get(id) ?? 0)
       cityTotal += n
     }
     if (Object.keys(after).length) customers[cityId] = after
@@ -138,7 +144,7 @@ export function updateMobileCustomers(mobile: MobileState, ctx: DemandContext): 
       if (weighted) status[cityId] = { satisfaction: weighted, utilization }
     }
   }
-  return { ...mobile, customers, customerDays, cities: status, month }
+  return { ...mobile, customers, customerDays, monthlyRate, cities: status, month }
 }
 
 export function revenueFactor(t: MobileTariff): number {
@@ -180,9 +186,7 @@ export function monthLost(segment: Pick<MobileState, 'month'>): number {
 /** Schätzung für die Anzeige: Einnahmen pro Monat beim aktuellen Kundenstand (je Tarif oder gesamt). */
 export function estimatedMobileRevenue(mobile: MobileState, tariffId?: number): number {
   let sum = 0
-  for (const t of mobile.tariffs) {
-    if (tariffId !== undefined && t.id !== tariffId) continue
-    sum += tariffTotal(mobile.customers, t.id) * t.price * revenueFactor(t)
-  }
+  for (const [id, v] of Object.entries(mobile.monthlyRate ?? {}))
+    if (tariffId === undefined || Number(id) === tariffId) sum += v
   return Math.round(sum)
 }

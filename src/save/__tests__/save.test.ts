@@ -161,6 +161,20 @@ describe('Spielstand-Format', () => {
     expect(st.automation.abroadDue).toBe(0)
   })
 
+  it('migriert Spielstände der Version 7 (Meilenstein 13, ohne Börse und Sieg)', () => {
+    const game = playedGame()
+    const { equity: _e, victory: _v, ...rest } = game
+    const { regionalPricing: _r, ...market } = game.market
+    const { monthlyRate: _m, ...mobile } = game.mobile
+    const v7 = { ...rest, saveVersion: 7, market, mobile }
+    const st = ok(readSave({ format: SAVE_FORMAT, meta: {}, state: v7 })).file.state
+    expect(st.equity.ownShares).toBe(st.equity.totalShares)
+    expect(st.equity.listed).toBe(false)
+    expect(st.victory).toBeNull()
+    expect(st.market.regionalPricing).toBe(true)
+    expect(st.mobile.monthlyRate).toEqual({})
+  })
+
   it('Firmenname wird bereinigt, Dateiname enthält Firma und Monat', () => {
     expect(cleanCompanyName('  Weser   Funk ')).toBe('Weser Funk')
     expect(cleanCompanyName('   ')).toBe(DEFAULT_COMPANY_NAME)

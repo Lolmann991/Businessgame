@@ -51,4 +51,4 @@ npm run dev
 - [x] Meilenstein 11: Regionen (Niedersachsen → Deutschland → Europa → Welt bei 90 % Versorgung, Fortschrittsanzeige, Lizenzurkunde, Städte Europas und der Welt nachgeladen, Kaufkraft je Land)
 - [x] Meilenstein 12: Satelliten (ab Europa, mit Umlaufbahn auf dem Globus), Partnerverträge, Marketing-Kampagnen, Zufallsereignisse mit Frequenzauktion für 5G
 - [x] Meilenstein 13: Automatischer Ausbau im Ausland (Ausland-App mit sortierbarer Länderliste, Ausbauvertrag, Fortschritt auf dem Globus) und Upgrade-Automatik für Masten und Ortsnetze
-- [ ] Meilenstein 14: Börse/Investoren, Siegesbildschirm, Feinschliff und Balancing
+- [x] Meilenstein 14: Investoren und Börse (Firmenwert, Beteiligungsverträge, Börsengang, Aktienkurs, Kapitalerhöhung, Rückkauf, Dividenden), Siegesurkunde mit Statistik und Endlosspiel, Tarifpreise nach Kaufkraft je Land, Tempo 8×

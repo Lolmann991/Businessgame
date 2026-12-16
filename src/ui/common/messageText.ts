@@ -18,6 +18,7 @@ export function messageText(t: TFunction, m: GameMessage): string {
   if (typeof p.program === 'string') extra.programName = t(`subsidy.program.${p.program}`)
   if (typeof p.rejection === 'string') extra.rejectionText = t(`subsidy.rejection.${p.rejection}`)
   if (typeof p.phase === 'string') extra.phaseName = t(`phase.${p.phase}`)
+  if (typeof p.investor === 'string') extra.investorName = t(`investor.${p.investor}.name`)
   if (typeof p.partner === 'string') extra.partnerName = t(`partner.${p.partner}.name`)
   if (typeof p.campaign === 'string') extra.campaignName = t(`marketing.type.${p.campaign}`)
   if (typeof p.area === 'string') extra.areaName = areaName(p.area)

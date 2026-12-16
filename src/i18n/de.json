@@ -16,7 +16,7 @@
     "title": "Aktennotiz",
     "body": "Willkommen in der Geschäftsführung! Unser Startgebiet ist Niedersachsen. Startkapital: {{money}}.",
     "body2": "Jeden Monat wird abgerechnet. Den Monatsbericht bekommst du hier auf den Tisch, alle Zahlen findest du in der Finanz-App.",
-    "hint": "Leertaste = Pause · 1/2/3 = Tempo · Strg+S = Speichern",
+    "hint": "Leertaste = Pause · 1/2/3/4 = Tempo · Strg+S = Speichern",
     "close": "Los geht's",
     "companyName": "Name deiner Firma",
     "suggest": "Anderen Namen vorschlagen",
@@ -108,7 +108,9 @@
     "partners": "Partnerverträge",
     "licenses": "Lizenzen",
     "abroad": "Auslandsausbau",
-    "automation": "Upgrade-Automatik"
+    "automation": "Upgrade-Automatik",
+    "equity": "Anteilsverkauf / Rückkauf",
+    "dividends": "Dividenden"
   },
   "apps": {
     "network": "Netzausbau",
@@ -139,7 +141,8 @@
     "tab": {
       "overview": "Übersicht",
       "loans": "Kredite",
-      "subsidies": "Förderung"
+      "subsidies": "Förderung",
+      "stock": "Börse"
     }
   },
   "messagesApp": {
@@ -193,7 +196,12 @@
     "abroadDone": "Auslandsausbau abgeschlossen: {{countryName}} ist versorgt und bringt Kunden.",
     "abroadPaused": "Auslandsausbau in {{countryName}} angehalten.",
     "abroadResumed": "Auslandsausbau in {{countryName}} geht weiter.",
-    "autoUpgradeMonth": "Upgrade-Automatik im Vormonat: {{masts}} Masten und {{homes}} Ortsnetze beauftragt, {{amountText}} ausgegeben."
+    "autoUpgradeMonth": "Upgrade-Automatik im Vormonat: {{masts}} Masten und {{homes}} Ortsnetze beauftragt, {{amountText}} ausgegeben.",
+    "investorJoined": "{{investorName}} steigt mit {{percent}} % ein: {{amountText}} frisches Kapital.",
+    "ipoDone": "Börsengang geglückt! Die Aktie ist notiert, {{amountText}} fließen in die Kasse.",
+    "capitalIncrease": "Kapitalerhöhung abgeschlossen: {{amountText}} frisches Kapital.",
+    "buyback": "Aktien zurückgekauft für {{amountText}}. Dein Anteil steigt.",
+    "victory": "Geschafft! Die ganze Welt ist versorgt. Das Spiel geht als Endlosspiel weiter."
   },
   "gameOver": {
     "title": "Insolvenzbescheid",
@@ -350,7 +358,12 @@
     "smsFlat": "SMS-Flat",
     "upTo": "bis {{gen}}",
     "term": "{{n}} Mon.",
-    "noTerm": "ohne Laufzeit"
+    "noTerm": "ohne Laufzeit",
+    "regional": {
+      "title": "Preise nach Kaufkraft",
+      "on": "Im Ausland gilt der Tarifpreis × Kaufkraft des Landes (z. B. Frankreich {{fr}}, Indien {{in}} des deutschen Preises). So bleiben die Tarife überall gleich attraktiv.",
+      "off": "Überall gilt derselbe Preis wie in Deutschland. In ärmeren Ländern ist er dann kaum bezahlbar."
+    }
   },
   "tariffError": {
     "nameEmpty": "Bitte gib dem Tarif einen Namen.",
@@ -854,7 +867,10 @@
     "target": "Ziel {{percent}}",
     "breakdown": "Mobilfunk {{mobile}} · Heiminternet {{internet}} (versorgt = beides)",
     "next": "Ab dem Ziel wird {{phase}} freigeschaltet.",
-    "final": "Die ganze Welt ist freigeschaltet."
+    "final": "Sieg ab {{supply}} versorgten Einwohnern weltweit und {{surface}} ausgeleuchteter Fläche (Satelliten).",
+    "surface": "{{percent}} der Erdoberfläche ausgeleuchtet",
+    "won": "Die ganze Welt ist versorgt – du hast gewonnen! Das Spiel läuft als Endlosspiel weiter.",
+    "certificate": "Siegesurkunde ansehen"
   },
   "regionPaper": {
     "office": "Lizenzamt für Telekommunikation",
@@ -1168,5 +1184,125 @@
     "backlog": "Noch offen",
     "help": "Älteste Technik zuerst, Masten und Ortsnetze abwechselnd. Gebühr {{fee}} pro Monat, solange ein Budget gesetzt ist. {{reserve}} bleiben immer auf dem Konto.",
     "thousand": "{{value}} Tsd. €"
+  },
+  "investor": {
+    "hanseKapital": {
+      "name": "Hanse Kapital",
+      "pitch": "„Wir glauben an Netze aus dem Norden. Für 10 % sind wir dabei.“"
+    },
+    "weserBeteiligung": {
+      "name": "Weser Beteiligungen",
+      "pitch": "„Solides Wachstum, solide Partner. Wir wollen 15 %.“"
+    },
+    "nordlichtVentures": {
+      "name": "Nordlicht Ventures",
+      "pitch": "„Große Pläne brauchen großes Kapital. 20 %, und es kann losgehen.“"
+    }
+  },
+  "stock": {
+    "value": "Firmenwert",
+    "assets": "Anlagen (zu {{factor}} angerechnet)",
+    "profit": "Ertragskraft (Ø Ergebnis × {{months}} Monate)",
+    "cash": "Kontostand",
+    "debt": "Kredite",
+    "price": "Aktienkurs",
+    "fairPrice": "Wert je Aktie",
+    "valueHelp": "Der Firmenwert bestimmt, wie viel Investoren und die Börse für deine Anteile zahlen. Gewinn steigert ihn am stärksten.",
+    "owners": "Eigentümer",
+    "owner": {
+      "own": "Du",
+      "investors": "Investoren",
+      "float": "Streubesitz"
+    },
+    "investors": "Investoren",
+    "noInvestors": "Alle Investoren sind schon eingestiegen.",
+    "stakeFor": "will {{stake}}",
+    "offer": "Angebot: {{money}}",
+    "viewOffer": "Beteiligungsvertrag ansehen",
+    "ipo": "Börsengang",
+    "ipoHelp": "An der Börse verkaufst du neue Aktien an viele Anleger. Danach sind Kapitalerhöhungen und Rückkäufe möglich, der Kurs schwankt mit dem Erfolg.",
+    "ipoPhase": "ab der Region {{phase}}",
+    "ipoValue": "Firmenwert ab {{money}}",
+    "ipoOpen": "Angebot der Banken ansehen",
+    "ipoPaper": "Börsenprospekt",
+    "chart": "Kursverlauf",
+    "chartEmpty": "Der Kursverlauf beginnt mit dem nächsten Monatsabschluss.",
+    "sentiment": "Börsenstimmung: {{value}} gegenüber dem Firmenwert",
+    "increase": "Kapitalerhöhung",
+    "increaseHelp": "Neue Aktien an der Börse ausgeben (5 % unter Kurs, 3 % Bankgebühr).",
+    "increaseButton": "{{stake}} · {{money}}",
+    "increased": "Kapitalerhöhung abgeschlossen.",
+    "buyback": "Aktienrückkauf",
+    "buybackHelp": "Aktien aus dem Streubesitz zurückkaufen (5 % über Kurs). Dein Anteil steigt, die Dividende sinkt.",
+    "buybackButton": "{{stake}} · {{money}}",
+    "boughtBack": "Aktien zurückgekauft.",
+    "dividendHelp": "Monatlich gehen {{payout}} des Betriebsergebnisses anteilig an fremde Anteilseigner (nur bei Gewinn).",
+    "dividendsPaid": "Bisher gezahlt: {{money}}.",
+    "investorSigned": "{{investor}} ist eingestiegen.",
+    "ipoDone": "Börsengang abgeschlossen.",
+    "error": {
+      "unknown": "Unbekannter Investor.",
+      "value": "Erst ab {{minValue}} Firmenwert.",
+      "cooldown": "Die letzte Finanzierungsrunde ist zu frisch: noch {{days}} Tage warten.",
+      "taken": "Dieser Investor ist schon beteiligt.",
+      "control": "Dann hättest du weniger als {{minOwn}} – die Mehrheit muss bei dir bleiben.",
+      "listed": "Die Firma ist schon an der Börse.",
+      "notListed": "Erst nach dem Börsengang möglich.",
+      "phase": "Erst ab der Region Deutschland.",
+      "stake": "Dieser Anteil ist nicht möglich.",
+      "noFloat": "Keine Aktien im Streubesitz.",
+      "noMoney": "Nicht genug Geld auf dem Konto."
+    }
+  },
+  "investorPaper": {
+    "title": "Beteiligungsvertrag",
+    "between": "zwischen {{company}} und {{investor}} über eine Beteiligung durch neue Anteile",
+    "stake": "Anteil nach dem Einstieg",
+    "paid": "Gezahlter Betrag",
+    "shares": "Neue Anteile",
+    "value": "Firmenwert heute",
+    "discount": "Abschlag",
+    "amount": "Auszahlung an dich",
+    "ownAfter": "Dein Anteil danach",
+    "minValue": "Mindest-Firmenwert",
+    "clauses": "§ 1 Der Investor erhält neu ausgegebene Anteile, das Geld fließt in die Firma. § 2 Monatlich {{payout}} des Betriebsergebnisses anteilig als Dividende. § 3 Die Geschäftsführung bleibt bei dir. § 4 Nächste Finanzierungsrunde frühestens nach 6 Monaten.",
+    "signature": "Unterschrift Geschäftsführung",
+    "stamp": "Beteiligt"
+  },
+  "ipoPaper": {
+    "bank": "Konsortium Nordbank & Partner",
+    "title": "Börsengang",
+    "intro": "Angebot für die Erstnotiz der {{company}}: Neue Aktien werden an Anleger verkauft.",
+    "chooseStake": "Anteil neuer Aktien",
+    "price": "Ausgabepreis je Aktie",
+    "shares": "Neue Aktien",
+    "gross": "Emissionserlös",
+    "fee": "Bankgebühr",
+    "listedOn": "An der Börse seit",
+    "firstPrice": "Ausgabepreis",
+    "clauses": "§ 1 Ausgabepreis 10 % unter dem Firmenwert, 5 % Gebühr. § 2 Monatlich {{payout}} des Betriebsergebnisses anteilig als Dividende. § 3 Der Kurs folgt dem Firmenwert und der Börsenstimmung.",
+    "go": "An die Börse gehen",
+    "stamp": "Notiert"
+  },
+  "victoryPaper": {
+    "office": "Weltverband der Netzbetreiber",
+    "title": "Siegesurkunde",
+    "body": "{{company}} versorgt die ganze Welt: mehr als {{supply}} aller Menschen mit Mobilfunk und Internet, {{surface}} der Erdoberfläche aus dem All.",
+    "gameTime": "Spielzeit",
+    "span": "{{from}} bis {{to}}",
+    "realTime": "Echte Spielzeit",
+    "hours": "{{hours}} Std. {{minutes}} Min.",
+    "revenue": "Gesamtumsatz",
+    "mobile": "Mobilfunkkunden",
+    "home": "Internetkunden",
+    "masts": "Gebaute Masten",
+    "dataCenters": "Rechenzentren",
+    "cables": "Verlegte Kabel",
+    "satellites": "Satelliten im Orbit",
+    "countries": "Länder im Auslandsausbau",
+    "ownShare": "Dein Anteil an der Firma",
+    "endless": "Das Spiel geht weiter – baue aus, wie du willst.",
+    "stamp": "Weltweit versorgt",
+    "continue": "Weiterspielen"
   }
 }

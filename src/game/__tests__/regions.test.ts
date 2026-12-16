@@ -56,7 +56,7 @@ describe('Regionen', () => {
     expect(priceIndexFor(m, 'DE')).toBe(1)
     expect(priceIndexFor(m, 'IN')).toBe(COUNTRY_DATA.IN!.priceIndex)
     expect(priceIndexFor(m, 'IN')).toBeLessThan(0.5)
-    expect(priceIndexFor({ priceIndex: { IN: 0.9 } }, 'IN')).toBe(0.9)
+    expect(priceIndexFor({ priceIndex: { IN: 0.9 }, regionalPricing: true }, 'IN')).toBe(0.9)
     expect(priceIndexFor(m, 'ZZ')).toBe(1)
   })
 

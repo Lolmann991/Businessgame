@@ -1,7 +1,10 @@
 import type { ReactNode } from 'react'
 import { House, Smartphone } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { localPriceFactor } from '../../../game/market'
+import { useGameStore } from '../../../store/gameStore'
 import { useUiStore, type Segment } from '../../../store/uiStore'
+import { formatPercent } from '../../common/format'
 
 /** Umschalter Mobilfunk / Heiminternet (gemeinsam für Tarif- und Kunden-App). */
 export function SegmentTabs() {
@@ -60,5 +63,34 @@ export function IconButton({
     >
       {children}
     </button>
+  )
+}
+
+/** Schalter „Preise nach Kaufkraft“: Tarifpreise je Land an die Kaufkraft anpassen (gilt für beide Sparten). */
+export function RegionalPricingToggle() {
+  const { t } = useTranslation()
+  const market = useGameStore((s) => s.game.market)
+  const set = useGameStore((s) => s.setRegionalPricing)
+  const on = market.regionalPricing
+  const example = (iso: string) => formatPercent(localPriceFactor({ ...market, regionalPricing: true }, iso))
+  return (
+    <label className="flex cursor-pointer items-start gap-2 rounded-xl border border-white/10 bg-white/5 p-2.5 text-xs">
+      <input
+        type="checkbox"
+        checked={on}
+        onChange={(e) => set(e.target.checked)}
+        className="mt-0.5 accent-signal"
+      />
+      <span>
+        <span className="font-semibold text-slate-200">{t('tariffs.regional.title')}</span>
+        <br />
+        <span className="text-slate-400">
+          {t(on ? 'tariffs.regional.on' : 'tariffs.regional.off', {
+            fr: example('FR'),
+            in: example('IN'),
+          })}
+        </span>
+      </span>
+    </label>
   )
 }

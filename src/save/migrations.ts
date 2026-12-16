@@ -1,6 +1,7 @@
 import { createAutomationState } from '../game/automation'
 import { createFinanceState } from '../game/banking/types'
 import { dayToDate } from '../game/calendar'
+import { createEquityState } from '../game/equity'
 import { createRegionState } from '../game/regions'
 import { createEventsState } from '../game/events'
 import { createMarketingState } from '../game/marketing'
@@ -83,6 +84,15 @@ export const MIGRATIONS: Record<number, (s: RawState) => RawState> = {
       },
     }
   },
+  // v7 (Meilenstein 13) → v8 (Meilenstein 14): Anteile/Börse, Sieg, Kaufkraft-Preise, Monatsrate je Tarif
+  7: (s) => ({
+    ...s,
+    saveVersion: 8,
+    equity: createEquityState(),
+    victory: null,
+    market: { ...(s.market as object), regionalPricing: true },
+    mobile: { ...(s.mobile as object), monthlyRate: {} },
+  }),
 }
 
 /** Bringt einen Spielstand Schritt für Schritt auf SAVE_VERSION. Wirft bei fehlender Migration. */
@@ -145,5 +155,11 @@ export function isGameState(x: unknown): x is GameState {
   const e = x.events
   if (!isObj(e) || !isNum(e.nextId) || !Array.isArray(e.history) || !Array.isArray(e.modifiers)) return false
   if (!isObj(e.growth) || !Array.isArray(e.licenses) || !isNum(e.nextAuctionDay)) return false
-  return isObj(x.market) && isObj(x.market.priceIndex)
+  const q = x.equity
+  if (!isObj(q) || !isNum(q.totalShares) || !isNum(q.ownShares) || !isNum(q.sentiment)) return false
+  if (!Array.isArray(q.holders) || !Array.isArray(q.priceHistory) || typeof q.listed !== 'boolean')
+    return false
+  if (x.victory !== null && !(isObj(x.victory) && isNum(x.victory.day) && isObj(x.victory.stats)))
+    return false
+  return isObj(x.market) && isObj(x.market.priceIndex) && typeof x.market.regionalPricing === 'boolean'
 }

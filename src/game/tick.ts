@@ -34,6 +34,8 @@ import { partnerFees } from './partners'
 import { advanceResearch } from './research'
 import { advanceAbroad } from './abroad'
 import { advanceAutoUpgrade, closeAutomationMonth } from './automation'
+import { closeEquityMonth } from './equity'
+import { advanceVictory } from './victory'
 import type { GameState, MonthlyReport, SegmentReport } from './state'
 import { worldWithGrowth, type GameWorld } from './world'
 import type { City } from './geo'
@@ -64,6 +66,7 @@ export function advanceDay(state: GameState, baseWorld: GameWorld): GameState {
   // Förderanträge zum neuen Tag entscheiden (Bescheid am Tag `decisionDay`)
   next = advanceSubsidies(next, world)
   next = advanceRegions(next, world)
+  next = advanceVictory(next, world)
   next = advanceEvents(next, baseWorld)
   if (isFirstOfMonth(next.day)) next = closeMonth(next, worldWithGrowth(baseWorld, next.events.growth))
   return next
@@ -185,6 +188,8 @@ export function monthlyItems(state: GameState): MonthlyItem[] {
 export function closeMonth(state: GameState, world: GameWorld): GameState {
   let next = state
   for (const item of monthlyItems(state)) next = book(next, item.category, item.amount)
+  // Dividende aus dem Betriebsergebnis des Monats, Börsenkurs fortschreiben
+  next = closeEquityMonth(next)
   const loans = loanMonth(state)
   next = { ...next, finance: { ...next.finance, loans: loans.loans } }
   for (const loan of loans.paidOff) next = addMessage(next, 'success', 'loanPaidOff', { amount: loan.amount })

@@ -37,7 +37,7 @@ export function useGameLoop(): void {
   }, [speed, ready])
 }
 
-/** Leertaste = Pause/Weiter, Tasten 1–3 = Tempo, Esc = Bauwerkzeug abbrechen. */
+/** Leertaste = Pause/Weiter, Tasten 1–4 = Tempo, Esc = Bauwerkzeug abbrechen. */
 export function useGameHotkeys(): void {
   const togglePause = useGameStore((s) => s.togglePause)
   const setSpeed = useGameStore((s) => s.setSpeed)
@@ -53,6 +53,7 @@ export function useGameHotkeys(): void {
       } else if (e.key === '1') setSpeed(1)
       else if (e.key === '2') setSpeed(2)
       else if (e.key === '3') setSpeed(4)
+      else if (e.key === '4') setSpeed(8)
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)

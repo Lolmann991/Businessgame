@@ -18,8 +18,7 @@ schließlich in die **ganze Welt**.
 
 ### 2.1 Zeit
 
-- **Echtzeit mit Tempo**: Die Zeit läuft in **Tagen**. Man kann **pausieren** und das Tempo auf **1× / 2× / 4×** stellen
-  (ggf. später 8×).
+- **Echtzeit mit Tempo**: Die Zeit läuft in **Tagen**. Man kann **pausieren** und das Tempo auf **1× / 2× / 4× / 8×** stellen.
 - **Bauprojekte** dauern eine bestimmte Anzahl Tage.
 - **Abrechnung monatlich**: Einnahmen aus Tarifen, laufende Kosten, Kreditzinsen und Raten für Länder im Auto-Ausbau.
   Am Monatsende erscheint ein **Monatsbericht auf Papier**.

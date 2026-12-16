@@ -9,7 +9,7 @@ import { MAST_GENERATIONS, MASTS, type MastGeneration } from './data/network'
 import { HOME_COUNTRY, isCityUnlocked, phaseIndex } from './data/regions'
 import { householdsOf, type City } from './geo'
 import { effectiveHomePrice, homeOfferFor } from './home/pricing'
-import { priceIndexFor } from './market'
+import { demandPriceIndex, localPriceFactor, priceIndexFor } from './market'
 import { addMessage } from './messages'
 import { imageDemandFactor, revenueFactor } from './mobile/demand'
 import { offerFor } from './mobile/pricing'
@@ -172,7 +172,8 @@ export function estimatedRevenue(
   generation: MastGeneration,
   homeTech: HomeTech,
 ): number {
-  const index = priceIndexFor(state.market, iso)
+  const index = demandPriceIndex(state.market, iso)
+  const factor = localPriceFactor(state.market, iso)
   const image = imageDemandFactor(state.image)
   const population = cities.reduce((s, c) => s + c.population, 0)
   const households = cities.reduce((s, c) => s + householdsOf(c, HOME_DEMAND.personsPerHousehold), 0)
@@ -180,7 +181,7 @@ export function estimatedRevenue(
   const mobile = offerFor(state.mobile.tariffs, generation, index)
   let mobilePrice = 0
   for (const t of state.mobile.tariffs)
-    mobilePrice += (mobile.shares.get(t.id) ?? 0) * t.price * revenueFactor(t)
+    mobilePrice += (mobile.shares.get(t.id) ?? 0) * t.price * factor * revenueFactor(t)
   const mobileRevenue = population * ABROAD.mobileCoverage * mobile.adoption * image * mobilePrice
 
   const spec = HOME_TECH[homeTech]
@@ -188,7 +189,7 @@ export function estimatedRevenue(
   let homePrice = 0
   for (const t of state.home.tariffs) {
     const share = home.shares.get(t.id) ?? 0
-    homePrice += share * (effectiveHomePrice(t, 0, false) - spec.lineCostPerCustomer)
+    homePrice += share * (effectiveHomePrice(t, 0, false) * factor - spec.lineCostPerCustomer)
   }
   const homeRevenue = households * ABROAD.homeDegree * home.adoption * image * homePrice
   return Math.round(mobileRevenue + homeRevenue)
