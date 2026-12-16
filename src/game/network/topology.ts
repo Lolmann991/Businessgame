@@ -2,6 +2,7 @@ import { dataCenterLevel, type MastGeneration } from '../data/network'
 import type { GameWorld } from '../world'
 import { SATELLITE_SETTINGS, SATELLITES } from '../data/satellites'
 import { coverCity, mastGrid } from './coverage'
+import { betterGeneration, managedCoverage } from './managed'
 import { hasGroundStation, satelliteShares, satelliteSurface, satellitesInOrbit } from './satellites'
 import { mastCapacity } from './tech'
 import { entitiesOf, type EntityRef, type NetworkDerived, type NetworkState } from './types'
@@ -106,6 +107,20 @@ export function recomputeNetwork(net: NetworkState, world: GameWorld): NetworkSt
     }
   }
 
+  // Auslandsausbau: Fremdnetze ergänzen die eigenen Masten (Abdeckung = das Bessere, Kapazität addiert)
+  const managed = managedCoverage(net.abroad, world)
+  const population = net.abroad.length > 0 ? new Map(world.cities.map((c) => [c.id, c.population])) : null
+  for (const [idText, cov] of Object.entries(managed.coverage)) {
+    const id = Number(idText)
+    const before = cityCoverage[id] ?? 0
+    if (cov > before) {
+      reachablePopulation += (cov - before) * (population?.get(id) ?? 0)
+      cityCoverage[id] = cov
+    }
+    cityCapacity[id] = (cityCapacity[id] ?? 0) + managed.capacity[id]!
+    cityGeneration[id] = betterGeneration(cityGeneration[id], managed.generation[id]!)
+  }
+
   // Satelliten: versorgen, was die Masten nicht erreichen (Bodenstation = irgendein fertiges Rechenzentrum)
   const orbit = satellitesInOrbit(net)
   const ground = hasGroundStation(net)
@@ -137,12 +152,15 @@ export function recomputeNetwork(net: NetworkState, world: GameWorld): NetworkSt
     cityCapacity,
     cityGeneration,
     reachablePopulation: Math.round(reachablePopulation),
-    dataCenterCapacity: net.dataCenters
-      .filter((d) => topo.activeDataCenters.has(d.id))
-      .reduce((sum, d) => sum + dataCenterLevel(d.level).capacity, 0),
+    dataCenterCapacity: Math.round(
+      net.dataCenters
+        .filter((d) => topo.activeDataCenters.has(d.id))
+        .reduce((sum, d) => sum + dataCenterLevel(d.level).capacity, 0) + managed.dataCenterCapacity,
+    ),
     onlineHomes: [...topo.onlineHomes].sort((a, b) => a - b),
     onlineSatellites: onlineSatellites.map((s) => s.id),
     satelliteSurface: satelliteSurface(orbit),
+    managedHomes: managed.homes,
   }
   return { ...net, derived }
 }

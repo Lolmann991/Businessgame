@@ -190,6 +190,7 @@ export function InfoPanel() {
           <InfoRow label={t('info.continent')} value={continentKey ? t(`continent.${continentKey}`) : '–'} />
           <InfoRow label={t('info.population')} value={formatNumber(country.properties.population)} />
           <SupplyRows inArea={(c) => countryOf(c) === iso2} />
+          <AbroadRow iso={iso2} />
           <Status {...areaStatus(t, iso2, phase)} />
         </>
       )
@@ -215,12 +216,42 @@ export function InfoPanel() {
   )
 }
 
+/** Stand des Auslandsausbaus eines Landes (nur wenn beauftragt) */
+function AbroadRow({ iso }: { iso: string }) {
+  const { t } = useTranslation()
+  const c = useGameStore((s) => s.game.network.abroad.find((x) => x.iso === iso))
+  const openApp = useUiStore((s) => s.setOpenApp)
+  if (!c) return null
+  const state =
+    c.doneDay !== null ? t('info.abroadDone') : c.paused ? t('info.abroadPaused') : t('info.abroadBuilding')
+  return (
+    <>
+      <InfoRow label={t('info.abroad')} value={`${formatPercent(c.progress)} · ${state}`} />
+      <button
+        type="button"
+        className="mt-1 text-xs text-signal hover:underline"
+        onClick={() => openApp('abroad')}
+      >
+        {t('info.openAbroad')}
+      </button>
+    </>
+  )
+}
+
 /** Heiminternet-Stand einer Stadt im Info-Panel: Ortsnetz anzeigen oder ausbauen. */
 function HomeSummary({ cityId, unlocked }: { cityId: number; unlocked: boolean }) {
   const { t } = useTranslation()
   const net = useGameStore((s) => s.game.network)
   const select = useUiStore((s) => s.select)
   const area = homeAreaOfCity(net, cityId)
+  const managed = net.derived.managedHomes[cityId]
+  if (!area && managed)
+    return (
+      <InfoRow
+        label={t('home.title')}
+        value={`${t(`homeTech.${managed.technology}`)} · ${formatPercent(managed.degree)} · ${t('info.managed')}`}
+      />
+    )
   if (!area) return unlocked ? <HomeBuildForm cityId={cityId} /> : null
   return (
     <>

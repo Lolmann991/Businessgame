@@ -29,10 +29,30 @@ export interface HomeDemandContext {
   boost?: (city: City) => number
 }
 
-/** Ortsnetze, die online sind (fertig gebaut und bis zum Rechenzentrum verbunden), nach Stadt */
+/**
+ * Ortsnetze, die online sind (fertig gebaut und bis zum Rechenzentrum verbunden), nach Stadt. Dazu die
+ * Fremdnetze aus dem Auslandsausbau als gedachte Ortsnetze (ID = −Stadt-ID), wo das eigene schlechter ist.
+ */
 export function onlineHomeAreas(net: NetworkState): Map<number, HomeArea> {
   const online = new Set(net.derived.onlineHomes)
-  return new Map(net.homes.filter((h) => online.has(h.id)).map((h) => [h.cityId, h]))
+  const areas = new Map(net.homes.filter((h) => online.has(h.id)).map((h) => [h.cityId, h]))
+  for (const [idText, m] of Object.entries(net.derived.managedHomes ?? {})) {
+    const cityId = Number(idText)
+    const own = areas.get(cityId)
+    if (own && own.degree >= m.degree) continue
+    areas.set(cityId, {
+      id: -cityId,
+      cityId,
+      lat: 0,
+      lon: 0,
+      households: m.households,
+      technology: m.technology,
+      degree: m.degree,
+      buildDaysLeft: 0,
+      upgrade: null,
+    })
+  }
+  return areas
 }
 
 /** Zufriedenheit mit einem Heiminternet-Tarif. */

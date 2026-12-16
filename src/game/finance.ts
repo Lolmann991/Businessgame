@@ -13,6 +13,8 @@ export const LEDGER_CATEGORIES = [
   'marketing',
   'partners',
   'licenses',
+  'abroad',
+  'automation',
   'research',
   'interest',
   'loans',

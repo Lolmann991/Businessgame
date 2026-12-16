@@ -8,7 +8,7 @@ import { useUiStore } from '../store/uiStore'
 import { useBuildErrorText } from './useBuildErrorText'
 import { vector3ToLatLon } from './coords'
 import type { GeoData } from './geoData'
-import { drawGermanyTexture, drawWorldTexture, GERMANY_BOX } from './mapTexture'
+import { drawGermanyTexture, drawWorldTexture, GERMANY_BOX, type AbroadShading } from './mapTexture'
 import { pickRegion } from './picking'
 
 const D2R = Math.PI / 180
@@ -31,7 +31,18 @@ export function Earth({ data }: { data: GeoData }) {
   const launchSatellite = useGameStore((s) => s.launchSatellite)
   const errorText = useBuildErrorText()
   const phase = useGameStore((s) => s.game.regions.phase)
-  const worldTexture = useMemo(() => makeTexture(drawWorldTexture(data, phase)), [data, phase])
+  // Auslandsausbau in 10-%-Schritten, damit die große Textur nicht täglich neu gezeichnet wird
+  const abroadKey = useGameStore((s) =>
+    s.game.network.abroad.map((c) => `${c.iso}:${Math.floor(c.progress * 10)}:${c.paused ? 1 : 0}`).join(','),
+  )
+  const worldTexture = useMemo(() => {
+    const shading: AbroadShading = {}
+    for (const part of abroadKey ? abroadKey.split(',') : []) {
+      const [iso, step, paused] = part.split(':')
+      shading[iso!] = { progress: Number(step) / 10, paused: paused === '1' }
+    }
+    return makeTexture(drawWorldTexture(data, phase, shading))
+  }, [data, phase, abroadKey])
   const germanyTexture = useMemo(() => makeTexture(drawGermanyTexture(data, phase)), [data, phase])
   const box = GERMANY_BOX
 

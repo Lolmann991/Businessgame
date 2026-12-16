@@ -11,6 +11,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { UpgradeAutomation } from './UpgradeAutomation'
 import { useState } from 'react'
 import {
   CABLE,
@@ -186,6 +187,7 @@ export function NetworkApp() {
       </section>
 
       {net.tech.satelliteModels.length > 0 && <SatelliteTools />}
+      {net.tech.features.includes('autoUpgrade') && <UpgradeAutomation />}
 
       {!allDone && (
         <section>

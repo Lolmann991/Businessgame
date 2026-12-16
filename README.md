@@ -50,4 +50,5 @@ npm run dev
 - [x] Meilenstein 10: Finanzen (Bankkredite mit Kreditrahmen, Laufzeiten, Annuität und Sondertilgung, Kreditvertrag zum Unterschreiben; Breitband- und Mobilfunkförderung für ländliche Städte mit Förderbescheid)
 - [x] Meilenstein 11: Regionen (Niedersachsen → Deutschland → Europa → Welt bei 90 % Versorgung, Fortschrittsanzeige, Lizenzurkunde, Städte Europas und der Welt nachgeladen, Kaufkraft je Land)
 - [x] Meilenstein 12: Satelliten (ab Europa, mit Umlaufbahn auf dem Globus), Partnerverträge, Marketing-Kampagnen, Zufallsereignisse mit Frequenzauktion für 5G
-- [ ] Meilenstein 13: Automatischer Ausbau im Ausland + Upgrade-Automatik
+- [x] Meilenstein 13: Automatischer Ausbau im Ausland (Ausland-App mit sortierbarer Länderliste, Ausbauvertrag, Fortschritt auf dem Globus) und Upgrade-Automatik für Masten und Ortsnetze
+- [ ] Meilenstein 14: Börse/Investoren, Siegesbildschirm, Feinschliff und Balancing

@@ -1,7 +1,7 @@
 import type { HomeTech } from '../data/home'
 import { BUILD_KINDS, type BuildKind, type MastGeneration } from '../data/network'
 import type { SatelliteModel } from '../data/satellites'
-import { BASE_TECH } from '../data/research'
+import { BASE_TECH, type AutomationFeature } from '../data/research'
 
 /** home = Ortsnetz einer Stadt (Heiminternet) */
 export type EntityKind = 'mast' | 'node' | 'dataCenter' | 'home' | 'satellite'
@@ -22,7 +22,7 @@ interface Building {
 export interface Mast extends Building {
   generation: MastGeneration
   /** Laufende Aufrüstung auf eine höhere Generation; bis dahin sendet der Mast mit der alten */
-  upgrade: { generation: MastGeneration; daysLeft: number } | null
+  upgrade: { generation: MastGeneration; daysLeft: number; auto?: boolean } | null
 }
 export type NetNode = Building
 
@@ -46,8 +46,43 @@ export interface HomeArea extends Building {
   technology: HomeTech
   /** Ausbaugrad: Anteil der angeschlossenen Haushalte */
   degree: number
-  /** Laufendes Upgrade; bis es fertig ist, gilt der alte Stand */
-  upgrade: { technology: HomeTech; degree: number; daysLeft: number } | null
+  /** Laufendes Upgrade; bis es fertig ist, gilt der alte Stand. auto = von der Upgrade-Automatik beauftragt */
+  upgrade: { technology: HomeTech; degree: number; daysLeft: number; auto?: boolean } | null
+}
+
+/**
+ * Automatischer Ausbau eines Landes durch einen Generalunternehmer (Auslandsausbau). Kein eigenes Gebäude:
+ * Die Städte des Landes werden nach Größe nach und nach versorgt (siehe network/managed.ts).
+ */
+export interface AbroadCountry {
+  /** ISO-Ländercode */
+  iso: string
+  /** Spieltag des Auftrags */
+  startDay: number
+  /** Fortschritt 0–1 (Anteil der Einwohner der Städte des Landes, größte Städte zuerst) */
+  progress: number
+  /** Gesamtdauer in Tagen */
+  totalDays: number
+  /** Gesamtkosten des Ausbaus */
+  totalCost: number
+  /** Monatsrate während des Ausbaus */
+  monthlyFee: number
+  /** Betriebskosten pro Monat bei vollem Ausbau (anteilig nach Fortschritt) */
+  operatingFee: number
+  /** Netzgeneration und Heiminternet-Technik laut Auftrag */
+  generation: MastGeneration
+  homeTech: HomeTech
+  /** Ausbau angehalten (keine Rate, kein Fortschritt; Betrieb läuft weiter) */
+  paused: boolean
+  /** Tag der Fertigstellung, null solange im Bau */
+  doneDay: number | null
+}
+
+/** Heiminternet eines Fremdnetzes in einer Stadt (abgeleitet) */
+export interface ManagedHome {
+  technology: HomeTech
+  degree: number
+  households: number
 }
 
 export interface Cable {
@@ -79,6 +114,8 @@ export interface NetworkDerived {
   onlineSatellites: number[]
   /** Anteil der Erdoberfläche in der Ausleuchtzone mindestens eines Satelliten (0–1) */
   satelliteSurface: number
+  /** Heiminternet aus dem Auslandsausbau je Stadt-ID (zählt wie ein Ortsnetz, das online ist) */
+  managedHomes: Record<number, ManagedHome>
 }
 
 /**
@@ -101,6 +138,8 @@ export interface NetworkTech {
   /** Faktoren je Bauart aus Partnerverträgen (1 = ohne Partner) */
   costs: Record<BuildKind, number>
   times: Record<BuildKind, number>
+  /** Freigeschaltete Automatik (Upgrade-Automatik, Auslandsausbau) */
+  features: AutomationFeature[]
 }
 
 export interface NetworkState {
@@ -111,6 +150,8 @@ export interface NetworkState {
   homes: HomeArea[]
   cables: Cable[]
   satellites: Satellite[]
+  /** Länder im automatischen Ausbau */
+  abroad: AbroadCountry[]
   tech: NetworkTech
   derived: NetworkDerived
 }
@@ -128,6 +169,7 @@ export function baseTech(): NetworkTech {
     maintenance: 1,
     costs: factors(),
     times: factors(),
+    features: [],
   }
 }
 
@@ -146,6 +188,7 @@ export function emptyDerived(): NetworkDerived {
     onlineHomes: [],
     onlineSatellites: [],
     satelliteSurface: 0,
+    managedHomes: {},
   }
 }
 
@@ -158,6 +201,7 @@ export function createNetworkState(): NetworkState {
     homes: [],
     cables: [],
     satellites: [],
+    abroad: [],
     tech: baseTech(),
     derived: emptyDerived(),
   }

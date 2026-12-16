@@ -1,3 +1,4 @@
+import { createAutomationState } from '../game/automation'
 import { createFinanceState } from '../game/banking/types'
 import { dayToDate } from '../game/calendar'
 import { createRegionState } from '../game/regions'
@@ -67,6 +68,21 @@ export const MIGRATIONS: Record<number, (s: RawState) => RawState> = {
       },
     }
   },
+  // v6 (Meilenstein 12) → v7 (Meilenstein 13): Auslandsausbau und Upgrade-Automatik (vorher nicht erforschbar)
+  6: (s) => {
+    const net = s.network as { tech: object; derived: object }
+    return {
+      ...s,
+      saveVersion: 7,
+      automation: createAutomationState(),
+      network: {
+        ...net,
+        abroad: [],
+        tech: { ...net.tech, features: [] },
+        derived: { ...net.derived, managedHomes: {} },
+      },
+    }
+  },
 }
 
 /** Bringt einen Spielstand Schritt für Schritt auf SAVE_VERSION. Wirft bei fehlender Migration. */
@@ -96,14 +112,17 @@ export function isGameState(x: unknown): x is GameState {
   if (!isObj(x.ledger) || !Array.isArray(x.reports) || !Array.isArray(x.messages)) return false
   const net = x.network
   if (!isObj(net) || !isObj(net.derived) || !isNum(net.nextId)) return false
-  if (!['masts', 'nodes', 'dataCenters', 'cables', 'homes', 'satellites'].every((k) => Array.isArray(net[k])))
-    return false
+  const lists = ['masts', 'nodes', 'dataCenters', 'cables', 'homes', 'satellites', 'abroad']
+  if (!lists.every((k) => Array.isArray(net[k]))) return false
   for (const seg of [x.mobile, x.home]) {
     if (!isObj(seg) || !Array.isArray(seg.tariffs) || !isObj(seg.customers) || !isObj(seg.cities))
       return false
     if (!isObj(seg.month)) return false
   }
-  if (!isObj(net.tech) || !Array.isArray(net.tech.mastGenerations)) return false
+  if (!isObj(net.tech) || !Array.isArray(net.tech.mastGenerations) || !Array.isArray(net.tech.features))
+    return false
+  const a = x.automation
+  if (!isObj(a) || !isObj(a.upgrade) || !isNum(a.abroadDue) || !isNum(a.upgradeDue)) return false
   const r = x.research
   if (
     !isObj(r) ||

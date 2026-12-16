@@ -1,6 +1,6 @@
 import {
   BadgeEuro,
-  Building,
+  Globe2,
   FlaskConical,
   Handshake,
   Mail,
@@ -30,7 +30,7 @@ const APPS: AppDef[] = [
   { id: 'marketing', icon: Megaphone },
   { id: 'research', icon: FlaskConical },
   { id: 'partners', icon: Handshake },
-  { id: 'abroad', icon: Building, milestone: 13 },
+  { id: 'abroad', icon: Globe2 },
   { id: 'messages', icon: Mail },
 ]
 

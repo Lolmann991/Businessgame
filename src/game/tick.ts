@@ -32,13 +32,15 @@ import { advanceEvents, eventDemandFactor } from './events'
 import { advanceMarketing, campaignBoosts, campaignFactor } from './marketing'
 import { partnerFees } from './partners'
 import { advanceResearch } from './research'
+import { advanceAbroad } from './abroad'
+import { advanceAutoUpgrade, closeAutomationMonth } from './automation'
 import type { GameState, MonthlyReport, SegmentReport } from './state'
 import { worldWithGrowth, type GameWorld } from './world'
 import type { City } from './geo'
 
 /**
  * Rückt das Spiel um einen Tag vor. Reine Funktion: gibt einen neuen Zustand zurück.
- * Reihenfolge: Bau → Forschung → Marketing → Kunden (für den abgelaufenen Tag) → Datum → Förderung →
+ * Reihenfolge: Bau → Forschung → Upgrade-Automatik → Auslandsausbau → Marketing → Kunden (für den abgelaufenen Tag) → Datum → Förderung →
  * Regionen → Ereignisse → ggf. Monatsabschluss.
  * `baseWorld` = Weltdaten ohne Bevölkerungsänderungen aus Ereignissen (die werden hier angewendet).
  */
@@ -51,10 +53,12 @@ export function advanceDay(state: GameState, baseWorld: GameWorld): GameState {
   next = { ...next, network }
   if (completed.length > 0) {
     next = { ...next, network: recomputeNetwork(next.network, world) }
-    for (const c of completed) next = completionMessage(next, world, c)
+    for (const c of completed) if (!c.auto) next = completionMessage(next, world, c)
   }
 
   next = advanceResearch(next, world)
+  next = advanceAutoUpgrade(next, world)
+  next = advanceAbroad(next, world)
   next = advanceMarketing(next, world)
   next = { ...updateCustomers(next, world), day: next.day + 1 }
   // Förderanträge zum neuen Tag entscheiden (Bescheid am Tag `decisionDay`)
@@ -167,6 +171,8 @@ export function monthlyItems(state: GameState): MonthlyItem[] {
     { category: 'research', amount: -Math.round(state.research.spent) },
     { category: 'administration', amount: -BALANCING.monthlyAdministrationCost },
     { category: 'partners', amount: -partnerFees(state) },
+    { category: 'abroad', amount: -Math.round(state.automation.abroadDue) },
+    { category: 'automation', amount: -Math.round(state.automation.upgradeDue) },
     { category: 'interest', amount: -loans.interest },
     { category: 'loans', amount: -loans.principal },
   ]
@@ -217,6 +223,7 @@ export function closeMonth(state: GameState, world: GameWorld): GameState {
     research: { ...next.research, spent: 0 },
   }
   next = refreshSubsidyYear(next)
+  next = closeAutomationMonth(next)
   next = addMessage(next, totals.net >= 0 ? 'success' : 'info', 'monthClosed', {
     year: prev.year,
     month: prev.month,

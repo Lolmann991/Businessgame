@@ -37,8 +37,8 @@ export interface SupplyStats {
 export function citySupply(net: NetworkState, cityId: number): { mobile: number; internet: number } {
   const mobile = net.derived.cityCoverage[cityId] ?? 0
   const area = net.homes.find((h) => h.cityId === cityId)
-  const internet =
-    area && area.buildDaysLeft === 0 && net.derived.onlineHomes.includes(area.id) ? area.degree : 0
+  const own = area && area.buildDaysLeft === 0 && net.derived.onlineHomes.includes(area.id) ? area.degree : 0
+  const internet = Math.max(own, net.derived.managedHomes?.[cityId]?.degree ?? 0)
   return { mobile, internet }
 }
 
@@ -50,6 +50,7 @@ export function supplyOf(
 ): SupplyStats {
   const online = new Set(net.derived.onlineHomes)
   const homeByCity = new Map(net.homes.map((h) => [h.cityId, h]))
+  const managed = net.derived.managedHomes ?? {}
   let population = 0
   let mobile = 0
   let internet = 0
@@ -59,7 +60,8 @@ export function supplyOf(
     population += city.population
     const m = net.derived.cityCoverage[city.id] ?? 0
     const area = homeByCity.get(city.id)
-    const i = area && area.buildDaysLeft === 0 && online.has(area.id) ? area.degree : 0
+    const own = area && area.buildDaysLeft === 0 && online.has(area.id) ? area.degree : 0
+    const i = Math.max(own, managed[city.id]?.degree ?? 0)
     mobile += city.population * m
     internet += city.population * i
     supplied += city.population * Math.min(m, i)

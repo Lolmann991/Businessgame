@@ -54,6 +54,8 @@ import { placeBid } from '../game/events'
 import { startCampaign, type CampaignError } from '../game/marketing'
 import { buildSatellite } from '../game/network/satellites'
 import { cancelPartner, signPartner, type PartnerError } from '../game/partners'
+import { startAbroad, toggleAbroadPause, type AbroadError } from '../game/abroad'
+import { setUpgradeSettings, type UpgradeSettings } from '../game/automation'
 import { useSettingsStore } from './settingsStore'
 import { useUiStore } from './uiStore'
 
@@ -64,6 +66,7 @@ export type LoanActionResult = { ok: true; id?: number } | { ok: false; error: L
 export type GrantActionResult = { ok: true; id: number } | { ok: false; error: GrantError }
 export type PartnerActionResult = { ok: true } | { ok: false; error: PartnerError }
 export type CampaignActionResult = { ok: true } | { ok: false; error: CampaignError }
+export type AbroadActionResult = { ok: true } | { ok: false; error: AbroadError }
 export type TariffActionResult =
   { ok: true; id: number } | { ok: false; errors: (TariffError | HomeTariffError)[] }
 
@@ -103,6 +106,11 @@ interface GameStore {
   startCampaign: (type: CampaignType, area: string, weeks: number) => CampaignActionResult
   /** Gebot für die Frequenzauktion (Index der Gebotsstufe oder null = kein Gebot) */
   placeBid: (bid: number | null) => boolean
+  /** Auslandsausbau eines Landes beauftragen */
+  startAbroad: (iso: string, homeTech?: HomeTech) => AbroadActionResult
+  toggleAbroadPause: (iso: string) => AbroadActionResult
+  /** Einstellungen der Upgrade-Automatik */
+  setUpgradeSettings: (patch: Partial<UpgradeSettings>) => boolean
   queueResearch: (id: string) => ResearchActionResult
   unqueueResearch: (id: string) => void
   prioritizeResearch: (id: string) => ResearchActionResult
@@ -236,6 +244,23 @@ export const useGameStore = create<GameStore>()((set, get) => ({
   },
   placeBid: (bid) => {
     const game = placeBid(get().game, bid)
+    if (game) set({ game })
+    return game !== null
+  },
+  startAbroad: (iso, homeTech) => {
+    const r = startAbroad(get().game, get().world, iso, homeTech)
+    if (!r.ok) return r
+    set({ game: r.state })
+    return { ok: true }
+  },
+  toggleAbroadPause: (iso) => {
+    const r = toggleAbroadPause(get().game, iso)
+    if (!r.ok) return r
+    set({ game: r.state })
+    return { ok: true }
+  },
+  setUpgradeSettings: (patch) => {
+    const game = setUpgradeSettings(get().game, patch)
     if (game) set({ game })
     return game !== null
   },

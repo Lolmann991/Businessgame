@@ -50,6 +50,7 @@ export function techOf(done: readonly string[], extras: TechExtras = {}): Networ
           if (!tech.satelliteModels.includes(e.model)) tech.satelliteModels.push(e.model)
           break
         case 'feature':
+          if (!tech.features.includes(e.feature)) tech.features.push(e.feature)
           break
       }
     }

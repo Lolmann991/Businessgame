@@ -14,12 +14,13 @@ import { createEventsState, type EventsState } from './events'
 import { createMarketingState, type MarketingState } from './marketing'
 import { createPartnerState, type PartnerState } from './partners'
 import { createRng, type RngState } from './rng'
+import { createAutomationState, type AutomationState } from './automation'
 
 /**
  * Version des Spielstand-Formats. Bei jeder Änderung an GameState erhöhen und in
  * `src/save/migrations.ts` eine Migration von der Vorversion ergänzen.
  */
-export const SAVE_VERSION = 6
+export const SAVE_VERSION = 7
 
 /**
  * Der komplette Spielzustand. Muss JSON-serialisierbar bleiben (für Speichern/Export).
@@ -66,6 +67,8 @@ export interface GameState {
   marketing: MarketingState
   /** Zufallsereignisse, laufende Wirkungen, Bevölkerungsänderungen, Frequenzlizenzen */
   events: EventsState
+  /** Upgrade-Automatik und Kosten des Auslandsausbaus (die Länder selbst liegen in network.abroad) */
+  automation: AutomationState
 }
 
 export interface MonthlyReport {
@@ -121,5 +124,6 @@ export function createInitialState(seed: number, companyName = DEFAULT_COMPANY_N
     partners: createPartnerState(),
     marketing: createMarketingState(),
     events: createEventsState(),
+    automation: createAutomationState(),
   }
 }

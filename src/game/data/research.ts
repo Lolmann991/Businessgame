@@ -25,8 +25,10 @@ export type ResearchEffect =
   | { kind: 'maintenance'; factor: number }
   /** Satelliten-Modell baubar */
   | { kind: 'satellite'; model: SatelliteModel }
-  /** Spätere Meilensteine: noch ohne Wirkung */
-  | { kind: 'feature'; feature: 'autoAbroad' | 'autoUpgrade' }
+  /** Automatik: Auslandsausbau bzw. Upgrade-Automatik */
+  | { kind: 'feature'; feature: AutomationFeature }
+
+export type AutomationFeature = 'autoAbroad' | 'autoUpgrade'
 
 export interface ResearchSpec {
   id: string
@@ -169,7 +171,7 @@ export const RESEARCH: readonly ResearchSpec[] = [
     effects: [{ kind: 'satellite', model: 'sat2' }],
     minPhase: 'europa',
   },
-  // Automatik (Meilenstein 13)
+  // Automatik: Upgrade-Automatik ab Europa, Auslandsausbau ab Welt (Europa fertig)
   {
     id: 'autoUpgrade',
     branch: 'automation',
@@ -177,7 +179,7 @@ export const RESEARCH: readonly ResearchSpec[] = [
     cost: 2_000_000,
     requires: [],
     effects: [{ kind: 'feature', feature: 'autoUpgrade' }],
-    comingIn: 13,
+    minPhase: 'europa',
   },
   {
     id: 'autoAbroad',
@@ -186,7 +188,7 @@ export const RESEARCH: readonly ResearchSpec[] = [
     cost: 4_000_000,
     requires: ['autoUpgrade'],
     effects: [{ kind: 'feature', feature: 'autoAbroad' }],
-    comingIn: 13,
+    minPhase: 'welt',
   },
 ]
 

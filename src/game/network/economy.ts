@@ -34,6 +34,8 @@ export interface ConstructionResult {
       | 'homeUpgrade'
       | 'mastUpgrade'
     id: number
+    /** Von der Upgrade-Automatik beauftragt (ohne Einzelmeldung) */
+    auto?: boolean
   }[]
 }
 
@@ -74,7 +76,7 @@ export function progressConstruction(net: NetworkState): ConstructionResult {
     network.masts = network.masts.map((m) => {
       if (!m.upgrade) return m
       if (m.upgrade.daysLeft > 1) return { ...m, upgrade: { ...m.upgrade, daysLeft: m.upgrade.daysLeft - 1 } }
-      completed.push({ kind: 'mastUpgrade', id: m.id })
+      completed.push({ kind: 'mastUpgrade', id: m.id, auto: m.upgrade.auto })
       return { ...m, generation: m.upgrade.generation, upgrade: null }
     })
   }
@@ -83,7 +85,7 @@ export function progressConstruction(net: NetworkState): ConstructionResult {
     network.homes = network.homes.map((h) => {
       if (!h.upgrade) return h
       if (h.upgrade.daysLeft > 1) return { ...h, upgrade: { ...h.upgrade, daysLeft: h.upgrade.daysLeft - 1 } }
-      completed.push({ kind: 'homeUpgrade', id: h.id })
+      completed.push({ kind: 'homeUpgrade', id: h.id, auto: h.upgrade.auto })
       return { ...h, technology: h.upgrade.technology, degree: h.upgrade.degree, upgrade: null }
     })
   }

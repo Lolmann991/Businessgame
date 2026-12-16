@@ -65,7 +65,7 @@ describe('Forschungsabteilung', () => {
     let s = createInitialState(1)
     expect(queueResearch(s, 'mobile4g')).toEqual({ ok: false, error: 'requirements' })
     expect(queueResearch(s, 'rocket')).toEqual({ ok: false, error: 'region' }) // Satelliten erst ab Europa
-    expect(queueResearch(s, 'autoUpgrade')).toEqual({ ok: false, error: 'comingLater' })
+    expect(queueResearch(s, 'autoUpgrade')).toEqual({ ok: false, error: 'region' }) // Upgrade-Automatik ab Europa
     s = ok(queueResearch(s, 'mobile3g')).state
     expect(queueResearch(s, 'mobile3g')).toEqual({ ok: false, error: 'queued' })
     s = ok(queueResearch(s, 'mobile4g')).state // Voraussetzung steht schon in der Warteschlange

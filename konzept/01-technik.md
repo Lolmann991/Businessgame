@@ -258,8 +258,8 @@ bussinessgame/
   `recomputeNetwork()` aufgerufen.
 - **Mast-Aufrüstung:** `upgradeMast()` kostet 70 % des Preises der neuen Generation und dauert deren Bauzeit
   (× Bauzeit-Faktor). Bis zum Abschluss funkt der Mast mit der alten Generation (`mast.upgrade`).
-- Satellit und Automatik stehen schon im Baum. Die Satelliten-Forschung ist seit Meilenstein 12 offen, aber erst ab
-  der Region Europa (`minPhase`, Status `region`); die Automatik ist bis Meilenstein 13 gesperrt (`comingIn`).
+- Satellit und Automatik stehen im Baum, beide mit `minPhase` (Status `region`): Satelliten ab Europa,
+  Upgrade-Automatik ab Europa, Auslandsausbau ab Welt. Freigeschaltete Automatik steht in `net.tech.features`.
 - **Anzeige:** Forschungs-App (breiteres Fenster) mit Budget, aktuellem Projekt, Warteschlange und Baum je Zweig;
   Generationswahl im Netzausbau; Aufrüsten im Infofeld eines Masts.
 - Spielstand-Version 3; die Migration von v2 setzt `research.done` passend zu schon gebauten
@@ -377,6 +377,46 @@ bussinessgame/
   - vergibt die 5G-Lizenz, wenn 5G schon erforscht war;
   - ergänzt `network.satellites` und `finance.subsidyBonus` und rechnet `tech` neu.
 
+### 4.10 Auslandsausbau und Upgrade-Automatik (Stand Meilenstein 13)
+
+- **Auslandsausbau** (`src/game/abroad.ts`, Abdeckung in `src/game/network/managed.ts`, Werte in
+  `src/game/data/automation.ts`):
+  - Freigeschaltet mit der Forschung „Automatischer Auslandsausbau“ (nur in Phase Welt). Möglich für jedes Land
+    außer Deutschland, höchstens 6 gleichzeitig im Bau.
+  - **Angebot** (`abroadQuote()`): gerechnet wie der eigene Bau, mit der besten erforschten Mastgeneration und gewählter
+    Heiminternet-Technik:
+    - Masten für 30 % der Einwohner (erwartete Kunden), Ortsnetze für 90 % der Haushalte, Rechenzentren je Kunde;
+    - Partner-Rabatte wirken (`scaledCost()`), +20 % Aufschlag für den Generalunternehmer;
+    - Lohnkosten folgen der Kaufkraft (Faktor 0,4 + 0,6 × Preisindex);
+    - schon selbst versorgte Anteile werden abgezogen.
+    - Bauzeit 4 Monate + 2,5 Monate je 10 Mio. Einwohner, höchstens 36 Monate. Die Monatsrate ist Gesamtpreis /
+      Monate; die Betriebskosten betragen 0,4 % des Preises pro Monat.
+    - Die geschätzten Einnahmen rechnen mit den heutigen Tarifen, dem Preisindex des Landes und dem Image.
+  - **Ablauf:** Der Vertrag liegt als Papier auf dem Tisch (`abroad`). `advanceAbroad()` rückt täglich den
+    Fortschritt vor und rechnet die Rate (im Bau) und den Betrieb (anteilig nach Fortschritt) in
+    `automation.abroadDue` an. Gebucht wird am Monatsende unter `abroad`. Angehalten ruht die Rate, der Betrieb
+    läuft weiter. `recomputeNetwork()` läuft nur alle 2 % Fortschritt.
+  - **Abdeckung:** Der Fortschritt ist der Anteil der Einwohner des Landes; die größten Städte kommen zuerst
+    (`managedCities()`). Versorgte Städte bekommen 95 % Mobilfunk (Generation laut Vertrag) und 90 % Heiminternet
+    (Technik laut Vertrag) mit eigener Kapazität. Die Kapazität kommt auch zu `dataCenterCapacity` dazu.
+    - `derived.managedHomes` sind gedachte Ortsnetze: `onlineHomeAreas()` liefert sie mit ID −Stadt-ID.
+      `supplyOf()`/`citySupply()` zählen sie mit.
+    - Kunden, Zufriedenheit und Einnahmen laufen damit wie im eigenen Netz.
+    - Die Technik bleibt auf dem Stand des Vertrags.
+  - **Anzeige:** Ausland-App mit Länderliste (Suche; sortierbar nach Einwohnern, Kosten, Ertrag, Amortisation) und
+    laufenden Aufträgen. Auf dem Globus sind Länder im Bau gelb und bekommen türkise Streifen, die mit dem
+    Fortschritt breiter werden (in 10-%-Schritten neu gezeichnet); fertige Länder sind türkis.
+- **Upgrade-Automatik** (`src/game/automation.ts`): ab Europa erforschbar, eingestellt im Netzausbau.
+  - Einstellungen: Monatsbudget (Aus … 2,5 Mio. €), Zielgeneration der Masten und Zieltechnik der Ortsnetze.
+    5G hat einen kleineren Funkradius, deshalb ist das Ziel wählbar.
+  - `advanceAutoUpgrade()` beauftragt täglich höchstens 8 Upgrades, die älteste Technik zuerst, Masten und
+    Ortsnetze abwechselnd. Bezahlt wird über die normalen Baufunktionen (Kategorie `construction`). Monatsbudget
+    und Rücklage (100 000 €) werden eingehalten.
+  - Automatische Upgrades tragen `upgrade.auto` und erzeugen keine Einzelmeldung. Zum Monatsende gibt es eine
+    Zusammenfassung (`autoUpgradeMonth`). Die Gebühr von 15 000 € pro Monat wird unter `automation` gebucht.
+- Spielstand-Version 7. Die Migration von v6 ergänzt `network.abroad`, `tech.features`, `derived.managedHomes` und
+  `automation`.
+
 ## 5. Speichern & Laden
 
 - **Automatisches Speichern** im Browser. Spielstände kommen in **IndexedDB** (über `idb-keyval`),
@@ -393,7 +433,7 @@ bussinessgame/
   `src/store/useAutosave.ts` löst das automatische Speichern aus.
   - `format.ts`: Datei = `{ format: 'bussinessgame-save', meta, state }`. `readSave()` prüft die Datei, migriert sie
     und berechnet die Kurzinfo neu. Fehler: `invalidJson`, `notASave`, `tooNew` (neuere Spielversion), `corrupt`.
-  - `migrations.ts`: `SAVE_VERSION` steht in `src/game/state.ts` (aktuell 6). `MIGRATIONS[n]` macht aus Version n
+  - `migrations.ts`: `SAVE_VERSION` steht in `src/game/state.ts` (aktuell 7). `MIGRATIONS[n]` macht aus Version n
     die Version n+1, z. B. 1 → 2: Firmenname ergänzt. Danach prüft `isGameState()` die Struktur grob.
   - `storage.ts`: Schnittstelle `SaveBackend`. Im Browser IndexedDB mit zwei Ablagen (Kurzinfos und Spielstände
     getrennt, damit die Liste schnell lädt). In Tests oder ohne IndexedDB (privates Fenster): Arbeitsspeicher, mit

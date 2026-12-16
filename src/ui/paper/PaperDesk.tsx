@@ -10,6 +10,10 @@ import { REGION_SETTINGS, type RegionPhase } from '../../game/data/regions'
 import { AUCTION } from '../../game/data/events'
 import { PARTNER_SETTINGS, PARTNERS_BY_ID } from '../../game/data/partners'
 import { signBlocker } from '../../game/partners'
+import { abroadBlocker, abroadQuote } from '../../game/abroad'
+import { ABROAD } from '../../game/data/automation'
+import type { HomeTech } from '../../game/data/home'
+import { areaName } from '../common/areaName'
 import { partnerEffectText } from '../common/partnerText'
 import { messageText } from '../common/messageText'
 import { globeView } from '../../globe/globeView'
@@ -53,6 +57,8 @@ export function PaperDesk() {
       return <AuctionSheet />
     case 'event':
       return <EventSheet id={doc.id} />
+    case 'abroad':
+      return <AbroadSheet iso={doc.iso} homeTech={doc.homeTech} />
   }
 }
 
@@ -527,7 +533,7 @@ function PartnerSheet({ id }: { id: string }) {
           value={t('loanPaper.months', { count: PARTNER_SETTINGS.minMonths })}
         />
         {contract && (
-          <PaperRow label={t('loanPaper.signedOn')} value={formatDate(dayToDate(contract.sinceDay))} />
+          <PaperRow label={t('abroadPaper.signedOn')} value={formatDate(dayToDate(contract.sinceDay))} />
         )}
       </div>
       <p className="mt-2 text-xs font-semibold">{t('partnerPaper.services')}</p>
@@ -544,7 +550,7 @@ function PartnerSheet({ id }: { id: string }) {
           <div className="h-7 border-b border-ink/50 font-hand text-xl leading-7">
             {contract ? game.companyName : ''}
           </div>
-          <div className="text-[10px] opacity-60">{t('loanPaper.signature')}</div>
+          <div className="text-[10px] opacity-60">{t('abroadPaper.signature')}</div>
         </div>
         {contract && (
           <span className="stamp -rotate-12 text-xs text-emerald-800">{t('partnerPaper.stamp')}</span>
@@ -567,6 +573,92 @@ function PartnerSheet({ id }: { id: string }) {
                   t(`partners.error.${r.error}`, { phase: t(`phase.${spec.minPhase}`) }),
                 )
               showToast('success', t('partners.signed', { partner: name }))
+            }}
+            className="rounded border border-ink/50 bg-ink/5 px-3 py-1 text-sm font-semibold hover:bg-ink/10"
+          >
+            {t('loanPaper.sign')}
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={() => showDocument(null)}
+          className="rounded border border-ink/30 px-3 py-1 text-sm hover:bg-ink/5"
+        >
+          {contract ? t('report.file') : t('loanPaper.decline')}
+        </button>
+      </div>
+    </Sheet>
+  )
+}
+
+/** Vertrag mit dem Generalunternehmer für den automatischen Ausbau eines Landes. */
+function AbroadSheet({ iso, homeTech }: { iso: string; homeTech?: HomeTech }) {
+  const { t } = useTranslation()
+  const game = useGameStore((s) => s.game)
+  const world = useGameStore((s) => s.world)
+  const start = useGameStore((s) => s.startAbroad)
+  const showDocument = useUiStore((s) => s.showDocument)
+  const showToast = useUiStore((s) => s.showToast)
+  const contract = game.network.abroad.find((c) => c.iso === iso)
+  const offer = contract ? null : abroadQuote(game, world, iso, homeTech)
+  if (!contract && !offer?.ok) return null
+  const q = offer?.ok ? offer.quote : null
+  const blocker = contract ? null : abroadBlocker(game, world, iso)
+  const name = areaName(iso)
+  const totalDays = contract?.totalDays ?? q!.totalDays
+  const generation = contract?.generation ?? q!.generation
+  const tech = contract?.homeTech ?? q!.homeTech
+
+  return (
+    <Sheet rotate={-0.9} wide>
+      <div className="text-[10px] tracking-[0.25em] uppercase opacity-60">{t('abroadPaper.contractor')}</div>
+      <h2 className="text-lg leading-tight font-bold">{t('abroadPaper.title', { country: name })}</h2>
+      <p className="mt-1 text-xs opacity-75">
+        {t('abroadPaper.between', { company: game.companyName, country: name })}
+      </p>
+      <div className="mt-2">
+        {q && <PaperRow label={t('abroadPaper.population')} value={formatNumber(q.population)} />}
+        <PaperRow label={t('abroadPaper.network')} value={`${generation} · ${t(`homeTech.${tech}`)}`} />
+        <PaperRow label={t('abroadPaper.total')} value={formatMoney(contract?.totalCost ?? q!.totalCost)} />
+        <PaperRow
+          label={t('abroadPaper.duration')}
+          value={t('abroad.months', { count: Math.round(totalDays / (365 / 12)) })}
+        />
+        <PaperRow label={t('abroadPaper.rate')} value={formatMoney(contract?.monthlyFee ?? q!.monthlyFee)} />
+        <PaperRow
+          label={t('abroadPaper.operating')}
+          value={formatMoney(contract?.operatingFee ?? q!.operatingFee)}
+        />
+        {q && <PaperRow label={t('abroadPaper.revenue')} value={formatMoney(q.revenue)} />}
+        {contract && (
+          <PaperRow label={t('abroadPaper.signedOn')} value={formatDate(dayToDate(contract.startDay))} />
+        )}
+      </div>
+      <p className="mt-2 text-xs leading-5 opacity-80">{t('abroadPaper.clauses')}</p>
+      <div className="mt-3 flex items-end justify-between gap-2">
+        <div className="min-w-0">
+          <div className="h-7 border-b border-ink/50 font-hand text-xl leading-7">
+            {contract ? game.companyName : ''}
+          </div>
+          <div className="text-[10px] opacity-60">{t('abroadPaper.signature')}</div>
+        </div>
+        {contract && (
+          <span className="stamp -rotate-12 text-xs text-emerald-800">
+            {contract.doneDay !== null ? t('abroadPaper.stampDone') : t('abroadPaper.stamp')}
+          </span>
+        )}
+      </div>
+      {blocker && (
+        <p className="mt-2 text-xs text-stamp">{t(`abroad.error.${blocker}`, { max: ABROAD.maxParallel })}</p>
+      )}
+      <div className="mt-3 flex items-center justify-end gap-3">
+        {!contract && !blocker && (
+          <button
+            type="button"
+            onClick={() => {
+              const r = start(iso, tech)
+              if (!r.ok) return showToast('error', t(`abroad.error.${r.error}`, { max: ABROAD.maxParallel }))
+              showToast('success', t('abroad.started', { country: name }))
             }}
             className="rounded border border-ink/50 bg-ink/5 px-3 py-1 text-sm font-semibold hover:bg-ink/10"
           >

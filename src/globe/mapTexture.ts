@@ -20,7 +20,14 @@ export const MAP_COLORS = {
   stateUnlocked: '#78c264',
   stateLocked: '#c4d0b9',
   countryUnlocked: '#8cc878',
+  /** Auslandsausbau: Baustelle (noch offener Teil), fertiger Teil, angehalten */
+  abroadStart: '#efc14e',
+  abroadDone: '#2fb3a3',
+  abroadPaused: '#b8b09a',
 } as const
+
+/** Stand des Auslandsausbaus je ISO-Code für die Einfärbung: Fortschritt 0–1, angehalten */
+export type AbroadShading = Record<string, { progress: number; paused: boolean }>
 
 /** Ausschnitt in Grad, für den eine Detail-Textur gezeichnet wird. */
 export interface GeoBox {
@@ -34,6 +41,8 @@ export interface GeoBox {
 export const GERMANY_BOX: GeoBox = { lonMin: 5.5, lonMax: 15.5, latMin: 47.0, latMax: 55.2 }
 
 const D2R = Math.PI / 180
+/** Streifenbreite für den Fortschritt des Auslandsausbaus (Pixel der Welt-Textur) */
+const ABROAD_STRIPE_PX = 10
 
 /** Erzeugt eine equirektangulare Projektion, die genau den Ausschnitt auf die Leinwand abbildet. */
 function boxProjection(box: GeoBox, width: number) {
@@ -47,8 +56,16 @@ function boxProjection(box: GeoBox, width: number) {
     ])
 }
 
-/** Welt-Textur: Ozean, Gradnetz, Länder nach Kontinent eingefärbt, freigeschaltete Länder (ab Europa) grün. */
-export function drawWorldTexture(data: GeoData, phase: RegionPhase, width = 4096): HTMLCanvasElement {
+/**
+ * Welt-Textur: Ozean, Gradnetz, Länder nach Kontinent eingefärbt, freigeschaltete Länder (ab Europa) grün,
+ * Länder im Auslandsausbau von Gelb (Baustelle) nach Türkis (fertig).
+ */
+export function drawWorldTexture(
+  data: GeoData,
+  phase: RegionPhase,
+  abroad: AbroadShading = {},
+  width = 4096,
+): HTMLCanvasElement {
   const canvas = document.createElement('canvas')
   canvas.width = width
   canvas.height = width / 2
@@ -70,10 +87,27 @@ export function drawWorldTexture(data: GeoData, phase: RegionPhase, width = 4096
     path(country as GeoPermissibleObjects)
     const unlocked =
       phaseIndex(phase) >= phaseIndex('europa') && isCityUnlocked({ state: country.properties.iso2 }, phase)
-    ctx.fillStyle = unlocked
-      ? MAP_COLORS.countryUnlocked
-      : (MAP_COLORS.continent[country.properties.continent] ?? MAP_COLORS.landFallback)
+    const build = abroad[country.properties.iso2]
+    ctx.fillStyle = build
+      ? build.progress >= 1
+        ? MAP_COLORS.abroadDone
+        : build.paused
+          ? MAP_COLORS.abroadPaused
+          : MAP_COLORS.abroadStart
+      : unlocked
+        ? MAP_COLORS.countryUnlocked
+        : (MAP_COLORS.continent[country.properties.continent] ?? MAP_COLORS.landFallback)
     ctx.fill()
+    // Fortschritt als Streifen, die mit dem Ausbau breiter werden (bis die Fläche ganz türkis ist)
+    if (build && build.progress > 0 && build.progress < 1) {
+      const [[x0, y0], [x1, y1]] = path.bounds(country as GeoPermissibleObjects)
+      ctx.save()
+      ctx.clip()
+      ctx.fillStyle = MAP_COLORS.abroadDone
+      for (let x = Math.floor(x0); x < x1; x += ABROAD_STRIPE_PX)
+        ctx.fillRect(x, y0, ABROAD_STRIPE_PX * build.progress, y1 - y0)
+      ctx.restore()
+    }
   }
   return canvas
 }

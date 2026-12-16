@@ -1,3 +1,4 @@
+import type { HomeTech } from '../game/data/home'
 import { create } from 'zustand'
 import type { MastGeneration } from '../game/data/network'
 import type { RegionPhase } from '../game/data/regions'
@@ -47,6 +48,8 @@ export type PaperDocument =
   | { kind: 'auction' }
   /** Schreiben zu einem Ereignis */
   | { kind: 'event'; id: number }
+  /** Vertrag für den Auslandsausbau eines Landes (Angebot oder laufend) */
+  | { kind: 'abroad'; iso: string; homeTech?: HomeTech }
   | null
 
 /** Aktives Bauwerkzeug. Beim Kabel merkt es sich den ersten angeklickten Anschluss. */

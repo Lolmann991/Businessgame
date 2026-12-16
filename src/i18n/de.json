@@ -54,7 +54,13 @@
     "utilization": "Auslastung",
     "problems": "Gründe",
     "supplied": "Versorgt (Mobilfunk + Internet)",
-    "supplyParts": "Mobilfunk / Internet"
+    "supplyParts": "Mobilfunk / Internet",
+    "managed": "Auslandsausbau",
+    "abroad": "Auslandsausbau",
+    "abroadDone": "fertig",
+    "abroadPaused": "angehalten",
+    "abroadBuilding": "im Bau",
+    "openAbroad": "Zur Ausland-App"
   },
   "continent": {
     "europe": "Europa",
@@ -100,7 +106,9 @@
     "lineRental": "Leitungsmiete",
     "loans": "Kredite (Auszahlung/Tilgung)",
     "partners": "Partnerverträge",
-    "licenses": "Lizenzen"
+    "licenses": "Lizenzen",
+    "abroad": "Auslandsausbau",
+    "automation": "Upgrade-Automatik"
   },
   "apps": {
     "network": "Netzausbau",
@@ -180,7 +188,12 @@
         "lost": "Frequenzauktion verloren: Ein anderer Anbieter hat mehr geboten. Die nächste Runde kommt in einem halben Jahr.",
         "skipped": "Frequenzauktion ohne dein Gebot beendet. Die nächste Runde kommt in einem halben Jahr."
       }
-    }
+    },
+    "abroadStarted": "Auslandsausbau in {{countryName}} beauftragt: Fertig in etwa {{months}} Monaten.",
+    "abroadDone": "Auslandsausbau abgeschlossen: {{countryName}} ist versorgt und bringt Kunden.",
+    "abroadPaused": "Auslandsausbau in {{countryName}} angehalten.",
+    "abroadResumed": "Auslandsausbau in {{countryName}} geht weiter.",
+    "autoUpgradeMonth": "Upgrade-Automatik im Vormonat: {{masts}} Masten und {{homes}} Ortsnetze beauftragt, {{amountText}} ausgegeben."
   },
   "gameOver": {
     "title": "Insolvenzbescheid",
@@ -661,11 +674,11 @@
       },
       "autoUpgrade": {
         "name": "Automatische Aufrüstung",
-        "desc": "Das Netz rüstet veraltete Anlagen selbstständig auf."
+        "desc": "Rüstet Masten und Ortsnetze selbstständig auf – bis zu einem Monatsbudget, einstellbar im Netzausbau. Ab Europa."
       },
       "autoAbroad": {
         "name": "Automatischer Auslandsausbau",
-        "desc": "Das Unternehmen baut in neuen Ländern selbstständig ein Grundnetz auf."
+        "desc": "Ein Generalunternehmer baut ganze Länder gegen eine feste Monatsrate aus (App „Ausland“). Ab Welt."
       }
     },
     "effect": {
@@ -1057,5 +1070,103 @@
       "good": "Gute Nachricht",
       "notice": "Zur Kenntnis"
     }
+  },
+  "abroad": {
+    "summary": "Aufträge im Bau",
+    "monthly": "Kosten: {{money}} / Monat",
+    "help": "Der Generalunternehmer baut Mobilfunk und Heiminternet, die größten Städte zuerst. Die Rate läuft bis zur Fertigstellung, danach nur Betriebskosten. Auf dem Globus: gelb = im Bau, türkis = fertig.",
+    "running": "Laufende Aufträge",
+    "countries_one": "{{count}} Land",
+    "countries_other": "{{count}} Länder",
+    "search": "Land suchen …",
+    "sortBy": "Sortieren:",
+    "sort": {
+      "population": "Einwohner",
+      "cost": "Kosten",
+      "profit": "Ertrag",
+      "payback": "Amortisation"
+    },
+    "col": {
+      "country": "Land",
+      "population": "Einwohner",
+      "cost": "Kosten",
+      "profit": "Ertrag/Monat"
+    },
+    "more": "… und {{count}} weitere. Suche nutzen, um sie zu finden.",
+    "noMatch": "Kein Land gefunden.",
+    "homeTech": "Heiminternet:",
+    "mobileGen": "Mobilfunk {{generation}}",
+    "d": {
+      "cost": "Gesamtkosten",
+      "duration": "Bauzeit",
+      "rate": "Monatsrate im Bau",
+      "operating": "Betrieb nach Fertigstellung",
+      "revenue": "Geschätzte Einnahmen / Monat",
+      "ownSupply": "Schon selbst versorgt"
+    },
+    "months_one": "{{count}} Monat",
+    "months_other": "{{count}} Monate",
+    "estimateHint": "Schätzung mit den heutigen Tarifen und dem Marktpreis im Land. Ertrag = Einnahmen − Betrieb.",
+    "viewContract": "Vertrag ansehen",
+    "contract": "Vertrag",
+    "pause": "Anhalten",
+    "resume": "Fortsetzen",
+    "progress_one": "{{percent}} · noch etwa {{count}} Monat",
+    "progress_other": "{{percent}} · noch etwa {{count}} Monate",
+    "paused": "{{percent}} · angehalten",
+    "doneSince": "Fertig seit {{date}}",
+    "rate": "Rate {{money}} / Monat",
+    "operating": "Betrieb {{money}} / Monat",
+    "startsTomorrow": "Die Arbeiten beginnen morgen.",
+    "started": "Auftrag für {{country}} unterschrieben.",
+    "locked": "Auslandsausbau noch gesperrt",
+    "needPhase": "Region {{phase}} freigeschaltet (Europa zu 90 % versorgt)",
+    "needResearch": "Forschung „{{name}}“",
+    "lockedHelp": "Danach kannst du ganze Länder automatisch ausbauen lassen: Land wählen, Vertrag unterschreiben, monatlich zahlen.",
+    "error": {
+      "locked": "Der Auslandsausbau ist noch nicht freigeschaltet.",
+      "homeCountry": "Deutschland baust du selbst aus.",
+      "region": "Dieses Land liegt noch nicht in einer freigeschalteten Region.",
+      "noCities": "In diesem Land gibt es keine spielbaren Städte.",
+      "active": "Für dieses Land läuft schon ein Auftrag.",
+      "maxParallel": "Höchstens {{max}} Länder gleichzeitig im Bau.",
+      "ownNetwork": "Dieses Land versorgst du schon selbst.",
+      "needsResearch": "Diese Heiminternet-Technik ist noch nicht erforscht.",
+      "notActive": "Kein Auftrag für dieses Land.",
+      "done": "Der Ausbau ist schon fertig."
+    }
+  },
+  "abroadPaper": {
+    "contractor": "Konsortium Weltnetzbau",
+    "title": "Ausbauvertrag {{country}}",
+    "between": "zwischen {{company}} (Auftraggeber) und dem Konsortium Weltnetzbau (Generalunternehmer) über den Netzausbau in {{country}}",
+    "population": "Einwohner (Städte)",
+    "network": "Netz",
+    "total": "Gesamtpreis",
+    "duration": "Bauzeit",
+    "rate": "Monatsrate im Bau",
+    "operating": "Betrieb nach Fertigstellung",
+    "revenue": "Geschätzte Einnahmen / Monat",
+    "clauses": "§ 1 Ausbau der Städte nach Größe. § 2 Rate monatlich bis zur Fertigstellung, Betrieb anteilig für fertige Teile. § 3 Anhalten jederzeit möglich; die Rate ruht, der Betrieb läuft weiter. § 4 Die Technik bleibt auf dem Stand des Vertrags.",
+    "stamp": "Im Bau",
+    "stampDone": "Fertiggestellt",
+    "signedOn": "Unterschrieben am",
+    "signature": "Unterschrift Auftraggeber"
+  },
+  "autoUpgrade": {
+    "title": "Upgrade-Automatik",
+    "budget": "Budget",
+    "off": "Aus",
+    "masts": "Masten",
+    "homes": "Ortsnetze",
+    "none": "Nicht",
+    "upTo": "bis {{target}}",
+    "mastHint": "Masten bis {{generation}} aufrüsten. Achtung: {{generation}} funkt nur {{radius}} km weit.",
+    "spent": "Diesen Monat ausgegeben",
+    "thisMonth": "Diesen Monat beauftragt",
+    "counts": "{{masts}} Masten · {{homes}} Ortsnetze",
+    "backlog": "Noch offen",
+    "help": "Älteste Technik zuerst, Masten und Ortsnetze abwechselnd. Gebühr {{fee}} pro Monat, solange ein Budget gesetzt ist. {{reserve}} bleiben immer auf dem Konto.",
+    "thousand": "{{value}} Tsd. €"
   }
 }

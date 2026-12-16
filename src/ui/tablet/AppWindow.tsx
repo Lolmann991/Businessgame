@@ -1,6 +1,7 @@
 import { X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useUiStore } from '../../store/uiStore'
+import { AbroadApp } from './apps/AbroadApp'
 import { FinanceApp } from './apps/FinanceApp'
 import { MarketingApp } from './apps/MarketingApp'
 import { MessagesApp } from './apps/MessagesApp'
@@ -44,6 +45,7 @@ export function AppWindow() {
           {openApp === 'research' && <ResearchApp />}
           {openApp === 'marketing' && <MarketingApp />}
           {openApp === 'partners' && <PartnersApp />}
+          {openApp === 'abroad' && <AbroadApp />}
         </div>
       </div>
     </div>

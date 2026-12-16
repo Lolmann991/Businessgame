@@ -28,3 +28,5 @@
 - Nach jeder Änderung an Forschung, Partnerverträgen, Lizenzen oder Ereignis-Faktoren `refreshTech()` aus `src/game/techState.ts` aufrufen. Kosten und Bauzeiten nur über `scaledCost()`/`scaledDays()` mit der Bauart rechnen.
 - `advanceDay()` bekommt immer die Basiswelt (`baseWorld` im Store), nie die gewachsene Welt; das Städtewachstum (`events.growth`) wendet es selbst über `worldWithGrowth()` an.
 - Zufall (Ereignisse, Auktion) nur über `state.rng` (`nextRandom()`), nie `Math.random()`.
+- Auslandsausbau in `src/game/abroad.ts` (Angebot, Auftrag, Fortschritt), die Abdeckung der Fremdnetze in `src/game/network/managed.ts`; Upgrade-Automatik und Automatik-Kosten in `src/game/automation.ts`; Werte in `src/game/data/automation.ts`.
+- Heiminternet-Versorgung einer Stadt immer über `onlineHomeAreas()` bzw. `citySupply()` lesen, nicht direkt aus `net.homes`: Fremdnetze aus dem Auslandsausbau stehen in `derived.managedHomes`.
