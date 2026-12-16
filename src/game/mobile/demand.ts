@@ -3,7 +3,8 @@ import type { MastGeneration } from '../data/network'
 import { DEMAND } from '../data/tariffs'
 import type { City } from '../geo'
 import { dataCenterShare, utilizationOf, type DataCenterShare } from '../customers/capacity'
-import { flowCity, type FlowRow } from '../customers/flow'
+import { flowCity, isRotationDay, rotationEvery, type FlowRow } from '../customers/flow'
+import { BALANCING } from '../data/balancing'
 import { averageSatisfaction, congestionFactor, type Satisfaction } from '../customers/satisfaction'
 import { cityCustomers, monthLostTotal, totalCustomers } from '../customers/types'
 import { countryOf, demandPriceIndex, localPriceFactor, type MarketState } from '../market'
@@ -23,6 +24,10 @@ export interface DemandContext {
   dataCenter?: DataCenterShare
   /** Nachfrage-Faktor je Stadt (Marketing, Ereignisse); ohne Angabe 1 */
   boost?: (city: City) => number
+  /** Schon berechnete Ziele je Stadt (`mobileCityTargets()` mit demselben Kontext), spart eine Rechnung */
+  targets?: Map<number, number>
+  /** Spieltag für die rollierende Aktualisierung (`isRotationDay()`); ohne Angabe jede Stadt täglich */
+  day?: number
 }
 
 const cityIndex = new WeakMap<readonly City[], Map<number, City>>()
@@ -84,7 +89,7 @@ export function updateMobileCustomers(mobile: MobileState, ctx: DemandContext): 
   const cities = citiesById(world)
   const offerCache = offerCacheFor(mobile)
   const term = new Map(mobile.tariffs.map((t) => [t.id, DEMAND.termChurnFactor[t.termMonths] ?? 1]))
-  const targets = mobileCityTargets(mobile, ctx)
+  const targets = ctx.targets ?? mobileCityTargets(mobile, ctx)
   const dc =
     ctx.dataCenter ??
     dataCenterShare(totalMobileCustomers(mobile), sumTargets(targets), net.dataCenterCapacity)
@@ -96,10 +101,40 @@ export function updateMobileCustomers(mobile: MobileState, ctx: DemandContext): 
   const priceOf = new Map(mobile.tariffs.map((t) => [t.id, t.price * revenueFactor(t)]))
   const month = { ...mobile.month, lost: { ...mobile.month.lost } }
 
+  // Zufriedenheit je Tarif hängt nur von Generation, Preisindex, Auslastung und Image ab: ohne Stau (Normalfall)
+  // für alle Städte mit gleicher Generation und gleichem Land nur einmal rechnen
+  const satCache = new Map<string, Map<number, ReturnType<typeof satisfactionOf>>>()
+  const satFor = (t: MobileTariff, gen: MastGeneration, index: number, congestion: number) => {
+    if (congestion < 1) return satisfactionOf(t, gen, index, congestion, image)
+    const key = `${gen}:${index}`
+    let byTariff = satCache.get(key)
+    if (!byTariff) satCache.set(key, (byTariff = new Map()))
+    let sat = byTariff.get(t.id)
+    if (!sat) byTariff.set(t.id, (sat = satisfactionOf(t, gen, index, congestion, image)))
+    return sat
+  }
+
   const cityIds = new Set([...Object.keys(mobile.customers), ...Object.keys(net.cityCoverage)].map(Number))
+  // Ohne Spieltag (Tests, Vorschau) rechnet jede Stadt täglich
+  const every = ctx.day === undefined ? 1 : rotationEvery(cityIds.size, BALANCING.customerCitiesPerDay)
   for (const cityId of cityIds) {
     const city = cities.get(cityId)
     if (!city) continue
+    const kept = mobile.customers[cityId]
+    if (kept && !isRotationDay(cityId, ctx.day, every)) {
+      // Heute nicht dran: Kunden bleiben, Kundentage und Monatsrate laufen weiter
+      const factor = localPriceFactor(market, countryOf(city))
+      for (const idText in kept) {
+        const id = Number(idText)
+        const n = kept[id]! * factor
+        customerDays[id] = (customerDays[id] ?? 0) + n
+        monthlyRate[id] = (monthlyRate[id] ?? 0) + n * (priceOf.get(id) ?? 0)
+      }
+      customers[cityId] = kept
+      const st = mobile.cities[cityId]
+      if (st) status[cityId] = st
+      continue
+    }
     const noService = (net.cityCoverage[cityId] ?? 0) <= 0
     const gen = net.cityGeneration[cityId] ?? '2G'
     const country = countryOf(city)
@@ -122,11 +157,11 @@ export function updateMobileCustomers(mobile: MobileState, ctx: DemandContext): 
         tariffId: t.id,
         current,
         target: want * share,
-        sat: satisfactionOf(t, gen, index, congestion, image),
+        sat: satFor(t, gen, index, congestion),
         termFactor: term.get(t.id) ?? 1,
       })
     }
-    const { after } = flowCity(rows, want, noService, DEMAND, month)
+    const { after } = flowCity(rows, want, noService, DEMAND, month, kept ? every : 1)
 
     let cityTotal = 0
     for (const [idText, n] of Object.entries(after)) {
@@ -145,6 +180,16 @@ export function updateMobileCustomers(mobile: MobileState, ctx: DemandContext): 
     }
   }
   return { ...mobile, customers, customerDays, monthlyRate, cities: status, month }
+}
+
+/**
+ * Kundenservice eines Monats (positiver Betrag): je Kunde und Tag anteilig, nach Kaufkraft gewichtet
+ * (die Kundentage sind schon mit dem Preisfaktor des Landes gewichtet).
+ */
+export function mobileServiceCost(mobile: MobileState, daysInMonth: number, perCustomer: number): number {
+  let days = 0
+  for (const v of Object.values(mobile.customerDays)) days += v
+  return Math.round((days / daysInMonth) * perCustomer)
 }
 
 export function revenueFactor(t: MobileTariff): number {

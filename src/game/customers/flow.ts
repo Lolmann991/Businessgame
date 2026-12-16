@@ -31,8 +31,26 @@ export interface FlowResult {
   gains: Record<number, number>
 }
 
+/** Anteil nach `days` Tagen, wenn pro Tag der Anteil `rate` wirkt (bei einem Tag genau `rate`). */
+function overDays(rate: number, days: number): number {
+  return days === 1 ? rate : 1 - (1 - Math.min(1, rate)) ** days
+}
+
 /**
- * Ein Tag Kundenbewegung in einer Stadt (für eine Sparte). Schreibt die Monatsstatistik in `month`.
+ * Rollierende Aktualisierung: Bei sehr vielen Städten rechnet jede Stadt nur alle `every` Tage (dann für `every`
+ * Tage auf einmal). Bis `perDay` Städte gilt `every = 1`, also täglich wie bisher.
+ */
+export function rotationEvery(cityCount: number, perDay: number): number {
+  return Math.max(1, Math.ceil(cityCount / perDay))
+}
+
+/** Ist die Stadt heute mit der vollen Rechnung dran? */
+export function isRotationDay(cityId: number, day: number | undefined, every: number): boolean {
+  return every <= 1 || day === undefined || (cityId + day) % every === 0
+}
+
+/**
+ * Kundenbewegung in einer Stadt (für eine Sparte) über `days` Tage (normal einer). Schreibt die Monatsstatistik in `month`.
  * 1. Kündigungen nach Zufriedenheit plus Abwanderung aus Tarifen über ihrem Ziel.
  * 2. Wer einen Tarif verlässt, weil er nicht mehr passt, wechselt zuerst in eigene Tarife mit Bedarf.
  * 3. Neukunden schließen langsam die Lücke zum Ziel, insgesamt nur bis zum Ziel der Stadt (`want`).
@@ -43,14 +61,15 @@ export function flowCity(
   noService: boolean,
   params: FlowParams,
   month: MonthStats,
+  days = 1,
 ): FlowResult {
   const addLost = (reason: ChurnReason, n: number) => {
     if (n > 0) month.lost[reason] = (month.lost[reason] ?? 0) + n
   }
   const losses = rows.map((r) => {
-    const satLoss = noService ? 0 : r.current * churnRate(r.sat.total) * r.termFactor
+    const satLoss = noService ? 0 : r.current * overDays(churnRate(r.sat.total) * r.termFactor, days)
     const moveFactor = noService ? params.noServiceChurnFactor : r.termFactor
-    const moveRaw = Math.max(0, r.current - r.target) * params.dailyChurn * moveFactor
+    const moveRaw = Math.max(0, r.current - r.target) * overDays(params.dailyChurn * moveFactor, days)
     const loss = Math.min(r.current, satLoss + moveRaw)
     return { loss, move: loss - Math.min(loss, satLoss) }
   })
@@ -60,7 +79,8 @@ export function flowCity(
   const gapSum = gaps.reduce((s, g) => s + g, 0)
   const switched = Math.min(moveSum, gapSum)
   const transferIn = gaps.map((g) => (gapSum > 0 ? (switched * g) / gapSum : 0))
-  const grows = rows.map((r, i) => Math.max(0, r.target - r.current - transferIn[i]!) * params.dailyGrowth)
+  const growth = overDays(params.dailyGrowth, days)
+  const grows = rows.map((r, i) => Math.max(0, r.target - r.current - transferIn[i]!) * growth)
   const kept = rows.reduce((s, r, i) => s + r.current - losses[i]!.loss + transferIn[i]!, 0)
   const growSum = grows.reduce((s, g) => s + g, 0)
   const scale = growSum > 0 ? Math.min(1, Math.max(0, want - kept) / growSum) : 0

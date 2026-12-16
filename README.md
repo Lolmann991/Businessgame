@@ -35,6 +35,7 @@ npm run dev
 | `npm run lint`   | ESLint                                           |
 | `npm run format` | Prettier                                         |
 | `npm run test`   | Vitest (Spiellogik)                              |
+| `npm run sim`    | Balancing-Simulation: Bot spielt bis zum Sieg    |
 
 ## Status
 

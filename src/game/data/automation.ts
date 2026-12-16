@@ -6,8 +6,11 @@
 export const ABROAD = {
   /** Mobilfunk-Abdeckung einer fertig ausgebauten Stadt */
   mobileCoverage: 0.95,
-  /** Ausbaugrad des Heiminternets einer fertig ausgebauten Stadt */
-  homeDegree: 0.9,
+  /**
+   * Ausbaugrad des Heiminternets einer fertig ausgebauten Stadt. Liegt über der Siegschwelle (90 % versorgt),
+   * damit fertige Länder sicher zählen.
+   */
+  homeDegree: 0.95,
   /**
    * Kostenrechnung wie beim eigenen Bau: Masten für diesen Anteil der Einwohner (erwartete Kunden) …
    */
@@ -28,8 +31,8 @@ export const ABROAD = {
   /** Kundenkapazität der Fremdnetze je abgedecktem Einwohner bzw. Haushalt (so bemessen, dass sie nicht bremst) */
   mobileCapacityPerPerson: 0.6,
   homeCapacityPerHousehold: 0.5,
-  /** Höchstens so viele Länder gleichzeitig im Ausbau */
-  maxParallel: 6,
+  /** Höchstens so viele Länder gleichzeitig im Ausbau (bei 6 dauerte die ganze Welt rund 16 Jahre, bei 10 rund 9) */
+  maxParallel: 10,
   /** Ab so viel eigener Versorgung im Land gibt es keinen Auftrag mehr (lohnt nicht) */
   maxOwnSupply: 0.9,
 } as const

@@ -1,7 +1,7 @@
 import { dataCenterLevel, type MastGeneration } from '../data/network'
 import type { GameWorld } from '../world'
 import { SATELLITE_SETTINGS, SATELLITES } from '../data/satellites'
-import { coverCity, mastGrid } from './coverage'
+import { cachedCoverCity, mastGrid } from './coverage'
 import { betterGeneration, managedCoverage } from './managed'
 import { hasGroundStation, satelliteShares, satelliteSurface, satellitesInOrbit } from './satellites'
 import { mastCapacity } from './tech'
@@ -83,7 +83,7 @@ export function recomputeNetwork(net: NetworkState, world: GameWorld): NetworkSt
   for (const city of world.cities) {
     const candidates = grid.near(city)
     if (candidates.length === 0) continue
-    const cov = coverCity(city, candidates)
+    const cov = cachedCoverCity(city, candidates)
     if (cov.fraction <= 0) continue
     cityCoverage[city.id] = cov.fraction
     reachablePopulation += city.population * cov.fraction

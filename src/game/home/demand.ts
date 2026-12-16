@@ -1,6 +1,7 @@
 import { HOME_DEMAND, HOME_TECH } from '../data/home'
 import { dataCenterShare, type DataCenterShare } from '../customers/capacity'
-import { flowCity, type FlowRow } from '../customers/flow'
+import { flowCity, isRotationDay, rotationEvery, type FlowRow } from '../customers/flow'
+import { BALANCING } from '../data/balancing'
 import {
   averageSatisfaction,
   combineSatisfaction,
@@ -27,6 +28,10 @@ export interface HomeDemandContext {
   dataCenter?: DataCenterShare
   /** Nachfrage-Faktor je Stadt (Marketing, Ereignisse); ohne Angabe 1 */
   boost?: (city: City) => number
+  /** Schon berechnete Ziele je Stadt (`homeCityTargets()` mit demselben Kontext), spart eine Rechnung */
+  targets?: Map<number, number>
+  /** Spieltag für die rollierende Aktualisierung (`isRotationDay()`); ohne Angabe jede Stadt täglich */
+  day?: number
 }
 
 /**
@@ -96,7 +101,7 @@ export function homeCityTargets(home: HomeState, ctx: HomeDemandContext): Map<nu
 export function updateHomeCustomers(home: HomeState, ctx: HomeDemandContext): HomeState {
   const cities = citiesById(ctx.world)
   const areas = onlineHomeAreas(ctx.net)
-  const targets = homeCityTargets(home, ctx)
+  const targets = ctx.targets ?? homeCityTargets(home, ctx)
   const dc =
     ctx.dataCenter ??
     dataCenterShare(totalCustomers(home.customers), sumTargets(targets), ctx.net.derived.dataCenterCapacity)
@@ -111,15 +116,37 @@ export function updateHomeCustomers(home: HomeState, ctx: HomeDemandContext): Ho
   let lineCostDays = home.lineCostDays
   const month = { ...home.month, lost: { ...home.month.lost } }
 
+  const tariffOf = new Map(home.tariffs.map((t) => [t.id, t]))
   const cityIds = new Set([...Object.keys(home.customers).map(Number), ...areas.keys()])
+  // Ohne Spieltag (Tests, Vorschau) rechnet jede Stadt täglich
+  const every = ctx.day === undefined ? 1 : rotationEvery(cityIds.size, BALANCING.customerCitiesPerDay)
   for (const cityId of cityIds) {
     const city = cities.get(cityId)
     if (!city) continue
     const area = areas.get(cityId)
     const noService = !area
-    const index = demandPriceIndex(ctx.market, countryOf(city))
     const factor = localPriceFactor(ctx.market, countryOf(city))
     const combo = comboShareOf(cityCustomers(ctx.mobileCustomers, cityId), city.population)
+    const kept = home.customers[cityId]
+    if (kept && !isRotationDay(cityId, ctx.day, every)) {
+      // Heute nicht dran: Kunden bleiben, Einnahmen und Leitungsmiete laufen weiter
+      let keptTotal = 0
+      for (const idText in kept) {
+        const id = Number(idText)
+        const t = tariffOf.get(id)
+        if (!t) continue
+        const perDay = kept[id]! * effectiveHomePrice(t, combo, false) * factor
+        revenueDays[id] = (revenueDays[id] ?? 0) + perDay
+        monthlyRate[id] = (monthlyRate[id] ?? 0) + perDay
+        keptTotal += kept[id]!
+      }
+      if (area) lineCostDays += keptTotal * HOME_TECH[area.technology].lineCostPerCustomer * factor
+      customers[cityId] = kept
+      const st = home.cities[cityId]
+      if (st) status[cityId] = st
+      continue
+    }
+    const index = demandPriceIndex(ctx.market, countryOf(city))
     const lineMbit = area ? HOME_TECH[area.technology].speedMbit : 0
     const offer = homeOfferFor(home.tariffs, lineMbit, index, combo)
     const want = noService ? 0 : (targets.get(cityId) ?? 0) * dc.scale
@@ -138,22 +165,23 @@ export function updateHomeCustomers(home: HomeState, ctx: HomeDemandContext): Ho
         termFactor: term.get(t.id) ?? 1,
       })
     }
-    const { after, gains } = flowCity(rows, want, noService, HOME_DEMAND, month)
+    const { after, gains } = flowCity(rows, want, noService, HOME_DEMAND, month, kept ? every : 1)
 
     let cityTotal = 0
     for (const [idText, n] of Object.entries(after)) {
       const id = Number(idText)
-      const t = home.tariffs.find((x) => x.id === id)!
+      const t = tariffOf.get(id)!
       const perDay = n * effectiveHomePrice(t, combo, false) * factor
       revenueDays[id] = (revenueDays[id] ?? 0) + perDay
       monthlyRate[id] = (monthlyRate[id] ?? 0) + perDay
       cityTotal += n
     }
     for (const [idText, n] of Object.entries(gains)) {
-      const t = home.tariffs.find((x) => x.id === Number(idText))!
+      const t = tariffOf.get(Number(idText))!
       setupFees[t.id] = (setupFees[t.id] ?? 0) + n * t.setupFee * factor
     }
-    if (area) lineCostDays += cityTotal * HOME_TECH[area.technology].lineCostPerCustomer
+    // Leitungsmiete folgt wie die Tarifpreise der Kaufkraft des Landes
+    if (area) lineCostDays += cityTotal * HOME_TECH[area.technology].lineCostPerCustomer * factor
     if (Object.keys(after).length) customers[cityId] = after
     if (area) {
       const weighted = averageSatisfaction(
