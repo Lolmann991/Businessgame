@@ -14,7 +14,7 @@ import type { SaveMeta } from '../../../save/format'
 export function SavesApp() {
   const { t } = useTranslation()
   const game = useGameStore((s) => s.game)
-  const { saves, persistent, ready, gameId, lastSavedAt } = useSaveStore()
+  const { saves, persistent, ready, gameId, lastSavedAt, protectedStorage } = useSaveStore()
   const store = useSaveStore.getState
   const autosaveOn = useSettingsStore((s) => s.autosave)
   const setSettings = useSettingsStore((s) => s.set)
@@ -33,6 +33,23 @@ export function SavesApp() {
         <p className="rounded-lg bg-amber-400/15 px-3 py-2 text-xs text-amber-200">
           {t('saves.notPersistent')}
         </p>
+      )}
+      {ready && persistent && protectedStorage === true && (
+        <p className="rounded-lg bg-emerald-400/10 px-3 py-2 text-xs text-emerald-200">
+          {t('saves.protected')}
+        </p>
+      )}
+      {ready && persistent && protectedStorage === false && (
+        <div className="rounded-lg bg-amber-400/15 px-3 py-2 text-xs text-amber-200">
+          <p>{t('saves.notProtected')}</p>
+          <button
+            type="button"
+            onClick={() => void store().protectStorage()}
+            className="mt-1.5 rounded-md border border-amber-200/40 px-2 py-0.5 hover:bg-amber-200/10"
+          >
+            {t('saves.protectButton')}
+          </button>
+        </div>
       )}
 
       <Section title={t('saves.current')}>

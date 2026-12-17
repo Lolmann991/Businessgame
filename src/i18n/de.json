@@ -561,7 +561,7 @@
     "slotName": "Name des Spielstands",
     "save": "Speichern",
     "noGame": "Starte zuerst ein Spiel oder lade einen Spielstand.",
-    "autosave": "Automatisch speichern (jeden Monat und beim Verlassen der Seite)",
+    "autosave": "Automatisch speichern (jede Minute, jeden Monat und beim Verlassen der Seite)",
     "exportCurrent": "Als Datei exportieren",
     "newGame": "Neues Spiel",
     "list": "Gespeicherte Spiele ({{count}})",
@@ -569,7 +569,7 @@
     "loading": "Spielstände werden geladen …",
     "import": "Datei importieren",
     "slots": "{{count}} von {{max}} eigenen Plätzen belegt",
-    "help": "Spielstände liegen nur in diesem Browser. Für ein anderes Gerät: exportieren und dort importieren. Automatische Spielstände gibt es für die letzten 3 Spiele.",
+    "help": "Spielstände liegen nur in diesem Browser. Für ein anderes Gerät oder als Sicherung: exportieren und dort importieren. Automatische Spielstände gibt es für die letzten 10 Spiele.",
     "auto": "Auto",
     "thisGame": "dieses Spiel",
     "load": "Laden",
@@ -591,8 +591,12 @@
       "corrupt": "Der Spielstand ist beschädigt und kann nicht geladen werden.",
       "tooMany": "Alle {{max}} Plätze sind belegt. Lösche oder überschreibe einen Spielstand.",
       "storage": "Speichern fehlgeschlagen. Vielleicht ist der Speicher des Browsers voll.",
-      "noGame": "Es läuft noch kein Spiel."
-    }
+      "noGame": "Es läuft noch kein Spiel.",
+      "autosave": "Automatisches Speichern fehlgeschlagen. Exportiere den Spielstand als Datei (Spielstände-App)."
+    },
+    "protected": "Der Browser hält die Spielstände dauerhaft fest.",
+    "notProtected": "Der Browser hat keinen dauerhaften Speicher zugesagt. Er darf die Spielstände bei Speichermangel, nach längerer Pause (Safari: 7 Tage) oder mit „Daten beim Schließen löschen“ entfernen. Exportiere wichtige Stände als Datei.",
+    "protectButton": "Dauerhaft speichern erlauben"
   },
   "research": {
     "budget": "Forschungsbudget",

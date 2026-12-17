@@ -531,9 +531,14 @@ bussinessgame/
     Hinweis in der Oberfläche.
   - `manager.ts`: Speichern, Überschreiben, Laden, Import, Autosave.
 - **Speicherplätze:** bis zu 20 eigene Plätze. Dazu ein automatischer Platz je Spiel (`auto-<gameId>`); die letzten
-  3 Spiele bleiben erhalten. Die Spielkennung `gameId` bleibt über alle Spielstände eines Spiels gleich.
-- **Automatisch gespeichert** wird nach jedem Monatsabschluss und beim Verstecken oder Verlassen des Tabs. Das ist
-  in den Spielständen abschaltbar. **Strg+S** speichert sofort. Nicht gespeichert wird vor dem ersten Spieltag und
+  10 Spiele bleiben erhalten (`MAX_AUTOSAVES`). Die Spielkennung `gameId` bleibt über alle Spielstände eines Spiels gleich.
+- **Automatisch gespeichert** wird jede Minute (nur wenn sich der Spielstand geändert hat), nach jedem
+  Monatsabschluss und beim Verstecken oder Verlassen des Tabs. Das ist in den Spielständen abschaltbar. Schlägt das
+  Speichern fehl (z. B. Speicher voll), kommt höchstens alle 5 Minuten eine Meldung.
+- **Dauerhafter Speicher:** Ohne Zusage darf der Browser IndexedDB bei Speichermangel löschen (Safari auch nach 7
+  Tagen ohne Besuch). Beim Start, bei einem neuen Spiel und nach dem Laden bittet `requestPersistence()`
+  (`navigator.storage.persist()`) darum. Die Spielstände-App zeigt, ob der Speicher geschützt ist, mit Knopf zum
+  erneuten Anfragen und dem Rat, Spielstände zu exportieren. **Strg+S** speichert sofort. Nicht gespeichert wird vor dem ersten Spieltag und
   nach der Insolvenz.
 - **Spielzeit:** Echtzeit, in der der Tab sichtbar ist und ein Spiel läuft. Sie steht in der Kurzinfo, nicht im
   `GameState`, weil die Spiellogik keine Systemuhr kennt.

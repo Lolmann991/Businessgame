@@ -3,7 +3,7 @@ import { createSaveFile, readSave, type LoadResult, type SaveMeta } from './form
 import type { SaveBackend } from './storage'
 
 /** So viele automatische Spielstände (verschiedener Spiele) bleiben erhalten */
-export const MAX_AUTOSAVES = 3
+export const MAX_AUTOSAVES = 10
 /** Höchstzahl eigener Speicherplätze */
 export const MAX_MANUAL_SAVES = 20
 

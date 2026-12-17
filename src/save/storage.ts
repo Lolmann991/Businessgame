@@ -63,3 +63,19 @@ export async function createBrowserBackend(): Promise<SaveBackend> {
     return createMemoryBackend()
   }
 }
+
+/**
+ * Bittet den Browser, die Spielstände dauerhaft zu behalten (Storage API). Ohne diese Zusage darf er sie bei
+ * Speichermangel oder nach längerer Pause löschen. true = geschützt, false = abgelehnt, null = nicht verfügbar.
+ */
+export async function requestPersistence(ask: boolean): Promise<boolean | null> {
+  const storage = typeof navigator === 'undefined' ? undefined : navigator.storage
+  if (!storage?.persisted) return null
+  try {
+    if (await storage.persisted()) return true
+    if (!ask || !storage.persist) return false
+    return await storage.persist()
+  } catch {
+    return null
+  }
+}

@@ -9,7 +9,12 @@ import {
   type SaveMeta,
 } from '../save/format'
 import { autosave, importSave, loadSave, MAX_MANUAL_SAVES, saveToSlot } from '../save/manager'
-import { createBrowserBackend, createMemoryBackend, type SaveBackend } from '../save/storage'
+import {
+  createBrowserBackend,
+  createMemoryBackend,
+  requestPersistence,
+  type SaveBackend,
+} from '../save/storage'
 import { useGameStore } from './gameStore'
 
 export type SaveError = 'tooMany' | 'storage' | 'noGame'
@@ -20,6 +25,13 @@ interface SaveStore {
   ready: boolean
   /** false: Browser speichert nicht dauerhaft (Spielstände nur bis zum Neuladen) */
   persistent: boolean
+  /**
+   * Hat der Browser zugesagt, die Spielstände nicht von sich aus zu löschen? null = unbekannt (API fehlt).
+   * Ohne Zusage darf er sie bei Speichermangel oder nach längerer Pause entfernen.
+   */
+  protectedStorage: boolean | null
+  /** Dauerhaften Speicher anfragen (bei einer Nutzeraktion: Firefox fragt dann nach) */
+  protectStorage: () => Promise<void>
   /** Alle Spielstände, neueste zuerst */
   saves: SaveMeta[]
   /** Kennung des laufenden Spiels; null = noch kein Spiel gestartet oder geladen */
@@ -89,6 +101,11 @@ export const useSaveStore = create<SaveStore>()((set, get) => {
   return {
     ready: false,
     persistent: false,
+    protectedStorage: null,
+    protectStorage: async () => {
+      if (!backend.persistent || get().protectedStorage) return
+      set({ protectedStorage: await requestPersistence(true) })
+    },
     saves: [],
     gameId: null,
     lastSavedAt: null,
@@ -101,11 +118,14 @@ export const useSaveStore = create<SaveStore>()((set, get) => {
         backend = createMemoryBackend()
       }
       set({ ready: true, persistent: backend.persistent })
+      // Chrome und Edge sagen dauerhaften Speicher oft ohne Rückfrage zu; Firefox fragt nach
+      if (backend.persistent) set({ protectedStorage: await requestPersistence(true) })
     },
     newGame: (companyName) => {
       useGameStore.getState().startGame(newSeed(), companyName)
       playMs = 0
       set({ gameId: newId(), lastSavedAt: null })
+      void get().protectStorage()
     },
     saveAs: (name) => {
       if (get().saves.filter((m) => !m.auto).length >= MAX_MANUAL_SAVES)
@@ -126,6 +146,7 @@ export const useSaveStore = create<SaveStore>()((set, get) => {
         useGameStore.getState().loadGame(r.file.state)
         playMs = r.file.meta.playSeconds * 1000
         set({ gameId: r.file.meta.gameId, lastSavedAt: r.file.meta.savedAt })
+        void get().protectStorage()
       }
       return r
     },
