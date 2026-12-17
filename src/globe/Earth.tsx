@@ -1,10 +1,12 @@
 import { useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
 import type { ThreeEvent } from '@react-three/fiber'
 import { CanvasTexture, SRGBColorSpace } from 'three'
 import { isCityUnlocked } from '../game/data/regions'
 import { useGameStore } from '../store/gameStore'
 import { useHoverStore } from '../store/hoverStore'
 import { useUiStore } from '../store/uiStore'
+import { formatMoney } from '../ui/common/format'
 import { useBuildErrorText } from './useBuildErrorText'
 import { vector3ToLatLon } from './coords'
 import type { GeoData } from './geoData'
@@ -29,6 +31,8 @@ export function Earth({ data }: { data: GeoData }) {
   const showToast = useUiStore((s) => s.showToast)
   const place = useGameStore((s) => s.place)
   const launchSatellite = useGameStore((s) => s.launchSatellite)
+  const buildAreaAt = useGameStore((s) => s.buildArea)
+  const { t } = useTranslation()
   const errorText = useBuildErrorText()
   const phase = useGameStore((s) => s.game.regions.phase)
   // Auslandsausbau in 10-%-Schritten, damit die große Textur nicht täglich neu gezeichnet wird
@@ -57,6 +61,13 @@ export function Earth({ data }: { data: GeoData }) {
     }
     if (tool.kind === 'cable') {
       showToast('info', errorText('needEntity'))
+      return
+    }
+    // Flächenbau: nur Städte in freigeschalteten Regionen werden geplant, der Kreis darf über Grenzen reichen
+    if (tool.kind === 'area') {
+      const r = buildAreaAt({ lat, lon }, tool.settings)
+      if (!r.ok) showToast('error', errorText(r.reason))
+      else showToast('success', t('area.built', { ...r, cost: formatMoney(r.cost) }))
       return
     }
     // Satelliten dürfen überall stehen (auch über dem Meer); versorgt werden nur spielbare Städte

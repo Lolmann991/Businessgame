@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanCompanyName, DEFAULT_COMPANY_NAME } from '../../game/data/company'
 import type { City } from '../../game/geo'
 import { buildCable, buildDataCenter, buildMast, buildNode } from '../../game/network/build'
@@ -10,7 +10,7 @@ import type { GameWorld } from '../../game/world'
 import { createSaveFile, exportFileName, parseSaveText, readSave, saveFileText, SAVE_FORMAT } from '../format'
 import { autosave, autosaveId, importSave, latestSave, loadSave, MAX_AUTOSAVES, saveToSlot } from '../manager'
 import { MIGRATIONS } from '../migrations'
-import { createMemoryBackend } from '../storage'
+import { createMemoryBackend, requestPersistence } from '../storage'
 
 const town: City = { id: 1, name: 'Kleinstadt', state: 'DE-NI', lat: 52.5, lon: 9.5, population: 40_000 }
 const world: GameWorld = { cities: [town] }
@@ -234,5 +234,30 @@ describe('Speicherplätze', () => {
       error: 'notASave',
     })
     expect((await backend.list()).map((m) => m.id)).toEqual(['neu'])
+  })
+})
+
+describe('Dauerhafter Speicher', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('ohne Storage-API: unbekannt', async () => {
+    vi.stubGlobal('navigator', {})
+    expect(await requestPersistence(true)).toBeNull()
+  })
+
+  it('schon geschützt: keine Rückfrage', async () => {
+    const persist = vi.fn(async () => true)
+    vi.stubGlobal('navigator', { storage: { persisted: async () => true, persist } })
+    expect(await requestPersistence(true)).toBe(true)
+    expect(persist).not.toHaveBeenCalled()
+  })
+
+  it('fragt nur, wenn gewünscht, und meldet die Antwort', async () => {
+    const persist = vi.fn(async () => false)
+    vi.stubGlobal('navigator', { storage: { persisted: async () => false, persist } })
+    expect(await requestPersistence(false)).toBe(false)
+    expect(persist).not.toHaveBeenCalled()
+    expect(await requestPersistence(true)).toBe(false)
+    expect(persist).toHaveBeenCalledOnce()
   })
 })

@@ -3,6 +3,7 @@ import { create } from 'zustand'
 import type { MastGeneration } from '../game/data/network'
 import type { RegionPhase } from '../game/data/regions'
 import type { SatelliteModel } from '../game/data/satellites'
+import type { AreaSettings } from '../game/network/areaBuild'
 import type { EntityKind, EntityRef } from '../game/network/types'
 
 export type Selection =
@@ -65,6 +66,8 @@ export type Tool =
   | { kind: 'dataCenter' }
   | { kind: 'cable'; from?: EntityRef }
   | { kind: 'satellite'; model: SatelliteModel }
+  /** Flächenbau: alles im Kreis um den Mauszeiger auf einmal */
+  | { kind: 'area'; settings: AreaSettings }
   | null
 
 /** Globus-Ansicht (konzept/02-spielfunktionen.md, Abschnitt 11) */

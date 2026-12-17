@@ -135,7 +135,10 @@ export function mastGrid(masts: readonly Mast[]): { near: (city: { lat: number; 
       const lon = Math.floor(city.lon / GRID_DEG)
       const cos = Math.max(0.02, Math.cos((city.lat * Math.PI) / 180))
       const dLat = Math.ceil(MAX_REACH_KM / (KM_PER_DEG_LAT * GRID_DEG))
-      const dLon = Math.min(Math.ceil(180 / GRID_DEG), Math.ceil(MAX_REACH_KM / (KM_PER_DEG_LAT * cos * GRID_DEG)))
+      const dLon = Math.min(
+        Math.ceil(180 / GRID_DEG),
+        Math.ceil(MAX_REACH_KM / (KM_PER_DEG_LAT * cos * GRID_DEG)),
+      )
       const out: Mast[] = []
       for (let a = lat - dLat; a <= lat + dLat; a++) {
         for (let o = lon - dLon; o <= lon + dLon; o++) {

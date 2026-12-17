@@ -38,11 +38,11 @@ export type AbroadError =
   | 'done'
 export type AbroadResult = { ok: true; state: GameState } | { ok: false; error: AbroadError }
 
-/** Auslandsausbau erforscht und Phase Welt erreicht? */
+/** Auslandsausbau erforscht und Region `ABROAD.unlockPhase` (Europa) erreicht? */
 export function abroadUnlocked(state: GameState): boolean {
   return (
     state.network.tech.features.includes('autoAbroad') &&
-    phaseIndex(state.regions.phase) >= phaseIndex('welt')
+    phaseIndex(state.regions.phase) >= phaseIndex(ABROAD.unlockPhase)
   )
 }
 

@@ -8,7 +8,8 @@
  */
 import { readFileSync, writeFileSync } from 'node:fs'
 import { it } from 'vitest'
-import { abroadCountries, abroadQuote, startAbroad } from '../game/abroad'
+import { countryOf } from '../game/market'
+import { abroadCountries, abroadQuote, abroadUnlocked, startAbroad } from '../game/abroad'
 import { ABROAD } from '../game/data/automation'
 import { hasFeature, setUpgradeSettings } from '../game/automation'
 import { creditLine, takeLoan } from '../game/banking/loans'
@@ -74,11 +75,11 @@ const RESEARCH_ORDER = [
   'massiveMimo',
   'greenPower',
   'autoUpgrade',
+  'autoAbroad',
   'rocket',
   'satellite2',
   'fiber',
   'mobile5g',
-  'autoAbroad',
 ]
 
 // ---------------------------------------------------------------- Weltdaten
@@ -145,8 +146,8 @@ class Bot {
     }
     s = this.dataCenterCapacity(s)
     s = this.buildCities(s)
+    if (abroadUnlocked(s)) s = this.abroad(s)
     if (s.regions.phase === 'welt') {
-      s = this.abroad(s)
       s = this.satellites(s)
     } else if (s.regions.phase === 'europa' && s.money > 80_000_000) {
       s = this.satellites(s)
@@ -358,8 +359,15 @@ class Bot {
     const reserve = Math.max(300_000, (s.reports.at(-1)?.expenses ?? 0) * 0.5)
     const gen = this.bestGeneration(s)
     const homeTech = s.network.tech.homeTechs.at(-1) ?? 'dsl'
+    // Länder mit Auslandsauftrag baut der Generalunternehmer, nicht der Bot
+    const contracted = new Set(s.network.abroad.map((a) => a.iso))
     const cities = world.cities
-      .filter((c) => isCityUnlocked(c, s.regions.phase) && !s.network.derived.managedHomes?.[c.id])
+      .filter(
+        (c) =>
+          isCityUnlocked(c, s.regions.phase) &&
+          !s.network.derived.managedHomes?.[c.id] &&
+          !contracted.has(countryOf(c)),
+      )
       .sort((a, b) => b.population - a.population)
     let budgetLeft = 3_000 // höchstens so viele Bauaktionen pro Monat (Rechenzeit)
     // 1. Abdeckung und Ortsnetz, größte Städte zuerst
@@ -430,13 +438,20 @@ class Bot {
       .filter((x) => x.q.ok)
       .map((x) => ({ iso: x.c.iso, q: (x.q as Extract<typeof x.q, { ok: true }>).quote }))
       .sort((a, b) => a.q.totalCost / Math.max(1, a.q.revenue) - b.q.totalCost / Math.max(1, b.q.revenue))
+    // Alle laufenden Raten zusammen höchstens die Hälfte der Monatseinnahmen (sonst droht die Pleite)
+    const limit = (s.reports.at(-1)?.income ?? 0) * 0.5
+    let committed = s.network.abroad
+      .filter((c) => c.doneDay === null && !c.paused)
+      .reduce((sum, c) => sum + c.monthlyFee, 0)
     for (const { iso, q } of list) {
       if (s.network.abroad.filter((c) => c.doneDay === null).length >= ABROAD.maxParallel) break
+      if (committed + q.monthlyFee > limit) continue
       // Rücklage: drei Monatsraten
       if (s.money < q.monthlyFee * 3) continue
       const r = startAbroad(s, world, iso)
       if (r.ok) {
         s = r.state
+        committed += q.monthlyFee
         this.actions++
       }
     }

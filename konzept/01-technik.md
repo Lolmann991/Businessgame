@@ -259,7 +259,7 @@ bussinessgame/
 - **Mast-Aufrüstung:** `upgradeMast()` kostet 70 % des Preises der neuen Generation und dauert deren Bauzeit
   (× Bauzeit-Faktor). Bis zum Abschluss funkt der Mast mit der alten Generation (`mast.upgrade`).
 - Satellit und Automatik stehen im Baum, beide mit `minPhase` (Status `region`): Satelliten ab Europa,
-  Upgrade-Automatik ab Europa, Auslandsausbau ab Welt. Freigeschaltete Automatik steht in `net.tech.features`.
+  Upgrade-Automatik und Auslandsausbau ab Europa. Freigeschaltete Automatik steht in `net.tech.features`.
 - **Anzeige:** Forschungs-App (breiteres Fenster) mit Budget, aktuellem Projekt, Warteschlange und Baum je Zweig;
   Generationswahl im Netzausbau; Aufrüsten im Infofeld eines Masts.
 - Spielstand-Version 3; die Migration von v2 setzt `research.done` passend zu schon gebauten
@@ -381,8 +381,8 @@ bussinessgame/
 
 - **Auslandsausbau** (`src/game/abroad.ts`, Abdeckung in `src/game/network/managed.ts`, Werte in
   `src/game/data/automation.ts`):
-  - Freigeschaltet mit der Forschung „Automatischer Auslandsausbau“ (nur in Phase Welt). Möglich für jedes Land
-    außer Deutschland, höchstens 10 gleichzeitig im Bau.
+  - Freigeschaltet mit der Forschung „Automatischer Auslandsausbau“ (ab Phase Europa, `ABROAD.unlockPhase`).
+    Möglich für jedes Land der freigeschalteten Regionen außer Deutschland, höchstens 10 gleichzeitig im Bau.
   - **Angebot** (`abroadQuote()`): gerechnet wie der eigene Bau, mit der besten erforschten Mastgeneration und gewählter
     Heiminternet-Technik:
     - Masten für 30 % der Einwohner (erwartete Kunden), Ortsnetze für 90 % der Haushalte, Rechenzentren je Kunde;
@@ -459,7 +459,28 @@ bussinessgame/
 - Spielstand-Version 8. Die Migration von v7 ergänzt `equity`, `victory: null`, `market.regionalPricing: true` und
   `mobile.monthlyRate`.
 
-### 4.12 Balancing-Durchlauf und Performance
+### 4.12 Flächenbau
+
+- Logik in `src/game/network/areaBuild.ts`, Werte in `src/game/data/areaBuild.ts`.
+  - `planArea()` plant ohne zu bauen. `buildArea()` rechnet den Plan frisch und baut ihn nur, wenn das Geld für
+    alles reicht. Dabei nutzt es `buildDataCenter`/`buildMast`/`buildHome`/`buildNode`/`buildCable`.
+  - Städte: im Kreis, `isCityUnlocked()`, ohne Länder mit Auslandsauftrag, die größten zuerst
+    (`AREA_BUILD.maxCities`).
+  - Mast in der Stadtmitte, wenn kein Mast näher als Stadtradius bzw. halber Funkradius steht. Vorhandene Masten
+    und Ortsnetze ohne Kabel werden mit angeschlossen.
+  - Knoten: zuerst freie Plätze vorhandener Knoten (bis `reuseNodeKm`). Dann neue Gruppen zu `NODE.maxLinks`: vom
+    Rand her der äußerste Anschluss mit seinen nächsten Nachbarn. Der Knoten steht beim Anschluss nahe der
+    Gruppenmitte.
+  - Rechenzentren: Die Last ist geschätzt (Mast = Kundenkapazität, Ortsnetz = Haushalte × Ausbaugrad ×
+    `homeLoadShare`). Die Kapazität gilt für die höchste erforschte Stufe. Gewählt wird die niedrigste Auslastung
+    danach plus `distanceWeight` × Entfernung, bis `maxDataCenterKm`. Sonst kommt ein neues Rechenzentrum dazu.
+- Store: `buildArea()` löst wie der Einzelbau die Förderung ein (`claimMastSubsidy`/`claimHomeSubsidy`).
+- UI:
+  - Werkzeug `{ kind: 'area', settings }`, Bereich `AreaTools` in der Netzausbau-App.
+  - Kreis-Vorschau in `BuildPreview`.
+  - Plan und Preis in `ToolHint`, neu gerechnet bei etwa 5 km Mausbewegung.
+
+### 4.13 Balancing-Durchlauf und Performance
 
 - **Bot-Simulation** (`src/sim/balance.sim.ts`, Start mit `npm run sim`, eigene Konfiguration `vitest.sim.config.ts`,
   läuft nicht in `npm run test`):
@@ -510,9 +531,14 @@ bussinessgame/
     Hinweis in der Oberfläche.
   - `manager.ts`: Speichern, Überschreiben, Laden, Import, Autosave.
 - **Speicherplätze:** bis zu 20 eigene Plätze. Dazu ein automatischer Platz je Spiel (`auto-<gameId>`); die letzten
-  3 Spiele bleiben erhalten. Die Spielkennung `gameId` bleibt über alle Spielstände eines Spiels gleich.
-- **Automatisch gespeichert** wird nach jedem Monatsabschluss und beim Verstecken oder Verlassen des Tabs. Das ist
-  in den Spielständen abschaltbar. **Strg+S** speichert sofort. Nicht gespeichert wird vor dem ersten Spieltag und
+  10 Spiele bleiben erhalten (`MAX_AUTOSAVES`). Die Spielkennung `gameId` bleibt über alle Spielstände eines Spiels gleich.
+- **Automatisch gespeichert** wird jede Minute (nur wenn sich der Spielstand geändert hat), nach jedem
+  Monatsabschluss und beim Verstecken oder Verlassen des Tabs. Das ist in den Spielständen abschaltbar. Schlägt das
+  Speichern fehl (z. B. Speicher voll), kommt höchstens alle 5 Minuten eine Meldung.
+- **Dauerhafter Speicher:** Ohne Zusage darf der Browser IndexedDB bei Speichermangel löschen (Safari auch nach 7
+  Tagen ohne Besuch). Beim Start, bei einem neuen Spiel und nach dem Laden bittet `requestPersistence()`
+  (`navigator.storage.persist()`) darum. Die Spielstände-App zeigt, ob der Speicher geschützt ist, mit Knopf zum
+  erneuten Anfragen und dem Rat, Spielstände zu exportieren. **Strg+S** speichert sofort. Nicht gespeichert wird vor dem ersten Spieltag und
   nach der Insolvenz.
 - **Spielzeit:** Echtzeit, in der der Tab sichtbar ist und ein Spiel läuft. Sie steht in der Kurzinfo, nicht im
   `GameState`, weil die Spiellogik keine Systemuhr kennt.

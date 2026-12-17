@@ -81,6 +81,20 @@ schließlich in die **ganze Welt**.
 Funkmast ──Kabel──▶ Umleitknoten ──Kabel──▶ Rechenzentrum
 ```
 
+### 3.2a Flächenbau
+
+- Für große Gebiete gibt es in der Netzausbau-App den **Flächenbau**: ein Kreis um den Mauszeiger (10–200 km).
+  Ein Klick baut alles im Kreis auf einmal.
+- **Mobilfunk:** je Stadt ohne Mast ein Mast der gewählten Generation in der Stadtmitte.
+- **Knoten:** Masten und Ortsnetze kommen mit **je 6 Anschlüssen** an Umleitknoten. Vorhandene Knoten mit freien
+  Plätzen in der Nähe werden mitgenutzt.
+- **Rechenzentren:** Jeder Knoten hängt am Rechenzentrum mit der **geringsten Auslastung** in Reichweite, damit
+  sich die Last gleichmäßig verteilt. Ist keins frei, wird ein neues mitgebaut.
+- **Heiminternet** mit Voreinstellung: Technik (16 bis 1000 Mbit/s) und Ausbaugrad (50/75/100 %), zum Beispiel
+  „100 %, 1000 Mbit/s“. Vorhandene Ortsnetze werden aufgerüstet.
+- Vorher zeigt die Hinweisleiste Städte, Masten, Knoten, Rechenzentren und den Gesamtpreis. Gebaut wird nur, wenn
+  das Geld für alles reicht.
+
 ### 3.3 Mobilfunktarife
 
 Der Spieler kann **beliebig viele eigene Tarife erstellen, bearbeiten und einstellen**. Das passiert in der Tarif-App auf dem Tablet.
@@ -226,7 +240,8 @@ Die Zufriedenheit wird **pro Stadt bzw. Gebiet** berechnet und setzt sich so zus
 
 ### 8.3 Automatischer Ausbau (ab Europa)
 
-- Wird **freigeschaltet, sobald Europa fertig ist**. Danach läuft der Ausbau im Ausland **vollautomatisch**.
+- Wird **freigeschaltet, sobald Europa freigeschaltet ist** (Deutschland zu 90 % versorgt). Gilt für alle Länder der
+  freigeschalteten Regionen außer Deutschland. Danach läuft der Ausbau im Ausland **vollautomatisch**.
 - Ablauf:
   1. Man wählt **Länder** aus einer Liste aus, sortierbar nach **Einwohnerzahl** sowie Kosten und Ertrag.
   2. Man beauftragt den **vollautomatischen Ausbau** für das Land.

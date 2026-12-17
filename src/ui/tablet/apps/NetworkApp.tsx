@@ -11,6 +11,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { AreaTools } from './AreaTools'
 import { UpgradeAutomation } from './UpgradeAutomation'
 import { useState } from 'react'
 import {
@@ -37,7 +38,7 @@ import { formatMoney, formatNumber } from '../../common/format'
 type ToolKind = NonNullable<Tool>['kind']
 
 const TOOLS: {
-  kind: Exclude<ToolKind, 'satellite'>
+  kind: Exclude<ToolKind, 'satellite' | 'area'>
   icon: LucideIcon
   cost: (gen: MastGeneration, tech: NetworkTech) => string
 }[] = [
@@ -59,7 +60,7 @@ const TOOLS: {
   },
 ]
 
-function toolOf(kind: Exclude<ToolKind, 'satellite'>, generation: MastGeneration): Tool {
+function toolOf(kind: Exclude<ToolKind, 'satellite' | 'area'>, generation: MastGeneration): Tool {
   return kind === 'mast' ? { kind, generation } : kind === 'cable' ? { kind } : { kind }
 }
 
@@ -156,6 +157,8 @@ export function NetworkApp() {
                 onClick={() => {
                   setGeneration(g)
                   if (tool?.kind === 'mast') setTool({ kind: 'mast', generation: g })
+                  if (tool?.kind === 'area' && tool.settings.generation)
+                    setTool({ kind: 'area', settings: { ...tool.settings, generation: g } })
                 }}
                 className={`flex items-center gap-1 rounded-md border px-2 py-0.5 text-xs disabled:opacity-40 ${
                   generation === g
@@ -186,6 +189,7 @@ export function NetworkApp() {
         <p className="mt-2 text-[11px] text-slate-500">{t('network.toolHelp')}</p>
       </section>
 
+      <AreaTools generation={generation} />
       {net.tech.satelliteModels.length > 0 && <SatelliteTools />}
       {net.tech.features.includes('autoUpgrade') && <UpgradeAutomation />}
 

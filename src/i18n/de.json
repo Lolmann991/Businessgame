@@ -224,14 +224,18 @@
     "node": "Umleitknoten",
     "dataCenter": "Rechenzentrum",
     "cable": "Kabel ziehen",
-    "satellite": "Satellit"
+    "satellite": "Satellit",
+    "area": "Flächenbau"
   },
   "toolHint": {
     "place": "{{entity}} platzieren ({{cost}}): Klick auf die Karte in Niedersachsen",
     "cableFrom": "Kabel: Klicke auf einen Mast, ein Ortsnetz oder einen Umleitknoten",
     "cableTo": "Kabel von {{from}}: Klicke auf das Ziel · ca. {{km}} km · {{cost}}",
     "cancel": "Esc / Rechtsklick = abbrechen",
-    "satellite": "{{model}} starten ({{cost}}): Mittelpunkt der Ausleuchtzone anklicken – auch über dem Meer"
+    "satellite": "{{model}} starten ({{cost}}): Mittelpunkt der Ausleuchtzone anklicken – auch über dem Meer",
+    "area": "Flächenbau {{radius}} km: {{cities}} Städte · {{masts}} Masten · {{nodes}} Knoten · {{dataCenters}} neue Rechenzentren · {{homes}} Ortsnetze · Klick = bauen für",
+    "areaNoHover": "Flächenbau {{radius}} km: Kreis auf die Karte setzen",
+    "areaTruncated": "nur die {{max}} größten Städte"
   },
   "buildError": {
     "noMoney": "Nicht genug Geld.",
@@ -251,7 +255,8 @@
     "notAnUpgrade": "Das wäre kein Fortschritt: bessere Technik oder höheren Ausbaugrad wählen.",
     "needsResearch": "Diese Technik ist noch nicht erforscht. Starte sie in der Forschungs-App.",
     "needsLicense": "Für diese Generation fehlt die Frequenzlizenz (Frequenzauktion).",
-    "needsDataCenter": "Satelliten brauchen ein fertiges Rechenzentrum als Bodenstation."
+    "needsDataCenter": "Satelliten brauchen ein fertiges Rechenzentrum als Bodenstation.",
+    "nothingToBuild": "Hier gibt es nichts mehr zu bauen."
   },
   "linkStatus": {
     "building": "Im Bau – noch {{days}} Tage",
@@ -556,7 +561,7 @@
     "slotName": "Name des Spielstands",
     "save": "Speichern",
     "noGame": "Starte zuerst ein Spiel oder lade einen Spielstand.",
-    "autosave": "Automatisch speichern (jeden Monat und beim Verlassen der Seite)",
+    "autosave": "Automatisch speichern (jede Minute, jeden Monat und beim Verlassen der Seite)",
     "exportCurrent": "Als Datei exportieren",
     "newGame": "Neues Spiel",
     "list": "Gespeicherte Spiele ({{count}})",
@@ -564,7 +569,7 @@
     "loading": "Spielstände werden geladen …",
     "import": "Datei importieren",
     "slots": "{{count}} von {{max}} eigenen Plätzen belegt",
-    "help": "Spielstände liegen nur in diesem Browser. Für ein anderes Gerät: exportieren und dort importieren. Automatische Spielstände gibt es für die letzten 3 Spiele.",
+    "help": "Spielstände liegen nur in diesem Browser. Für ein anderes Gerät oder als Sicherung: exportieren und dort importieren. Automatische Spielstände gibt es für die letzten 10 Spiele.",
     "auto": "Auto",
     "thisGame": "dieses Spiel",
     "load": "Laden",
@@ -586,8 +591,12 @@
       "corrupt": "Der Spielstand ist beschädigt und kann nicht geladen werden.",
       "tooMany": "Alle {{max}} Plätze sind belegt. Lösche oder überschreibe einen Spielstand.",
       "storage": "Speichern fehlgeschlagen. Vielleicht ist der Speicher des Browsers voll.",
-      "noGame": "Es läuft noch kein Spiel."
-    }
+      "noGame": "Es läuft noch kein Spiel.",
+      "autosave": "Automatisches Speichern fehlgeschlagen. Exportiere den Spielstand als Datei (Spielstände-App)."
+    },
+    "protected": "Der Browser hält die Spielstände dauerhaft fest.",
+    "notProtected": "Der Browser hat keinen dauerhaften Speicher zugesagt. Er darf die Spielstände bei Speichermangel, nach längerer Pause (Safari: 7 Tage) oder mit „Daten beim Schließen löschen“ entfernen. Exportiere wichtige Stände als Datei.",
+    "protectButton": "Dauerhaft speichern erlauben"
   },
   "research": {
     "budget": "Forschungsbudget",
@@ -692,7 +701,7 @@
       },
       "autoAbroad": {
         "name": "Automatischer Auslandsausbau",
-        "desc": "Ein Generalunternehmer baut ganze Länder gegen eine feste Monatsrate aus (App „Ausland“). Ab Welt."
+        "desc": "Ein Generalunternehmer baut ganze Länder gegen eine feste Monatsrate aus (App „Ausland“). Ab Europa."
       }
     },
     "effect": {
@@ -1137,7 +1146,7 @@
     "startsTomorrow": "Die Arbeiten beginnen morgen.",
     "started": "Auftrag für {{country}} unterschrieben.",
     "locked": "Auslandsausbau noch gesperrt",
-    "needPhase": "Region {{phase}} freigeschaltet (Europa zu 90 % versorgt)",
+    "needPhase": "Region {{phase}} freigeschaltet (Deutschland zu 90 % versorgt)",
     "needResearch": "Forschung „{{name}}“",
     "lockedHelp": "Danach kannst du ganze Länder automatisch ausbauen lassen: Land wählen, Vertrag unterschreiben, monatlich zahlen.",
     "error": {
@@ -1305,5 +1314,17 @@
     "endless": "Das Spiel geht weiter – baue aus, wie du willst.",
     "stamp": "Weltweit versorgt",
     "continue": "Weiterspielen"
+  },
+  "area": {
+    "title": "Flächenbau",
+    "short": "Alles im Kreis auf einmal bauen",
+    "radius": "Radius des Kreises",
+    "masts": "Mobilfunk",
+    "oneMastPerCity": "Ein Mast {{generation}} je Stadt",
+    "home": "Heiminternet",
+    "degree": "Ausbaugrad",
+    "off": "Aus",
+    "help": "Je Stadt ohne Mast ein Mast in der Mitte. Masten und Ortsnetze kommen mit je 6 Anschlüssen an Knoten, die Knoten an das Rechenzentrum mit der geringsten Auslastung in Reichweite. Fehlt eins, wird es mitgebaut. Gebaut wird nur, wenn das Geld für alles reicht.",
+    "built": "Flächenbau beauftragt: {{masts}} Masten, {{nodes}} Knoten, {{dataCenters}} Rechenzentren, {{homes}} Ortsnetze für {{cost}}."
   }
 }

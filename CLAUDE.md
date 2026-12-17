@@ -33,3 +33,4 @@
 - Investoren und Börse in `src/game/equity.ts` (Firmenwert, Anteile, Kurs, Dividende), Sieg und Spielstatistik in `src/game/victory.ts`; Werte in `src/game/data/equity.ts` und `src/game/data/victory.ts`. Geld aus Anteilen nur über die Kategorien `equity`/`dividends` buchen (Finanzierung).
 - Eigene Tarifpreise im Ausland über `localPriceFactor()` aus `src/game/market.ts` skalieren, für die Nachfrage `demandPriceIndex()` statt `priceIndexFor()` nutzen.
 - Balancing-Simulation mit `npm run sim` (`src/sim/balance.sim.ts`, Bot mit echten Städtedaten); nach größeren Wertänderungen laufen lassen und `konzept/03-balancing.md` nachführen. Kundenrechnung rollierend ab `BALANCING.customerCitiesPerDay` Städten: `ctx.day` übergeben.
+- Flächenbau (Kreis: Masten je Stadt, Knoten à 6, Rechenzentren nach Auslastung, Heiminternet-Voreinstellung) in `src/game/network/areaBuild.ts`, Werte in `src/game/data/areaBuild.ts`; neue Bauarten dort mit einplanen.
