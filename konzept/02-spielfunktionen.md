@@ -91,8 +91,11 @@ Funkmast ──Kabel──▶ Umleitknoten ──Kabel──▶ Rechenzentrum
 - **Rechenzentren:** Jeder Knoten hängt am Rechenzentrum mit der **geringsten Auslastung** in Reichweite, damit
   sich die Last gleichmäßig verteilt. Ist keins frei, wird ein neues mitgebaut.
 - **Heiminternet** mit Voreinstellung: Technik (16 bis 1000 Mbit/s) und Ausbaugrad (50/75/100 %), zum Beispiel
-  „100 %, 1000 Mbit/s“. Vorhandene Ortsnetze werden aufgerüstet.
-- Vorher zeigt die Hinweisleiste Städte, Masten, Knoten, Rechenzentren und den Gesamtpreis. Gebaut wird nur, wenn
+  „100 %, 1000 Mbit/s“.
+- **Aufrüsten** (Schalter „Vorhandene Anlagen im Kreis“, Standard an): Vorhandene Masten im Kreis werden auf die
+  gewählte Generation aufgerüstet (z. B. 2G → 5G, Preis wie beim Einzel-Upgrade). Ortsnetze bekommen die gewählte
+  Technik bzw. den höheren Ausbaugrad. Abgestuft wird nie: Ein besseres Netz bleibt, wie es ist.
+- Vorher zeigt die Hinweisleiste Städte, neue und aufgerüstete Masten, Knoten, Rechenzentren und den Gesamtpreis. Gebaut wird nur, wenn
   das Geld für alles reicht.
 
 ### 3.3 Mobilfunktarife

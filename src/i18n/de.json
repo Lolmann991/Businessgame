@@ -233,7 +233,7 @@
     "cableTo": "Kabel von {{from}}: Klicke auf das Ziel · ca. {{km}} km · {{cost}}",
     "cancel": "Esc / Rechtsklick = abbrechen",
     "satellite": "{{model}} starten ({{cost}}): Mittelpunkt der Ausleuchtzone anklicken – auch über dem Meer",
-    "area": "Flächenbau {{radius}} km: {{cities}} Städte · {{masts}} Masten · {{nodes}} Knoten · {{dataCenters}} neue Rechenzentren · {{homes}} Ortsnetze · Klick = bauen für",
+    "area": "Flächenbau {{radius}} km: {{cities}} Städte · {{masts}} neue Masten · {{upgrades}} Masten aufrüsten · {{nodes}} Knoten · {{dataCenters}} neue Rechenzentren · {{homes}} Ortsnetze · Klick = bauen für",
     "areaNoHover": "Flächenbau {{radius}} km: Kreis auf die Karte setzen",
     "areaTruncated": "nur die {{max}} größten Städte"
   },
@@ -1320,11 +1320,14 @@
     "short": "Alles im Kreis auf einmal bauen",
     "radius": "Radius des Kreises",
     "masts": "Mobilfunk",
-    "oneMastPerCity": "Ein Mast {{generation}} je Stadt",
+    "oneMastPerCity": "{{generation}}: ein Mast je Stadt",
     "home": "Heiminternet",
     "degree": "Ausbaugrad",
+    "existing": "Vorhandene Anlagen im Kreis",
+    "upgradeOn": "Aufrüsten",
+    "upgradeOff": "So lassen",
     "off": "Aus",
-    "help": "Je Stadt ohne Mast ein Mast in der Mitte. Masten und Ortsnetze kommen mit je 6 Anschlüssen an Knoten, die Knoten an das Rechenzentrum mit der geringsten Auslastung in Reichweite. Fehlt eins, wird es mitgebaut. Gebaut wird nur, wenn das Geld für alles reicht.",
-    "built": "Flächenbau beauftragt: {{masts}} Masten, {{nodes}} Knoten, {{dataCenters}} Rechenzentren, {{homes}} Ortsnetze für {{cost}}."
+    "help": "Je Stadt ohne Mast ein Mast in der Mitte. Mit „Aufrüsten“ werden vorhandene Masten im Kreis auf die gewählte Generation (z. B. 2G → 5G) und Ortsnetze auf die gewählte Technik und den Ausbaugrad gebracht; abgestuft wird nie. Masten und Ortsnetze kommen mit je 6 Anschlüssen an Knoten, die Knoten an das Rechenzentrum mit der geringsten Auslastung in Reichweite. Fehlt eins, wird es mitgebaut. Gebaut wird nur, wenn das Geld für alles reicht.",
+    "built": "Flächenbau beauftragt: {{masts}} neue Masten, {{upgrades}} Masten aufgerüstet, {{nodes}} Knoten, {{dataCenters}} Rechenzentren, {{homes}} Ortsnetze für {{cost}}."
   }
 }

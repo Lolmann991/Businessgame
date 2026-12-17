@@ -72,7 +72,15 @@ import { useUiStore } from './uiStore'
 export type PlaceKind = 'mast' | 'node' | 'dataCenter'
 export type ActionResult = { ok: true; id?: number } | { ok: false; reason: BuildError }
 export type AreaActionResult =
-  | { ok: true; masts: number; nodes: number; dataCenters: number; homes: number; cost: number }
+  | {
+      ok: true
+      masts: number
+      upgrades: number
+      nodes: number
+      dataCenters: number
+      homes: number
+      cost: number
+    }
   | { ok: false; reason: BuildError | 'nothingToBuild' }
 export type ResearchActionResult = { ok: true } | { ok: false; error: ResearchError }
 export type LoanActionResult = { ok: true; id?: number } | { ok: false; error: LoanError }
@@ -225,6 +233,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     return {
       ok: true,
       masts: plan.masts.length,
+      upgrades: plan.mastUpgrades.length,
       nodes: plan.nodes.filter((n) => n.id === undefined).length,
       dataCenters: plan.dataCenters.filter((d) => d.id === undefined).length,
       homes: plan.homes.length,
