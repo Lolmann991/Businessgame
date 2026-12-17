@@ -21,7 +21,7 @@ const villages: City[] = Array.from({ length: 10 }, (_, i) => ({
 const outside: City = { id: 50, name: 'Hamburg', state: 'DE-HH', lat: 52.4, lon: 10.0, population: 1_000_000 }
 const world: GameWorld = { cities: [...villages, outside] }
 const center = { lat: 52.4, lon: 11.05 }
-const mobileOnly: AreaSettings = { radiusKm: 200, generation: '2G', home: null }
+const mobileOnly: AreaSettings = { radiusKm: 200, generation: '2G', home: null, upgrade: true }
 
 function ok<T extends { ok: boolean }>(r: T): Extract<T, { ok: true }> {
   if (!r.ok) throw new Error(JSON.stringify(r))
@@ -94,7 +94,12 @@ describe('Flächenbau', () => {
         s = ok(buildCable(mast.state, { kind: 'mast', id: mast.id }, { kind: 'node', id: node.id })).state
       }
     }
-    const plan = planArea(s, world, { lat: 52.4, lon: 10.4 }, { radiusKm: 40, generation: '2G', home: null })
+    const plan = planArea(
+      s,
+      world,
+      { lat: 52.4, lon: 10.4 },
+      { radiusKm: 40, generation: '2G', home: null, upgrade: true },
+    )
     const targets = plan.nodes.map((n) => n.dataCenterId)
     expect(targets.length).toBeGreaterThan(0)
     expect(targets.every((id) => id === east.id)).toBe(true)
@@ -102,7 +107,12 @@ describe('Flächenbau', () => {
   })
 
   it('Heiminternet-Voreinstellung: braucht die Forschung, baut dann alle Orte mit', () => {
-    const fiber: AreaSettings = { radiusKm: 200, generation: null, home: { technology: 'fiber', degree: 1 } }
+    const fiber: AreaSettings = {
+      radiusKm: 200,
+      generation: null,
+      home: { technology: 'fiber', degree: 1 },
+      upgrade: true,
+    }
     expect(planArea(start(), world, center, fiber).homes).toHaveLength(0)
     const s = start(500_000_000, ['vdsl', 'cable', 'fiber'])
     const r = ok(buildArea(s, world, center, fiber))
@@ -114,5 +124,61 @@ describe('Flächenbau', () => {
       if (c.to.kind === 'node') perNode.set(c.to.id, (perNode.get(c.to.id) ?? 0) + 1)
     expect([...perNode.values()].every((n) => n <= NODE.maxLinks)).toBe(true)
     expect(r.state.network.cables.filter((c) => c.from.kind === 'home')).toHaveLength(10)
+  })
+
+  it('rüstet vorhandene Masten im Kreis auf (2G → 4G), nie ab', () => {
+    const s0 = ok(buildArea(start(500_000_000, ['mobile3g', 'mobile4g']), world, center, mobileOnly)).state
+    const built = advanceDays(s0, 120, world)
+    const to4g: AreaSettings = { ...mobileOnly, generation: '4G' }
+    const plan = planArea(built, world, center, to4g)
+    expect(plan.masts).toHaveLength(0)
+    expect(plan.mastUpgrades).toHaveLength(10)
+    expect(plan.mastUpgrades.every((u) => u.from === '2G')).toBe(true)
+    const r = ok(buildArea(built, world, center, to4g))
+    expect(built.money - r.state.money).toBeCloseTo(plan.cost.total, 0)
+    expect(r.state.network.masts.every((m) => m.upgrade?.generation === '4G')).toBe(true)
+    const done = advanceDays(r.state, 200, world)
+    expect(done.network.masts.every((m) => m.generation === '4G')).toBe(true)
+    // 3G ist für 4G-Masten kein Upgrade; ohne „aufrüsten“ passiert nichts
+    expect(planArea(done, world, center, { ...mobileOnly, generation: '3G' }).mastUpgrades).toHaveLength(0)
+    expect(planArea(built, world, center, { ...to4g, upgrade: false }).mastUpgrades).toHaveLength(0)
+  })
+
+  it('Ortsnetz-Upgrade behält den höheren Ausbaugrad und stuft die Technik nie ab', () => {
+    const s = start(500_000_000, ['vdsl', 'cable', 'fiber'])
+    const full = advanceDays(
+      ok(
+        buildArea(s, world, center, {
+          radiusKm: 200,
+          generation: null,
+          home: { technology: 'vdsl', degree: 1 },
+          upgrade: true,
+        }),
+      ).state,
+      400,
+      world,
+    )
+    const toFiber = planArea(full, world, center, {
+      radiusKm: 200,
+      generation: null,
+      home: { technology: 'fiber', degree: 0.5 },
+      upgrade: true,
+    })
+    expect(toFiber.homes).toHaveLength(10)
+    expect(toFiber.homes.every((h) => h.upgrade && h.technology === 'fiber' && h.degree === 1)).toBe(true)
+    const noDowngrade = planArea(full, world, center, {
+      radiusKm: 200,
+      generation: null,
+      home: { technology: 'dsl', degree: 1 },
+      upgrade: true,
+    })
+    expect(noDowngrade.homes).toHaveLength(0)
+    const off = planArea(full, world, center, {
+      radiusKm: 200,
+      generation: null,
+      home: { technology: 'fiber', degree: 1 },
+      upgrade: false,
+    })
+    expect(off.homes).toHaveLength(0)
   })
 })

@@ -72,7 +72,8 @@ function Buildings({
   geometry: BG
   size: number
   colorOf: (item: Placed) => string
-  onPick: (ref: EntityRef, e: ThreeEvent<MouseEvent>) => void
+  /** false = Klick nicht behandelt, er geht an die Erde weiter (z. B. Flächenbau über vorhandenen Anlagen) */
+  onPick: (ref: EntityRef, e: ThreeEvent<MouseEvent>) => boolean | void
 }) {
   const ref = useRef<InstancedMesh>(null)
   const lastDistance = useRef(0)
@@ -117,9 +118,8 @@ function Buildings({
       args={[geometry, undefined, items.length]}
       onClick={(e) => {
         if (e.delta > 5 || e.instanceId === undefined) return
-        e.stopPropagation()
         const it = items[e.instanceId]
-        if (it) onPick({ kind, id: it.id }, e)
+        if (it && onPick({ kind, id: it.id }, e) !== false) e.stopPropagation()
       }}
       onPointerOver={() => (document.body.style.cursor = 'pointer')}
       onPointerOut={() => (document.body.style.cursor = '')}
@@ -348,6 +348,8 @@ export function NetworkLayer() {
     isSelected(kind, it.id) ? NETWORK_COLORS.selected : it.buildDaysLeft > 0 ? NETWORK_COLORS.building : base
 
   const onPick = (ref: EntityRef) => {
+    // Der Flächenbau-Kreis wird oft über eine vorhandene Anlage gesetzt: Klick an die Erde durchreichen
+    if (tool?.kind === 'area') return false
     if (tool?.kind !== 'cable') {
       select(ref)
       return

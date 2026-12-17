@@ -29,7 +29,7 @@ export function AreaTools({ generation }: { generation: MastGeneration }) {
   const [settings, setSettings] = useState<AreaSettings>(() =>
     tool?.kind === 'area'
       ? tool.settings
-      : { radiusKm: 25, generation, home: { technology: bestHomeTech(net), degree: 1 } },
+      : { radiusKm: 25, generation, home: { technology: bestHomeTech(net), degree: 1 }, upgrade: true },
   )
   // Die gewählte Mast-Generation aus dem Bau-Bereich gilt auch hier
   const current: AreaSettings = { ...settings, generation: settings.generation ? generation : null }
@@ -134,6 +134,24 @@ export function AreaTools({ generation }: { generation: MastGeneration }) {
           ))}
         </Row>
       )}
+      <Row label={t('area.existing')}>
+        <button
+          type="button"
+          aria-pressed={current.upgrade}
+          onClick={() => update({ upgrade: true })}
+          className={chip(current.upgrade)}
+        >
+          {t('area.upgradeOn')}
+        </button>
+        <button
+          type="button"
+          aria-pressed={!current.upgrade}
+          onClick={() => update({ upgrade: false })}
+          className={chip(!current.upgrade)}
+        >
+          {t('area.upgradeOff')}
+        </button>
+      </Row>
       <p className="mt-2 text-[11px] text-slate-500">{t('area.help')}</p>
     </section>
   )

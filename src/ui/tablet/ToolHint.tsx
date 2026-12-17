@@ -94,6 +94,7 @@ function AreaHint({
         radius: settings.radiusKm,
         cities: formatNumber(plan.cityCount),
         masts: formatNumber(plan.masts.length),
+        upgrades: formatNumber(plan.mastUpgrades.length),
         nodes: formatNumber(plan.nodes.filter((n) => n.id === undefined).length),
         dataCenters: formatNumber(plan.dataCenters.filter((d) => d.id === undefined).length),
         homes: formatNumber(plan.homes.length),

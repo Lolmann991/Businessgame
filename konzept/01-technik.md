@@ -468,6 +468,9 @@ bussinessgame/
     (`AREA_BUILD.maxCities`).
   - Mast in der Stadtmitte, wenn kein Mast näher als Stadtradius bzw. halber Funkradius steht. Vorhandene Masten
     und Ortsnetze ohne Kabel werden mit angeschlossen.
+  - Aufrüsten (`settings.upgrade`): alle eigenen Masten im Kreis mit älterer Generation über `quoteMastUpgrade()`/
+    `upgradeMast()` (übersprungen: im Bau, laufendes Upgrade, fehlende Forschung/Lizenz). Ortsnetze über
+    `quoteHome()`, mit der besseren Technik und dem höheren Ausbaugrad aus Voreinstellung und Bestand.
   - Knoten: zuerst freie Plätze vorhandener Knoten (bis `reuseNodeKm`). Dann neue Gruppen zu `NODE.maxLinks`: vom
     Rand her der äußerste Anschluss mit seinen nächsten Nachbarn. Der Knoten steht beim Anschluss nahe der
     Gruppenmitte.

@@ -5,16 +5,35 @@
  *   Plätzen in der Nähe zuerst).
  * - Jeder Knoten hängt am Rechenzentrum mit der niedrigsten geschätzten Auslastung in Reichweite. Ist keins frei,
  *   kommt ein neues Rechenzentrum dazu.
- * - Heiminternet nach Voreinstellung (Technik und Ausbaugrad), auch als Upgrade vorhandener Ortsnetze.
+ * - Heiminternet nach Voreinstellung (Technik und Ausbaugrad).
+ * - Auf Wunsch (`upgrade`) werden vorhandene Masten im Kreis auf die gewählte Generation und vorhandene Ortsnetze
+ *   auf die gewählte Technik bzw. den Ausbaugrad aufgerüstet. Abgestuft wird nie.
  */
 import { AREA_BUILD } from '../data/areaBuild'
 import { HOME_TECH_ORDER, type HomeTech } from '../data/home'
-import { CABLE, DATA_CENTER, MASTS, NODE, dataCenterLevel, type MastGeneration } from '../data/network'
+import {
+  CABLE,
+  DATA_CENTER,
+  MASTS,
+  MAST_GENERATIONS,
+  NODE,
+  dataCenterLevel,
+  type MastGeneration,
+} from '../data/network'
 import { isCityUnlocked } from '../data/regions'
 import { distanceKm, householdsOf, type City } from '../geo'
 import type { GameState } from '../state'
 import type { GameWorld } from '../world'
-import { buildCable, buildDataCenter, buildMast, buildNode, findEntity, type BuildError } from './build'
+import {
+  buildCable,
+  buildDataCenter,
+  buildMast,
+  buildNode,
+  findEntity,
+  quoteMastUpgrade,
+  upgradeMast,
+  type BuildError,
+} from './build'
 import { cityRadiusKm } from './coverage'
 import { buildHome, homeAreaOfCity, quoteHome } from './homeBuild'
 import { mastCapacity, scaledCost } from './tech'
@@ -27,6 +46,8 @@ export interface AreaSettings {
   generation: MastGeneration | null
   /** Heiminternet-Voreinstellung; null = kein Heiminternet */
   home: { technology: HomeTech; degree: number } | null
+  /** Vorhandene Masten und Ortsnetze im Kreis aufrüsten (z. B. 2G → 5G, DSL → Glasfaser) */
+  upgrade: boolean
 }
 
 interface Point {
@@ -69,13 +90,24 @@ export interface AreaPlan {
   /** Alle bebaubaren Städte im Kreis */
   cityCount: number
   masts: { cityId: number; lat: number; lon: number }[]
-  homes: { cityId: number; upgrade: boolean; cost: number }[]
+  /** Vorhandene Masten, die auf `settings.generation` aufgerüstet werden */
+  mastUpgrades: { id: number; from: MastGeneration; cost: number }[]
+  /** Ortsnetze: neu oder Upgrade, mit der Technik und dem Ausbaugrad, die gebaut werden */
+  homes: { cityId: number; upgrade: boolean; technology: HomeTech; degree: number; cost: number }[]
   leaves: Leaf[]
   nodes: PlannedNode[]
   /** Rechenzentren, die Knoten aus diesem Plan bekommen (vorhandene und neue) */
   dataCenters: PlannedDataCenter[]
   cables: number
-  cost: { masts: number; nodes: number; dataCenters: number; cables: number; homes: number; total: number }
+  cost: {
+    masts: number
+    mastUpgrades: number
+    nodes: number
+    dataCenters: number
+    cables: number
+    homes: number
+    total: number
+  }
   /** Mehr Städte im Kreis als `AREA_BUILD.maxCities`: nur die größten sind geplant */
   truncated: boolean
 }
@@ -110,6 +142,8 @@ export function planArea(
   const masts: AreaPlan['masts'] = []
   const homes: AreaPlan['homes'] = []
   const linked = uplinkedLeaves(net)
+  const mastUpgrades = settings.generation && settings.upgrade ? planMastUpgrades(net, center, settings) : []
+  const upgradedTo = new Map(mastUpgrades.map((u) => [u.id, settings.generation!]))
 
   for (const city of cities) {
     if (settings.generation) {
@@ -135,17 +169,23 @@ export function planArea(
           cityId: city.id,
           lat: near.lat,
           lon: near.lon,
-          load: mastLoad(net, near.generation),
+          load: mastLoad(net, upgradedTo.get(near.id) ?? near.generation),
         })
       }
     }
     if (settings.home) {
       const existing = homeAreaOfCity(net, city.id)
-      const q = quoteHome(net, world, city.id, settings.home.technology, settings.home.degree)
-      if (q.ok) homes.push({ cityId: city.id, upgrade: q.upgrade, cost: q.quote.cost })
+      // Nie abstufen: bei einem Upgrade bleibt die bessere Technik bzw. der höhere Ausbaugrad
+      const technology =
+        existing &&
+        HOME_TECH_ORDER.indexOf(existing.technology) > HOME_TECH_ORDER.indexOf(settings.home.technology)
+          ? existing.technology
+          : settings.home.technology
       const degree = Math.max(settings.home.degree, existing?.degree ?? 0)
+      const q = !existing || settings.upgrade ? quoteHome(net, world, city.id, technology, degree) : null
+      if (q?.ok) homes.push({ cityId: city.id, upgrade: q.upgrade, technology, degree, cost: q.quote.cost })
       const load = householdsOf(city) * degree * AREA_BUILD.homeLoadShare
-      if (!existing && q.ok)
+      if (!existing && q?.ok)
         leaves.push({ kind: 'home', cityId: city.id, lat: city.lat, lon: city.lon, load })
       else if (existing && !linked.has(`home:${existing.id}`))
         leaves.push({
@@ -178,18 +218,20 @@ export function planArea(
   }
   const cost = {
     masts: masts.length * mastCost,
+    mastUpgrades: mastUpgrades.reduce((s, u) => s + u.cost, 0),
     nodes: newNodes * scaledCost(NODE.cost, net.tech, 'node'),
     dataCenters: newDcs * scaledCost(DATA_CENTER.cost, net.tech, 'dataCenter'),
     cables: cableCost,
     homes: homes.reduce((s, h) => s + h.cost, 0),
     total: 0,
   }
-  cost.total = cost.masts + cost.nodes + cost.dataCenters + cost.cables + cost.homes
+  cost.total = cost.masts + cost.mastUpgrades + cost.nodes + cost.dataCenters + cost.cables + cost.homes
   return {
     center,
     settings,
     cityCount: all.length,
     masts,
+    mastUpgrades,
     homes,
     leaves,
     nodes,
@@ -219,7 +261,7 @@ export function buildArea(
   settings: AreaSettings,
 ): AreaBuildResult {
   const plan = planArea(state, world, center, settings)
-  if (plan.masts.length + plan.homes.length + plan.leaves.length === 0)
+  if (plan.masts.length + plan.mastUpgrades.length + plan.homes.length + plan.leaves.length === 0)
     return { ok: false, reason: 'nothingToBuild' }
   if (plan.cost.total > state.money) return { ok: false, reason: 'noMoney' }
 
@@ -247,10 +289,15 @@ export function buildArea(
     mastIds.push(r.id)
     newMast.set(m.cityId, r.id)
   }
+  for (const u of plan.mastUpgrades) {
+    const r = upgradeMast(s, u.id, settings.generation!)
+    if (!r.ok) return fail(r.reason)
+    s = r.state
+  }
   const homes: { cityId: number; cost: number }[] = []
   const newHome = new Map<number, number>()
   for (const h of plan.homes) {
-    const r = buildHome(s, world, h.cityId, settings.home!.technology, settings.home!.degree)
+    const r = buildHome(s, world, h.cityId, h.technology, h.degree)
     if (!r.ok) return fail(r.reason)
     s = r.state
     homes.push({ cityId: h.cityId, cost: r.cost ?? 0 })
@@ -290,6 +337,23 @@ export function bestHomeTech(net: NetworkState): HomeTech {
 }
 
 // ---------------------------------------------------------------- intern
+
+/** Eigene Masten im Kreis mit älterer Generation (fertig gebaut, ohne laufendes Upgrade). */
+function planMastUpgrades(
+  net: NetworkState,
+  center: Point,
+  settings: AreaSettings,
+): AreaPlan['mastUpgrades'] {
+  const target = settings.generation!
+  const rank = MAST_GENERATIONS.indexOf(target)
+  const out: AreaPlan['mastUpgrades'] = []
+  for (const m of net.masts) {
+    if (MAST_GENERATIONS.indexOf(m.generation) >= rank || distanceKm(m, center) > settings.radiusKm) continue
+    const q = quoteMastUpgrade(net, m.id, target)
+    if (q.ok) out.push({ id: m.id, from: m.generation, cost: q.cost })
+  }
+  return out
+}
 
 function mastLoad(net: NetworkState, generation: MastGeneration): number {
   return mastCapacity(net, generation)
